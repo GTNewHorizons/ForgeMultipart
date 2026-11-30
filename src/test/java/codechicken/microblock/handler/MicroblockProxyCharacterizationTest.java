@@ -56,9 +56,13 @@ class MicroblockProxyCharacterizationTest {
     private static final Set<String> CLIENT_METHODS = new TreeSet<>(
             Arrays.asList("init()V", "postInit()V", "renderBlocks()Lnet/minecraft/client/renderer/RenderBlocks;"));
     private static final Set<String> FACADE_METHODS = new TreeSet<>();
-    private static final Set<String> CLIENT_ONLY_METHODS = new TreeSet<>(Arrays.asList("init()V", "postInit()V"));
+    // Members whose signature names a client type are stripped on a server, so server-side reflection stays safe.
+    private static final Set<String> CLIENT_ONLY_METHODS = new TreeSet<>(
+            Arrays.asList("init()V", "postInit()V", "renderBlocks()Lnet/minecraft/client/renderer/RenderBlocks;"));
+    private static final Set<String> CLIENT_IMPL_ONLY_METHODS = new TreeSet<>(CLIENT_ONLY_METHODS);
 
     static {
+        CLIENT_IMPL_ONLY_METHODS.add("renderBlocks$lzycompute()Lnet/minecraft/client/renderer/RenderBlocks;");
         FACADE_METHODS.addAll(SERVER_METHODS);
         FACADE_METHODS.remove("saws()Lscala/collection/mutable/MutableList;");
         FACADE_METHODS.remove("saws_$eq(Lscala/collection/mutable/MutableList;)V");
@@ -112,13 +116,13 @@ class MicroblockProxyCharacterizationTest {
         Method lazyCompute = MicroblockProxy_clientImpl.class.getDeclaredMethod("renderBlocks$lzycompute");
         assertSame(RenderBlocks.class, lazyCompute.getReturnType());
         assertTrue(Modifier.isPrivate(lazyCompute.getModifiers()));
-        assertNull(lazyCompute.getAnnotation(SideOnly.class));
+        assertSame(Side.CLIENT, lazyCompute.getAnnotation(SideOnly.class).value());
     }
 
     @Test
     void keepsOnlyTheClientLifecycleOverridesSideOnly() {
         assertSideOnlyMethods(MicroblockProxy_serverImpl.class, new TreeSet<String>());
-        assertSideOnlyMethods(MicroblockProxy_clientImpl.class, CLIENT_ONLY_METHODS);
+        assertSideOnlyMethods(MicroblockProxy_clientImpl.class, CLIENT_IMPL_ONLY_METHODS);
         assertSideOnlyMethods(MicroblockProxy.class, CLIENT_ONLY_METHODS);
         assertSideOnlyMethods(MicroblockProxy$.class, new TreeSet<String>());
 
