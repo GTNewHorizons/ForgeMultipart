@@ -19,6 +19,8 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
+import com.gtnewhorizons.liquidlogged.api.LiquidLoggedAPI;
+
 import codechicken.lib.data.MCDataOutput;
 import codechicken.lib.packet.PacketCustom;
 import codechicken.lib.raytracer.ExtendedMOP;
@@ -29,6 +31,7 @@ import codechicken.lib.world.IChunkLoadTile;
 import codechicken.multipart.handler.MultipartCompatiblity;
 import codechicken.multipart.handler.MultipartProxy;
 import codechicken.multipart.handler.MultipartSPH;
+import cpw.mods.fml.common.Loader;
 import scala.Function1;
 import scala.Tuple2;
 import scala.collection.Iterator;
@@ -266,6 +269,9 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
     public void notifyPartChange(TMultiPart part) {
         internalPartChange(part);
 
+        if (!worldObj.isRemote && Loader.isModLoaded("liquidlogged")) {
+            LiquidLoggedAPI.revalidate(worldObj, xCoord, yCoord, zCoord);
+        }
         worldObj.markBlockForUpdate(xCoord, yCoord, zCoord);
         worldObj.notifyBlocksOfNeighborChange(xCoord, yCoord, zCoord, MultipartProxy.block());
         worldObj.func_147451_t(xCoord, yCoord, zCoord);
@@ -604,6 +610,10 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
         remPart_do(part, !worldObj.isRemote);
 
         if (!isInvalid()) {
+            if (partList().isEmpty()) {
+                markRender();
+                return null;
+            }
             TileMultipart tile = MultipartGenerator$.MODULE$.partRemoved(this);
             tile.notifyPartChange(part);
             tile.markDirty();
@@ -636,7 +646,10 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
         part.tile_$eq(null);
 
         if (partList().isEmpty()) {
-            worldObj.setBlockToAir(xCoord, yCoord, zCoord);
+            if (!worldObj.isRemote || worldObj.getBlock(xCoord, yCoord, zCoord) == MultipartProxy.block()
+                    && !awaitsFluidReplacement(worldObj, xCoord, yCoord, zCoord)) {
+                worldObj.setBlockToAir(xCoord, yCoord, zCoord);
+            }
         } else if (part.doesTick() && doesTick) {
             boolean ntick = false;
             Iterator<TMultiPart> iterator = partList().iterator();
@@ -648,6 +661,10 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
             }
         }
         return r;
+    }
+
+    static boolean awaitsFluidReplacement(World world, int x, int y, int z) {
+        return world.isRemote && Loader.isModLoaded("liquidlogged") && LiquidLoggedAPI.getFluid(world, x, y, z) != null;
     }
 
     /** Internal FMP cache-removal callback for trait overrides; do not call directly from consumers. */

@@ -1,5 +1,7 @@
 package codechicken.multipart;
 
+import java.awt.geom.Area;
+import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -19,6 +21,8 @@ import net.minecraft.util.Vec3;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
 
 import codechicken.lib.raytracer.ExtendedMOP;
 import codechicken.lib.raytracer.RayTracer;
@@ -29,6 +33,8 @@ import scala.collection.Iterator;
 
 /** Block class for all multiparts, should be internal use only. */
 public class BlockMultipart extends Block {
+
+    private static final double FLUID_FACE_EPSILON = 1e-9;
 
     public BlockMultipart() {
         super(new Material(MapColor.stoneColor));
@@ -114,6 +120,66 @@ public class BlockMultipart extends Block {
         return isBlockSolid(world, x, y, z, side.ordinal());
     }
 
+    public boolean canHoldFluid(IBlockAccess world, int x, int y, int z, int meta, Fluid fluid) {
+        if (fluid != FluidRegistry.WATER) {
+            return false;
+        }
+        TileMultipart tile = getTile(world, x, y, z);
+        if (tile != null) {
+            for (ForgeDirection side : ForgeDirection.VALID_DIRECTIONS) {
+                if (hasFluidOpening(tile, side)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    public boolean isFluidPassable(IBlockAccess world, int x, int y, int z, ForgeDirection side) {
+        TileMultipart tile = getTile(world, x, y, z);
+        return tile != null && side != ForgeDirection.UNKNOWN && hasFluidOpening(tile, side);
+    }
+
+    private static boolean hasFluidOpening(TileMultipart tile, ForgeDirection side) {
+        Area opening = null;
+        for (TMultiPart part : tile.jPartList()) {
+            for (Cuboid6 box : part.getCollisionBoxes()) {
+                if (box.min.x >= box.max.x || box.min.y >= box.max.y || box.min.z >= box.max.z) {
+                    continue;
+                }
+                double minDepth = side.offsetX != 0 ? box.min.x : side.offsetY != 0 ? box.min.y : box.min.z;
+                double maxDepth = side.offsetX != 0 ? box.max.x : side.offsetY != 0 ? box.max.y : box.max.z;
+                double face = side.offsetX + side.offsetY + side.offsetZ > 0 ? 1 : 0;
+                if (maxDepth <= 0 || minDepth >= 1
+                        || minDepth > face + FLUID_FACE_EPSILON
+                        || maxDepth < face - FLUID_FACE_EPSILON) {
+                    continue;
+                }
+                double minU = side.offsetX != 0 ? box.min.y : box.min.x;
+                double maxU = side.offsetX != 0 ? box.max.y : box.max.x;
+                double minV = side.offsetZ != 0 ? box.min.y : box.min.z;
+                double maxV = side.offsetZ != 0 ? box.max.y : box.max.z;
+                // Rotating a collision box can shift its edges off the face or leave a rounding gap.
+                Rectangle2D footprint = new Rectangle2D.Double(
+                        minU - FLUID_FACE_EPSILON,
+                        minV - FLUID_FACE_EPSILON,
+                        maxU - minU + 2 * FLUID_FACE_EPSILON,
+                        maxV - minV + 2 * FLUID_FACE_EPSILON);
+                if (footprint.contains(0, 0, 1, 1)) {
+                    return false;
+                }
+                if (opening == null) {
+                    opening = new Area(new Rectangle2D.Double(0, 0, 1, 1));
+                }
+                opening.subtract(new Area(footprint));
+                if (opening.isEmpty()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     @Override
     public boolean canPlaceTorchOnTop(World world, int x, int y, int z) {
         TileMultipart tile = getTile(world, x, y, z);
@@ -166,7 +232,9 @@ public class BlockMultipart extends Block {
             tile.dropItems(getDrops(world, x, y, z, 0, 0));
         }
 
-        world.setBlockToAir(x, y, z);
+        if (!TileMultipart.awaitsFluidReplacement(world, x, y, z)) {
+            world.setBlockToAir(x, y, z);
+        }
     }
 
     @Override

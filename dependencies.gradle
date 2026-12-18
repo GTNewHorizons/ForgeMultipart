@@ -15,6 +15,7 @@ dependencies {
     api("com.github.GTNewHorizons:CodeChickenCore:1.4.22:dev")
     compileOnly("com.cardinalstar.cubicchunks:CubicChunks1710:v0.1.22-alpha:dev")
     compileOnly("com.github.GTNewHorizons:Angelica:2.2.32:dev")
+    compileOnly("com.github.GTNewHorizons:LiquidLogged:0.2.3:dev") {transitive = false}
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:Hodgepodge:2.7.216:dev")
     compileOnly("com.github.GTNewHorizons:Postea:1.2.7:dev") {transitive = false}
     devOnlyNonPublishable("com.github.GTNewHorizons:NotEnoughItems:2.8.160-GTNH:dev") {
