@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.lang.reflect.Method;
 import java.util.List;
 
 import net.minecraft.item.Item;
@@ -36,7 +37,13 @@ class MicroblockProxyFunctionalTest {
         assertSame(MicroblockProxy$.MODULE$, MicroblockProxy$.class.getField("MODULE$").get(null));
         assertThrows(NoSuchMethodError.class, () -> MicroblockProxy.init());
         assertThrows(NoSuchMethodError.class, () -> MicroblockProxy.postInit());
-        assertThrows(NoClassDefFoundError.class, () -> MicroblockProxy_clientImpl.class.getDeclaredMethods());
+        // The lazy RenderBlocks accessors are client-only, so server-side reflection no longer hits RenderBlocks.
+        for (Method method : MicroblockProxy_clientImpl.class.getDeclaredMethods()) {
+            assertFalse(method.getName().startsWith("renderBlocks"), method.toString());
+        }
+        for (Method method : MicroblockProxy.class.getDeclaredMethods()) {
+            assertFalse(method.getName().startsWith("renderBlocks"), method.toString());
+        }
 
         MethodHandles.Lookup lookup = MethodHandles.lookup();
         MethodHandle init = lookup.findVirtual(MicroblockProxy$.class, "init", MethodType.methodType(void.class));

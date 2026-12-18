@@ -54,6 +54,7 @@ import codechicken.multipart.scalatraits.TSlottedTile;
 import codechicken.multipart.scalatraits.TTileChangeTile;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
+import cpw.mods.fml.relauncher.FMLLaunchHandler;
 import scala.collection.JavaConversions;
 import scala.collection.Seq;
 import scala.collection.immutable.Nil$;
@@ -535,27 +536,30 @@ class ForgeEnvironmentSmokeTest {
             clientSignatures.add(method.name + method.desc);
         }
         String prefix = "codechicken$multipart$TileMultipartClient$$";
-        assertEquals(
-                new TreeSet<>(
-                        Arrays.asList(
-                                prefix + "cachedRenderBounds()Lnet/minecraft/util/AxisAlignedBB;",
-                                prefix + "cachedRenderBounds_$eq(Lnet/minecraft/util/AxisAlignedBB;)V",
-                                prefix + "dynamicCache()[Lcodechicken/multipart/TMultiPart;",
-                                prefix + "dynamicCache_$eq([Lcodechicken/multipart/TMultiPart;)V",
-                                prefix + "staticCache()[Lcodechicken/multipart/TMultiPart;",
-                                prefix + "staticCache_$eq([Lcodechicken/multipart/TMultiPart;)V",
-                                prefix + "super$markRender()V",
-                                "getRenderBoundingBox()Lnet/minecraft/util/AxisAlignedBB;",
-                                "hasDynamicParts()Z",
-                                "hasDynamicParts_$eq(Z)V",
-                                "markRender()V",
-                                "randomDisplayTick(Ljava/util/Random;)V",
-                                "renderDynamic(Lcodechicken/lib/vec/Vector3;FI)V",
-                                "renderStatic(Lnet/minecraft/world/IBlockAccess;Lcodechicken/lib/vec/Vector3;"
-                                        + "Lnet/minecraft/client/renderer/RenderBlocks;)Z",
-                                "shouldRenderInPass(I)Z",
-                                "updateRenderCache()V")),
-                clientSignatures);
+        Set<String> expectedClientSignatures = new TreeSet<>(
+                Arrays.asList(
+                        prefix + "cachedRenderBounds()Lnet/minecraft/util/AxisAlignedBB;",
+                        prefix + "cachedRenderBounds_$eq(Lnet/minecraft/util/AxisAlignedBB;)V",
+                        prefix + "dynamicCache()[Lcodechicken/multipart/TMultiPart;",
+                        prefix + "dynamicCache_$eq([Lcodechicken/multipart/TMultiPart;)V",
+                        prefix + "staticCache()[Lcodechicken/multipart/TMultiPart;",
+                        prefix + "staticCache_$eq([Lcodechicken/multipart/TMultiPart;)V",
+                        prefix + "super$markRender()V",
+                        "getRenderBoundingBox()Lnet/minecraft/util/AxisAlignedBB;",
+                        "hasDynamicParts()Z",
+                        "hasDynamicParts_$eq(Z)V",
+                        "markRender()V",
+                        "randomDisplayTick(Ljava/util/Random;)V",
+                        "renderDynamic(Lcodechicken/lib/vec/Vector3;FI)V",
+                        "shouldRenderInPass(I)Z",
+                        "updateRenderCache()V"));
+        // renderStatic names RenderBlocks, so it is @SideOnly(CLIENT) and stripped from the server-side trait.
+        if (FMLLaunchHandler.side().isClient()) {
+            expectedClientSignatures.add(
+                    "renderStatic(Lnet/minecraft/world/IBlockAccess;Lcodechicken/lib/vec/Vector3;"
+                            + "Lnet/minecraft/client/renderer/RenderBlocks;)Z");
+        }
+        assertEquals(expectedClientSignatures, clientSignatures);
 
         Set<String> randomSignatures = new TreeSet<>();
         for (org.objectweb.asm.tree.MethodNode method : randomNode.methods) {
