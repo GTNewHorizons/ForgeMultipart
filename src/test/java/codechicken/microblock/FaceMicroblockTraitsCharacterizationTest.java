@@ -8,15 +8,24 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Scanner;
 
+import net.minecraft.block.Block;
+import net.minecraft.world.IBlockAccess;
+
 import org.junit.jupiter.api.Test;
 
+import codechicken.lib.lighting.LightMatrix;
+import codechicken.lib.render.CCRenderState;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
+import codechicken.multipart.BlockMultipart;
+import codechicken.multipart.TMultiPart;
+import codechicken.multipart.TileMultipartClient;
 
 /** Runs a frozen Scala face-client forwarder against the original or extracted helper. */
 class FaceMicroblockTraitsCharacterizationTest {
@@ -111,6 +120,44 @@ class FaceMicroblockTraitsCharacterizationTest {
         f.clear();
         assertThrows(NullPointerException.class, () -> f.client.render(f.position, 0));
         assertEquals(Arrays.asList("transparent", "material", "slot:0", "slot:0"), f.events);
+    }
+
+    @Test
+    void worldPassSkipsBoundaryFacesCoveredByTheSameMaterialNextDoor() throws Exception {
+        Fixture f = new Fixture();
+        Fixture next = new Fixture();
+        f.set("transparent", boolean.class, true);
+        Cuboid6 slab = new Cuboid6(0, 0, 0, 1, 0.125, 1);
+        f.client.renderBounds_$eq(slab);
+        next.client.renderBounds_$eq(slab.copy());
+        TileMultipartClient tile = new TileMultipartClient();
+        tile.setPartList(Collections.<TMultiPart>singletonList(next.part));
+        Block block = new BlockMultipart();
+        IBlockAccess world = (IBlockAccess) Proxy.newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[] { IBlockAccess.class },
+                (proxy, method, args) -> {
+                    switch (method.getName()) {
+                        case "getBlock":
+                            return (Integer) args[0] == 1 ? block : null;
+                        case "getTileEntity":
+                            return (Integer) args[0] == 1 ? tile : null;
+                        default:
+                            throw new AssertionError("Unexpected world read: " + method.getName());
+                    }
+                });
+        LightMatrix lights = CCRenderState.instance().lightMatrix;
+        lights.locate(world, 0, 64, 0);
+        try {
+            f.client.render(f.position, 1);
+            assertDraw(f, 0, 5, slab, 1, 1 << 5);
+            next.part.material_$eq(38);
+            f.clear();
+            f.client.render(f.position, 1);
+            assertDraw(f, 0, 6, slab, 1, 0);
+        } finally {
+            lights.access = null;
+        }
     }
 
     private static void assertDraw(Fixture f, int offset, int count, Cuboid6 bounds, int pass, int mask) {

@@ -3,9 +3,14 @@ package codechicken.microblock;
 import static codechicken.multipart.PartMap.edgeAxisMask;
 import static codechicken.multipart.PartMap.unpackEdgeBits;
 
+import codechicken.lib.lighting.LightMatrix;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.vec.BlockCoord;
 import codechicken.lib.vec.Cuboid6;
+import codechicken.multipart.BlockMultipart;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
+import codechicken.multipart.TileMultipartClient;
 import scala.MatchError;
 
 public final class MicroOcclusion$ {
@@ -170,6 +175,62 @@ public final class MicroOcclusion$ {
             return shrink(part, renderBounds, 15);
         }
         return shrink(part, renderBounds, 27);
+    }
+
+    // Boundary faces of the render bounds covered by the same material in the adjacent block
+    public int neighbourMask(TMicroOcclusionClient part) {
+        LightMatrix lm = CCRenderState.instance().lightMatrix;
+        if (lm.access == null) {
+            return 0;
+        }
+        Cuboid6 c = part.renderBounds();
+        int mask = 0;
+        for (int s = 0; s < 6; s++) {
+            if (c.getSide(s) != (s & 1)) {
+                continue;
+            }
+            BlockCoord pos = lm.pos.copy().offset(s);
+            // ChunkCache.getTileEntity does not bounds check y
+            if (!(lm.access.getBlock(pos.x, pos.y, pos.z) instanceof BlockMultipart)) {
+                continue;
+            }
+            TileMultipartClient tile = BlockMultipart.getClientTile(lm.access, pos.x, pos.y, pos.z);
+            if (tile == null) {
+                continue;
+            }
+            for (TMultiPart next : TileMultipart.class.cast(tile).jPartList()) {
+                if (!(next instanceof TMicroOcclusionClient)) {
+                    continue;
+                }
+                TMicroOcclusionClient other = (TMicroOcclusionClient) next;
+                if (other.getMaterial() == part.getMaterial() && coversFace(other, s ^ 1, c)) {
+                    mask |= 1 << s;
+                    break;
+                }
+            }
+        }
+        return mask;
+    }
+
+    // Whether the face of part on side is on the block boundary and covers that face of c
+    private boolean coversFace(TMicroOcclusionClient part, int side, Cuboid6 c) {
+        // The face on a hollow cover's slot side has a hole in it
+        if (part instanceof HollowMicroblock && side == part.getSlot()) {
+            return false;
+        }
+        Cuboid6 b = part.renderBounds();
+        if (b.getSide(side) != (side & 1)) {
+            return false;
+        }
+        for (int a = 0; a < 3; a++) {
+            if (a == side >> 1) {
+                continue;
+            }
+            if (b.getSide(a << 1) > c.getSide(a << 1) || b.getSide(a << 1 | 1) < c.getSide(a << 1 | 1)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public int shapePriority(int slot) {

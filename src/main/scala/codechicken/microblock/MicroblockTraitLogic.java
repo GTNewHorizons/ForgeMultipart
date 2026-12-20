@@ -44,7 +44,7 @@ final class MicroblockTraitLogic {
                     ((Microblock) part).getIMaterial(),
                     pass,
                     part.renderBounds(),
-                    part.renderMask());
+                    part.renderMask() | MicroOcclusion$.MODULE$.neighbourMask(part));
         }
     }
 
