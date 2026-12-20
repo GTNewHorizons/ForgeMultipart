@@ -23,10 +23,11 @@ public abstract class MicroblockClass implements IPartFactory2 {
 
     public abstract String getName();
 
-    public abstract Class<? extends Microblock> baseTrait();
+    /** Binary name of the Java trait, registered by name so the trait class is never loaded. */
+    public abstract String baseTrait();
 
     @SideOnly(Side.CLIENT)
-    public abstract Class<? extends MicroblockClient> clientTrait();
+    public abstract String clientTrait();
 
     public abstract float getResistanceFactor();
 

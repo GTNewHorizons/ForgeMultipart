@@ -2,16 +2,11 @@ package codechicken.microblock;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.InputStream;
 import java.lang.reflect.Proxy;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
-import java.util.Scanner;
 
 import org.junit.jupiter.api.Test;
 
@@ -124,28 +119,30 @@ class PostMicroblockClientCharacterizationTest {
 
     @Test
     void lifecycleKeepsSuperOrderingPacketIdentityAndShortCircuitOnFailure() throws Exception {
+        // onAdded and read reach TMultiPart's onWorldJoin and readDesc; onPartChanged never calls its predecessor.
         Fixture f = new Fixture();
+        f.part.bind(new SlotTile());
         f.set(f.part, "runRecalc", boolean.class, false);
         f.part.onAdded();
-        assertEquals(Arrays.asList("superAdded", "recalc"), f.events);
+        assertEquals(Arrays.asList("superAdded", "recalc"), f.lifecycleEvents());
         f.clear();
         MCDataInput packet = (MCDataInput) Proxy.newProxyInstance(
                 getClass().getClassLoader(),
                 new Class<?>[] { MCDataInput.class },
                 (proxy, method, args) -> { throw new AssertionError(method.getName()); });
         f.part.read(packet);
-        assertSame(packet, f.part.getClass().getMethod("seenPacket").invoke(f.part));
-        assertEquals(Arrays.asList("superRead", "recalc"), f.events);
+        assertSame(packet, ((Reference) f.part).seenPacket);
+        assertEquals(Arrays.asList("superRead", "recalc"), f.lifecycleEvents());
         f.clear();
         f.part.onPartChanged(null);
-        assertEquals(Collections.singletonList("recalc"), f.events);
+        assertEquals(Collections.singletonList("recalc"), f.lifecycleEvents());
         f.set(f.part, "failSuper", boolean.class, true);
         f.clear();
         assertThrows(IllegalStateException.class, f.part::onAdded);
-        assertEquals(Collections.singletonList("superAdded"), f.events);
+        assertEquals(Collections.singletonList("superAdded"), f.lifecycleEvents());
         f.clear();
         assertThrows(IllegalStateException.class, () -> f.part.read(packet));
-        assertEquals(Collections.singletonList("superRead"), f.events);
+        assertEquals(Collections.singletonList("superRead"), f.lifecycleEvents());
     }
 
     @Test
@@ -300,6 +297,12 @@ class PostMicroblockClientCharacterizationTest {
         public TMultiPart partMap(int slot) {
             return part;
         }
+
+        @Override
+        public void markRender() {}
+
+        @Override
+        public void notifyPartChange(TMultiPart part) {}
     }
 
     private static final class Face {
@@ -317,7 +320,151 @@ class PostMicroblockClientCharacterizationTest {
         }
     }
 
-    private static final class Fixture extends ClassLoader {
+    /** Drives PostMicroblockClientTrait as a plain class with observable virtual reads and predecessors. */
+    public static final class Reference extends PostMicroblockClientTrait {
+
+        public List<String> events = new ArrayList<>();
+        public boolean failSuper;
+        public MCDataInput seenPacket;
+        public String label = "self";
+        public IMicroMaterial selectedMaterial;
+        public Cuboid6 bounds = new Cuboid6(0.375, 0, 0.375, 0.625, 1, 0.625);
+        public int selectedSize = 2;
+        public int sizeAdvance;
+        public int selectedShape;
+        public int shapeAdvance;
+        public boolean transparent;
+        public boolean flipTransparency;
+        public boolean runRecalc = true;
+        public boolean runShrinks = true;
+        public boolean forceEquality;
+        public boolean equalityResult;
+
+        public Reference() {
+            material_$eq(41);
+        }
+
+        @Override
+        public void onWorldJoin() {
+            events.add("superAdded");
+            if (failSuper) throw new IllegalStateException("super");
+        }
+
+        @Override
+        public void readDesc(MCDataInput packet) {
+            events.add("superRead");
+            if (failSuper) throw new IllegalStateException("super");
+            seenPacket = packet;
+        }
+
+        @Override
+        public String getType() {
+            return "mcr_post";
+        }
+
+        @Override
+        public PostMicroClass$ microClass() {
+            throw new AssertionError("class must not be read");
+        }
+
+        @Override
+        public List<Cuboid6> getOcclusionBoxes() {
+            throw new AssertionError("occlusion boxes");
+        }
+
+        @Override
+        public List<Cuboid6> getPartialOcclusionBoxes() {
+            throw new AssertionError("partial boxes");
+        }
+
+        @Override
+        public int itemClassID() {
+            throw new AssertionError("item class");
+        }
+
+        @Override
+        public float getResistanceFactor() {
+            throw new AssertionError("resistance");
+        }
+
+        @Override
+        public boolean canPlaceTorchOnTop() {
+            throw new AssertionError("torch");
+        }
+
+        @Override
+        public IMicroMaterial getIMaterial() {
+            events.add("material");
+            return selectedMaterial;
+        }
+
+        @Override
+        public Cuboid6 getBounds() {
+            events.add("bounds:" + label);
+            return bounds;
+        }
+
+        @Override
+        public int getSize() {
+            events.add("size:" + label);
+            int result = selectedSize;
+            selectedSize += sizeAdvance;
+            return result;
+        }
+
+        @Override
+        public int getShape() {
+            events.add("shape:" + label);
+            int result = selectedShape;
+            selectedShape += shapeAdvance;
+            return result;
+        }
+
+        @Override
+        public boolean isTransparent() {
+            events.add("transparent:" + label);
+            boolean result = transparent;
+            if (flipTransparency) transparent = !transparent;
+            return result;
+        }
+
+        @Override
+        public TileMultipart tile() {
+            events.add("tile:" + label);
+            return super.tile();
+        }
+
+        @Override
+        public void recalcBounds() {
+            events.add("recalc");
+            if (runRecalc) super.recalcBounds();
+        }
+
+        @Override
+        public void shrinkFace(int side) {
+            events.add("face:" + side);
+            if (runShrinks) super.shrinkFace(side);
+        }
+
+        @Override
+        public void shrinkPost(PostMicroblock post) {
+            events.add("post");
+            if (runShrinks) super.shrinkPost(post);
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            events.add("equals:" + label);
+            return forceEquality ? equalityResult : super.equals(other);
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(this);
+        }
+    }
+
+    private static final class Fixture {
 
         final List<String> events = new ArrayList<>();
         final List<Face> faces = new ArrayList<>();
@@ -328,21 +475,13 @@ class PostMicroblockClientCharacterizationTest {
         Runnable afterFace;
 
         Fixture() throws Exception {
-            super(Microblock.class.getClassLoader());
-            for (String name : new String[] { "ReferencePostClientBase", "ReferenceScalaPostMicroblockClient" }) {
-                InputStream input = Objects
-                        .requireNonNull(getClass().getResourceAsStream("/compat/" + name + ".class.b64"));
-                byte[] bytes;
-                try (Scanner scanner = new Scanner(input, StandardCharsets.US_ASCII.name()).useDelimiter("\\A")) {
-                    bytes = Base64.getMimeDecoder().decode(scanner.next());
-                }
-                defineClass(null, bytes, 0, bytes.length);
-            }
             part = newPart("self");
             client = (PostMicroblockClient) part;
-            bounds = (Cuboid6) part.getClass().getMethod("bounds").invoke(part);
-            IMicroMaterial material = (IMicroMaterial) Proxy
-                    .newProxyInstance(getParent(), new Class<?>[] { IMicroMaterial.class }, (proxy, method, args) -> {
+            bounds = ((Reference) part).bounds;
+            IMicroMaterial material = (IMicroMaterial) Proxy.newProxyInstance(
+                    getClass().getClassLoader(),
+                    new Class<?>[] { IMicroMaterial.class },
+                    (proxy, method, args) -> {
                         assertEquals("renderMicroFace", method.getName());
                         faces.add(new Face(args));
                         if (afterFace != null) afterFace.run();
@@ -351,16 +490,21 @@ class PostMicroblockClientCharacterizationTest {
             set(part, "selectedMaterial", IMicroMaterial.class, material);
         }
 
-        Microblock newPart(String label) throws Exception {
-            Microblock result = (Microblock) loadClass(
-                    "codechicken.multipart.compat.ReferenceScalaPostMicroblockClient").getConstructor().newInstance();
-            set(result, "events", List.class, events);
-            set(result, "label", String.class, label);
+        Microblock newPart(String label) {
+            Reference result = new Reference();
+            result.events = events;
+            result.label = label;
+            return result;
+        }
+
+        List<String> lifecycleEvents() {
+            List<String> result = new ArrayList<>(events);
+            result.removeIf(e -> e.startsWith("tile:"));
             return result;
         }
 
         void set(Object target, String name, Class<?> type, Object value) throws Exception {
-            target.getClass().getMethod(name + "_$eq", type).invoke(target, value);
+            Reference.class.getField(name).set(target, value);
         }
 
         void setUnchecked(Object target, String name, Class<?> type, Object value) {

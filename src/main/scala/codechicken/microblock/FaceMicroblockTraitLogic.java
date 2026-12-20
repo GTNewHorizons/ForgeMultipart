@@ -4,7 +4,7 @@ import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 
-/** Face behavior behind the retained Scala inheritance metadata and helper bridges. */
+/** Face behavior behind {@link FaceMicroblockTrait} and {@link FaceMicroblockClientTrait}. */
 final class FaceMicroblockTraitLogic {
 
     private FaceMicroblockTraitLogic() {}

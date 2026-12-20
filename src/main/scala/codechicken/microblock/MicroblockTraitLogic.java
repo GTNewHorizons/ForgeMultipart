@@ -13,7 +13,7 @@ import scala.collection.JavaConversions;
 import scala.collection.Seq;
 import scala.collection.Seq$;
 
-/** Implementation behind the Scala trait declarations needed by inherited and external mixins. */
+/** Implementation behind the common microblock traits. */
 final class MicroblockTraitLogic {
 
     private MicroblockTraitLogic() {}

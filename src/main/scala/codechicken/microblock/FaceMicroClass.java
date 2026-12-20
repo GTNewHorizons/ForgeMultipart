@@ -55,12 +55,11 @@ public class FaceMicroClass {
         return FaceMicroClass$.MODULE$.itemSlot();
     }
 
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    public static Class<FaceMicroblock> baseTrait() {
-        return (Class) FaceMicroClass$.MODULE$.baseTrait();
+    public static String baseTrait() {
+        return FaceMicroClass$.MODULE$.baseTrait();
     }
 
-    public static Class<FaceMicroblockClient> clientTrait() {
+    public static String clientTrait() {
         return FaceMicroClass$.MODULE$.clientTrait();
     }
 

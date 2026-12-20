@@ -40,14 +40,13 @@ public final class FaceMicroClass$ extends CommonMicroClass {
     }
 
     @Override
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    public Class<? extends Microblock> baseTrait() {
-        return (Class) FaceMicroblock.class;
+    public String baseTrait() {
+        return "codechicken.microblock.FaceMicroblockTrait";
     }
 
     @Override
-    public Class<FaceMicroblockClient> clientTrait() {
-        return FaceMicroblockClient.class;
+    public String clientTrait() {
+        return "codechicken.microblock.FaceMicroblockClientTrait";
     }
 
     @Override

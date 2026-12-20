@@ -36,14 +36,13 @@ public final class PostMicroClass$ extends MicroblockClass {
     }
 
     @Override
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    public Class<? extends Microblock> baseTrait() {
-        return (Class) PostMicroblock.class;
+    public String baseTrait() {
+        return "codechicken.microblock.PostMicroblockTrait";
     }
 
     @Override
-    public Class<PostMicroblockClient> clientTrait() {
-        return PostMicroblockClient.class;
+    public String clientTrait() {
+        return "codechicken.microblock.PostMicroblockClientTrait";
     }
 
     @Override

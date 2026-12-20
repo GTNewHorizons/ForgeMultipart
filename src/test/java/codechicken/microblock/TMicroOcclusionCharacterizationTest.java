@@ -2,22 +2,21 @@ package codechicken.microblock;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
-import java.util.Scanner;
 
 import org.junit.jupiter.api.Test;
 
+import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.TMultiPart;
 
 class TMicroOcclusionCharacterizationTest {
 
     @Test
-    void superclassRunsOnceBeforeNullAndNonMicroblockGuards() throws Exception {
+    void nullAndNonMicroblockCandidatesPassWithoutVirtualReads() throws Exception {
+        // In generated parts the trait's super call reaches TMultiPart.occlusionTest, which always passes.
         Fixture f = new Fixture();
         TMultiPart plain = new TMultiPart() {
 
@@ -26,22 +25,11 @@ class TMicroOcclusionCharacterizationTest {
                 throw new AssertionError("type lookup");
             }
         };
-        for (TMultiPart candidate : new TMultiPart[] { null, plain, f.other }) {
-            f.set(f.part, "superResult", boolean.class, false);
-            f.events.clear();
-            assertFalse(f.part.occlusionTest(candidate));
-            assertEquals(Collections.singletonList("super:self"), f.events);
-        }
-        f.set(f.part, "superResult", boolean.class, true);
         for (TMultiPart candidate : new TMultiPart[] { null, plain }) {
             f.events.clear();
             assertTrue(f.part.occlusionTest(candidate));
-            assertEquals(Collections.singletonList("super:self"), f.events);
+            assertEquals(Collections.emptyList(), f.events);
         }
-        f.set(f.part, "superFailure", boolean.class, true);
-        f.events.clear();
-        assertEquals("super", assertThrows(IllegalStateException.class, () -> f.part.occlusionTest(null)).getMessage());
-        assertEquals(Collections.singletonList("super:self"), f.events);
     }
 
     @Test
@@ -55,7 +43,7 @@ class TMicroOcclusionCharacterizationTest {
             f.set(f.other, "size", int.class, pair[1]);
             f.events.clear();
             assertTrue(f.part.occlusionTest(f.other));
-            assertEquals(Arrays.asList("super:self", "slot:self", "slot:other", "size:other", "size:self"), f.events);
+            assertEquals(Arrays.asList("slot:self", "slot:other", "size:other", "size:self"), f.events);
         }
         f.set(f.part, "size", int.class, Integer.MIN_VALUE);
         f.set(f.other, "size", int.class, -1);
@@ -72,14 +60,7 @@ class TMicroOcclusionCharacterizationTest {
         f.set(f.other, "failOn", String.class, "material");
         assertFalse(f.part.occlusionTest(f.other));
         assertEquals(
-                Arrays.asList(
-                        "super:self",
-                        "slot:self",
-                        "slot:other",
-                        "size:other",
-                        "size:self",
-                        "slot:other",
-                        "slot:self"),
+                Arrays.asList("slot:self", "slot:other", "size:other", "size:self", "slot:other", "slot:self"),
                 f.events);
     }
 
@@ -94,7 +75,6 @@ class TMicroOcclusionCharacterizationTest {
             assertTrue(f.part.occlusionTest(f.other));
             assertEquals(
                     Arrays.asList(
-                            "super:self",
                             "slot:self",
                             "slot:other",
                             "size:other",
@@ -115,7 +95,6 @@ class TMicroOcclusionCharacterizationTest {
             assertFalse(f.part.occlusionTest(f.other));
             assertEquals(
                     Arrays.asList(
-                            "super:self",
                             "slot:self",
                             "slot:other",
                             "size:other",
@@ -154,7 +133,6 @@ class TMicroOcclusionCharacterizationTest {
                 assertEquals(result, f.part.occlusionTest(f.other));
                 assertEquals(
                         Arrays.asList(
-                                "super:self",
                                 "slot:self",
                                 "slot:other",
                                 "size:other",
@@ -163,8 +141,8 @@ class TMicroOcclusionCharacterizationTest {
                                 "material:self",
                                 "edge:self"),
                         f.events);
-                assertSame(ownIsEdge ? f.part : f.other, f.part.getClass().getMethod("seenEdge").invoke(f.part));
-                assertSame(ownIsEdge ? f.other : f.part, f.part.getClass().getMethod("seenCorner").invoke(f.part));
+                assertSame(ownIsEdge ? f.part : f.other, ((Reference) f.part).seenEdge);
+                assertSame(ownIsEdge ? f.other : f.part, ((Reference) f.part).seenCorner);
             }
         }
     }
@@ -212,9 +190,8 @@ class TMicroOcclusionCharacterizationTest {
         Fixture f = new Fixture();
         f.configure(f.part, 7, 5, 0);
         f.configure(f.other, 10, 5, 1);
-        String[] expected = { "super:self", "slot:self", "slot:other", "size:other", "size:self", "material:other",
-                "material:self" };
-        for (int i = 1; i < expected.length; i++) {
+        String[] expected = { "slot:self", "slot:other", "size:other", "size:self", "material:other", "material:self" };
+        for (int i = 0; i < expected.length; i++) {
             String[] pieces = expected[i].split(":");
             TMultiPart failing = pieces[1].equals("self") ? f.part : f.other;
             f.set(failing, "failOn", String.class, pieces[0]);
@@ -227,37 +204,91 @@ class TMicroOcclusionCharacterizationTest {
         }
     }
 
-    private static final class Fixture extends ClassLoader {
+    /** Drives TMicroOcclusionTrait as a plain class with observable virtual reads. */
+    public static final class Reference extends TMicroOcclusionTrait {
+
+        public List<String> events = new ArrayList<>();
+        public String label = "self";
+        public int slot;
+        public int slotAdvance;
+        public int size = 5;
+        public int material;
+        public String failOn = "";
+        public boolean useActualEdge = true;
+        public boolean edgeResult = true;
+        public TMicroOcclusion seenEdge;
+        public TMicroOcclusion seenCorner;
+
+        @Override
+        public String getType() {
+            return "test:micro_occlusion";
+        }
+
+        @Override
+        public MicroblockClass microClass() {
+            throw new AssertionError("class must not be read");
+        }
+
+        @Override
+        public int itemClassID() {
+            throw new AssertionError("item class must not be read");
+        }
+
+        @Override
+        public Cuboid6 getBounds() {
+            throw new AssertionError("bounds must not be read");
+        }
+
+        private void record(String name) {
+            events.add(name + ":" + label);
+            if (failOn.equals(name)) throw new IllegalStateException(name);
+        }
+
+        @Override
+        public int getSlot() {
+            record("slot");
+            int result = slot;
+            slot += slotAdvance;
+            return result;
+        }
+
+        @Override
+        public int getSize() {
+            record("size");
+            return size;
+        }
+
+        @Override
+        public int getMaterial() {
+            record("material");
+            return material;
+        }
+
+        @Override
+        public boolean edgeCornerOcclusionTest(TMicroOcclusion edge, TMicroOcclusion corner) {
+            record("edge");
+            seenEdge = edge;
+            seenCorner = corner;
+            return useActualEdge ? super.edgeCornerOcclusionTest(edge, corner) : edgeResult;
+        }
+    }
+
+    private static final class Fixture {
 
         final List<String> events = new ArrayList<>();
-        final TMultiPart part;
-        final TMultiPart other;
-        final TMicroOcclusion micro;
-        final TMicroOcclusion otherMicro;
+        final TMultiPart part = new Reference();
+        final TMultiPart other = new Reference();
+        final TMicroOcclusion micro = (TMicroOcclusion) part;
+        final TMicroOcclusion otherMicro = (TMicroOcclusion) other;
 
         Fixture() throws Exception {
-            super(TMultiPart.class.getClassLoader());
-            for (String name : new String[] { "ReferenceMicroOcclusionBase", "ReferenceScalaTMicroOcclusion" }) {
-                byte[] bytes;
-                try (Scanner scanner = new Scanner(
-                        getResourceAsStream("compat/" + name + ".class.b64"),
-                        StandardCharsets.US_ASCII.name()).useDelimiter("\\A")) {
-                    bytes = Base64.getMimeDecoder().decode(scanner.next());
-                }
-                defineClass(null, bytes, 0, bytes.length);
-            }
-            Class<?> type = loadClass("codechicken.multipart.compat.ReferenceScalaTMicroOcclusion");
-            part = (TMultiPart) type.getConstructor().newInstance();
-            other = (TMultiPart) type.getConstructor().newInstance();
-            micro = (TMicroOcclusion) part;
-            otherMicro = (TMicroOcclusion) other;
             set(part, "events", List.class, events);
             set(other, "events", List.class, events);
             set(other, "label", String.class, "other");
         }
 
         void set(TMultiPart target, String name, Class<?> type, Object value) throws Exception {
-            target.getClass().getMethod(name + "_$eq", type).invoke(target, value);
+            Reference.class.getField(name).set(target, value);
         }
 
         void configure(TMultiPart target, int slot, int size, int material) throws Exception {

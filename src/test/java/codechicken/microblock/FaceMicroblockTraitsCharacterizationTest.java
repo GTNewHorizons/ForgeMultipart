@@ -2,15 +2,10 @@ package codechicken.microblock;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.InputStream;
 import java.lang.reflect.Proxy;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.List;
-import java.util.Objects;
-import java.util.Scanner;
 
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +13,7 @@ import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 
-/** Runs a frozen Scala face-client forwarder against the original or extracted helper. */
+/** Characterizes FaceMicroblockClientTrait rendering. */
 class FaceMicroblockTraitsCharacterizationTest {
 
     @Test
@@ -143,33 +138,89 @@ class FaceMicroblockTraitsCharacterizationTest {
         }
     }
 
-    private static final class Fixture extends ClassLoader {
+    /** Drives FaceMicroblockClientTrait as a plain class; CommonMicroblock members forward as the base trait does. */
+    public static final class Reference extends FaceMicroblockClientTrait {
 
-        final Microblock part;
-        final FaceMicroblockClient client;
-        final List<String> events;
+        public List<String> events = new ArrayList<>();
+        public IMicroMaterial selectedMaterial;
+        public Cuboid6 bounds = new Cuboid6(0, 0, 0, 1, 0.25, 1);
+        public boolean transparent;
+        public int selectedSlot;
+        public int slotAdvance;
+
+        public Reference() {
+            material_$eq(37);
+        }
+
+        @Override
+        public CommonMicroClass microClass() {
+            return null;
+        }
+
+        @Override
+        public IMicroMaterial getIMaterial() {
+            events.add("material");
+            return selectedMaterial;
+        }
+
+        @Override
+        public boolean isTransparent() {
+            events.add("transparent");
+            return transparent;
+        }
+
+        @Override
+        public Cuboid6 getBounds() {
+            events.add("bounds");
+            return bounds;
+        }
+
+        @Override
+        public int getSlot() {
+            events.add("slot:" + selectedSlot);
+            int slot = selectedSlot;
+            selectedSlot += slotAdvance;
+            return slot;
+        }
+
+        @Override
+        public int getSlotMask() {
+            return MicroblockTraitLogic.getSlotMask(this);
+        }
+
+        @Override
+        public List<Cuboid6> getPartialOcclusionBoxes() {
+            return MicroblockTraitLogic.getPartialOcclusionBoxes(this);
+        }
+
+        @Override
+        public int itemClassID() {
+            return MicroblockTraitLogic.itemClassID(this);
+        }
+
+        @Override
+        public boolean edgeCornerOcclusionTest(TMicroOcclusion edge, TMicroOcclusion corner) {
+            return TMicroOcclusionLogic.edgeCornerOcclusionTest(edge, corner);
+        }
+    }
+
+    private static final class Fixture {
+
+        final Reference part = new Reference();
+        final FaceMicroblockClient client = part;
+        final List<String> events = part.events;
         final List<Face> faces = new ArrayList<>();
         final Vector3 position = new Vector3(2, 3, 4);
         final Cuboid6 shrunk = new Cuboid6(0.1, 0.05, 0.2, 0.8, 0.2, 0.9);
-        final Cuboid6 bounds;
+        final Cuboid6 bounds = part.bounds;
         final IMicroMaterial material;
         Runnable afterFace;
 
-        @SuppressWarnings("unchecked")
         Fixture() throws Exception {
-            super(Microblock.class.getClassLoader());
-            InputStream input = Objects.requireNonNull(
-                    getClass().getResourceAsStream("/compat/ReferenceScalaFaceMicroblockClient.class.b64"));
-            byte[] bytes;
-            try (Scanner scanner = new Scanner(input, StandardCharsets.US_ASCII.name()).useDelimiter("\\A")) {
-                bytes = Base64.getMimeDecoder().decode(scanner.next());
-            }
-            part = (Microblock) defineClass(null, bytes, 0, bytes.length).getConstructor().newInstance();
-            client = (FaceMicroblockClient) part;
-            events = (List<String>) part.getClass().getMethod("events").invoke(part);
-            bounds = (Cuboid6) part.getClass().getMethod("bounds").invoke(part);
-            material = (IMicroMaterial) Proxy
-                    .newProxyInstance(getParent(), new Class<?>[] { IMicroMaterial.class }, (proxy, method, args) -> {
+            material = (IMicroMaterial) Proxy.newProxyInstance(
+                    getClass().getClassLoader(),
+                    new Class<?>[] { IMicroMaterial.class },
+                    (proxy, method, args) -> {
                         assertEquals("renderMicroFace", method.getName());
                         faces.add(new Face(proxy, args));
                         if (afterFace != null) afterFace.run();
@@ -179,7 +230,7 @@ class FaceMicroblockTraitsCharacterizationTest {
         }
 
         void set(String name, Class<?> type, Object value) throws Exception {
-            part.getClass().getMethod(name + "_$eq", type).invoke(part, value);
+            Reference.class.getField(name).set(part, value);
         }
 
         void clear() {

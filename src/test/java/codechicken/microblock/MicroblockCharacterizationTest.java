@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -138,38 +139,19 @@ class MicroblockCharacterizationTest {
                 MicroblockClient.class,
                 new Class<?>[] { TIconHitEffects.class, IMicroMaterialRender.class },
                 CLIENT_METHODS);
-        assertHelper(
-                "codechicken.microblock.MicroblockClient$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/MicroblockClient;)V",
-                        "addDestroyEffects(Lcodechicken/microblock/MicroblockClient;Lnet/minecraft/client/particle/EffectRenderer;)V",
-                        "addHitEffects(Lcodechicken/microblock/MicroblockClient;Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/client/particle/EffectRenderer;)V",
-                        "getBrokenIcon(Lcodechicken/microblock/MicroblockClient;I)Lnet/minecraft/util/IIcon;",
-                        "getRenderBounds(Lcodechicken/microblock/MicroblockClient;)Lcodechicken/lib/vec/Cuboid6;",
-                        "renderStatic(Lcodechicken/microblock/MicroblockClient;Lcodechicken/lib/vec/Vector3;I)Z"));
+        assertRemoved("codechicken.microblock.MicroblockClient$class");
 
         assertTrait(
                 CommonMicroblock.class,
                 new Class<?>[] { JPartialOcclusion.class, TMicroOcclusion.class, TSlottedPart.class },
                 COMMON_METHODS);
-        assertHelper(
-                "codechicken.microblock.CommonMicroblock$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/CommonMicroblock;)V",
-                        "getPartialOcclusionBoxes(Lcodechicken/microblock/CommonMicroblock;)Ljava/util/List;",
-                        "getSlot(Lcodechicken/microblock/CommonMicroblock;)I",
-                        "getSlotMask(Lcodechicken/microblock/CommonMicroblock;)I",
-                        "itemClassID(Lcodechicken/microblock/CommonMicroblock;)I"));
+        assertRemoved("codechicken.microblock.CommonMicroblock$class");
 
         assertTrait(
                 CommonMicroblockClient.class,
                 new Class<?>[] { CommonMicroblock.class, MicroblockClient.class, TMicroOcclusionClient.class },
                 signatures("render(Lcodechicken/lib/vec/Vector3;I)V"));
-        assertHelper(
-                "codechicken.microblock.CommonMicroblockClient$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/CommonMicroblockClient;)V",
-                        "render(Lcodechicken/microblock/CommonMicroblockClient;Lcodechicken/lib/vec/Vector3;I)V"));
+        assertRemoved("codechicken.microblock.CommonMicroblockClient$class");
     }
 
     @Test
@@ -330,15 +312,17 @@ class MicroblockCharacterizationTest {
     private static void assertTrait(Class<?> type, Class<?>[] interfaces, Set<String> methods) {
         assertTrue(type.isInterface());
         assertArrayEquals(interfaces, type.getInterfaces());
-        assertEquals(methods, publicDeclaredMethods(type));
+        Set<String> declared = publicDeclaredMethods(type);
+        // Java interfaces carry covariant bridges as synthetic defaults; Scala traits did not.
+        for (Method method : type.getDeclaredMethods())
+            if (method.isBridge()) declared.remove(method.getName() + Type.getMethodDescriptor(method));
+        assertEquals(methods, declared);
     }
 
-    private static void assertHelper(String name, Set<String> methods) throws Exception {
-        Class<?> type = Class.forName(name);
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isAbstract(type.getModifiers()));
-        assertSame(Object.class, type.getSuperclass());
-        assertEquals(methods, publicDeclaredMethods(type));
+    private static void assertRemoved(String name) {
+        assertThrows(
+                ClassNotFoundException.class,
+                () -> Class.forName(name, false, MicroblockCharacterizationTest.class.getClassLoader()));
     }
 
     private static void assertField(Class<?> owner, String name, Class<?> type) throws Exception {
@@ -461,13 +445,13 @@ class MicroblockCharacterizationTest {
         }
 
         @Override
-        public Class<? extends Microblock> baseTrait() {
-            return TestMicroblock.class;
+        public String baseTrait() {
+            return "codechicken.microblock.MicroblockCharacterizationTest$TestMicroblock";
         }
 
         @Override
-        public Class<? extends MicroblockClient> clientTrait() {
-            return MicroblockClient.class;
+        public String clientTrait() {
+            return "codechicken.microblock.MicroblockClientTrait";
         }
 
         @Override

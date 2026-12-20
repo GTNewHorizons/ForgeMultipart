@@ -88,14 +88,23 @@ public class ASMMixinFactory<T> {
     }
 
     public int registerTrait(String s_trait) {
+        String name = ASMImplicits.nodeName(s_trait);
+        Option<Object> registered = traitMap.get(name);
+        if (registered.isDefined()) {
+            return BoxesRunTime.unboxToInt(registered.get());
+        }
+
+        // A superclass strictly below the base type can only be a parent Java trait. Register it from the raw bytes
+        // first: transforming this trait loads its superclass, after which the parent could no longer be rewritten.
+        String parent = rawSuperName(name);
+        if (parent != null && !ASMMixinCompiler$.MODULE$.getMixinInfo(parent).isDefined()
+                && extendsBase(parent, ASMImplicits.nodeName(baseType().getName()))) {
+            registerTrait(parent);
+        }
+
         ClassNode cnode = ASMMixinCompiler$.MODULE$.classNode(s_trait);
         if (cnode == null) {
             return ASMMixinFactory.<Integer, RuntimeException>throwUnchecked(new ClassNotFoundException(s_trait));
-        }
-
-        Option<Object> registered = traitMap.get(cnode.name);
-        if (registered.isDefined()) {
-            return BoxesRunTime.unboxToInt(registered.get());
         }
 
         ClassInfo info = ASMMixinCompiler$.MODULE$.getClassInfo(cnode);
@@ -134,6 +143,24 @@ public class ASMMixinFactory<T> {
             return codechicken$multipart$asm$ASMMixinFactory$$concreteParent$1(parent);
         }
         return parent;
+    }
+
+    /** Whether name is a strict subclass of base, read from untransformed bytes so nothing is loaded. */
+    private static boolean extendsBase(String name, String base) {
+        String current = name;
+        while (current != null && !current.equals(base)) {
+            if (current.equals("java/lang/Object")) return false;
+            current = rawSuperName(current);
+        }
+        return current != null && !name.equals(base);
+    }
+
+    private static String rawSuperName(String name) {
+        try {
+            return ClassBytes.rawSuperName(name);
+        } catch (java.io.IOException e) {
+            return ASMMixinFactory.<String, RuntimeException>throwUnchecked(e);
+        }
     }
 
     public final boolean codechicken$multipart$asm$ASMMixinFactory$$checkParent$1(ClassInfo info, String parentName) {

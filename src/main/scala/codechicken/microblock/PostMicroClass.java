@@ -45,12 +45,11 @@ public final class PostMicroClass {
         return PostMicroClass$.MODULE$.getName();
     }
 
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    public static Class<PostMicroblock> baseTrait() {
-        return (Class) PostMicroClass$.MODULE$.baseTrait();
+    public static String baseTrait() {
+        return PostMicroClass$.MODULE$.baseTrait();
     }
 
-    public static Class<PostMicroblockClient> clientTrait() {
+    public static String clientTrait() {
         return PostMicroClass$.MODULE$.clientTrait();
     }
 

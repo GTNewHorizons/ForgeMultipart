@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Constructor;
@@ -41,9 +42,9 @@ class FaceMicroblockCharacterizationTest {
     private static final Set<String> CLASS_FACADE_METHODS = signatures(
             "aBounds()[Lcodechicken/lib/vec/Cuboid6;",
             "aBounds_$eq([Lcodechicken/lib/vec/Cuboid6;)V",
-            "baseTrait()Ljava/lang/Class;",
+            "baseTrait()Ljava/lang/String;",
             "baseTraitId()I",
-            "clientTrait()Ljava/lang/Class;",
+            "clientTrait()Ljava/lang/String;",
             "clientTraitId()I",
             "create(ZI)Lcodechicken/microblock/Microblock;",
             "createPart(Ljava/lang/String;Lcodechicken/lib/data/MCDataInput;)Lcodechicken/microblock/Microblock;",
@@ -58,8 +59,8 @@ class FaceMicroblockCharacterizationTest {
     private static final Set<String> CLASS_COMPANION_METHODS = signatures(
             "aBounds()[Lcodechicken/lib/vec/Cuboid6;",
             "aBounds_$eq([Lcodechicken/lib/vec/Cuboid6;)V",
-            "baseTrait()Ljava/lang/Class;",
-            "clientTrait()Ljava/lang/Class;",
+            "baseTrait()Ljava/lang/String;",
+            "clientTrait()Ljava/lang/String;",
             "getName()Ljava/lang/String;",
             "getResistanceFactor()F",
             "itemSlot()I",
@@ -90,23 +91,13 @@ class FaceMicroblockCharacterizationTest {
                         "getBounds()Lcodechicken/lib/vec/Cuboid6;",
                         "microClass()Lcodechicken/microblock/FaceMicroClass$;",
                         "solid(I)Z"));
-        assertHelper(
-                "codechicken.microblock.FaceMicroblock$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/FaceMicroblock;)V",
-                        "getBounds(Lcodechicken/microblock/FaceMicroblock;)Lcodechicken/lib/vec/Cuboid6;",
-                        "microClass(Lcodechicken/microblock/FaceMicroblock;)Lcodechicken/microblock/FaceMicroClass$;",
-                        "solid(Lcodechicken/microblock/FaceMicroblock;I)Z"));
+        assertRemoved("codechicken.microblock.FaceMicroblock$class");
 
         assertTrait(
                 FaceMicroblockClient.class,
                 new Class<?>[] { CommonMicroblockClient.class },
                 signatures("render(Lcodechicken/lib/vec/Vector3;I)V"));
-        assertHelper(
-                "codechicken.microblock.FaceMicroblockClient$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/FaceMicroblockClient;)V",
-                        "render(Lcodechicken/microblock/FaceMicroblockClient;Lcodechicken/lib/vec/Vector3;I)V"));
+        assertRemoved("codechicken.microblock.FaceMicroblockClient$class");
     }
 
     @Test
@@ -152,15 +143,17 @@ class FaceMicroblockCharacterizationTest {
     private static void assertTrait(Class<?> type, Class<?>[] interfaces, Set<String> methods) {
         assertTrue(type.isInterface());
         assertArrayEquals(interfaces, type.getInterfaces());
-        assertEquals(methods, publicDeclaredMethods(type));
+        Set<String> declared = publicDeclaredMethods(type);
+        // Java interfaces carry covariant bridges as synthetic defaults; Scala traits did not.
+        for (Method method : type.getDeclaredMethods())
+            if (method.isBridge()) declared.remove(method.getName() + Type.getMethodDescriptor(method));
+        assertEquals(methods, declared);
     }
 
-    private static void assertHelper(String name, Set<String> methods) throws Exception {
-        Class<?> type = Class.forName(name, false, FaceMicroblockCharacterizationTest.class.getClassLoader());
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isAbstract(type.getModifiers()));
-        assertSame(Object.class, type.getSuperclass());
-        assertEquals(methods, publicDeclaredMethods(type));
+    private static void assertRemoved(String name) {
+        assertThrows(
+                ClassNotFoundException.class,
+                () -> Class.forName(name, false, FaceMicroblockCharacterizationTest.class.getClassLoader()));
     }
 
     private static Set<String> publicDeclaredMethods(Class<?> type) {

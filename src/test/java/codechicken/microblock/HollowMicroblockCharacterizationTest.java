@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Constructor;
@@ -40,9 +41,9 @@ class HollowMicroblockCharacterizationTest {
             "placementGrid()Lcodechicken/microblock/PlacementGrid;",
             "sneakOpposite(II)Z");
     private static final Set<String> CLASS_FACADE_METHODS = signatures(
-            "baseTrait()Ljava/lang/Class;",
+            "baseTrait()Ljava/lang/String;",
             "baseTraitId()I",
-            "clientTrait()Ljava/lang/Class;",
+            "clientTrait()Ljava/lang/String;",
             "clientTraitId()I",
             "create(ZI)Lcodechicken/microblock/Microblock;",
             "createPart(Ljava/lang/String;Lcodechicken/lib/data/MCDataInput;)Lcodechicken/microblock/Microblock;",
@@ -59,8 +60,8 @@ class HollowMicroblockCharacterizationTest {
             "register()V",
             "register(I)V");
     private static final Set<String> CLASS_COMPANION_METHODS = signatures(
-            "baseTrait()Ljava/lang/Class;",
-            "clientTrait()Ljava/lang/Class;",
+            "baseTrait()Ljava/lang/String;",
+            "clientTrait()Ljava/lang/String;",
             "getName()Ljava/lang/String;",
             "getResistanceFactor()F",
             "itemSlot()I",
@@ -99,7 +100,6 @@ class HollowMicroblockCharacterizationTest {
                 new Class<?>[] { CommonMicroblock.class, TFacePart.class, TNormalOcclusion.class },
                 signatures(
                         "allowCompleteOcclusion()Z",
-                        "codechicken$microblock$HollowMicroblock$$super$occlusionTest(Lcodechicken/multipart/TMultiPart;)Z",
                         "getBounds()Lcodechicken/lib/vec/Cuboid6;",
                         "getCollisionBoxes()Ljava/util/List;",
                         "getHollowSize()I",
@@ -110,41 +110,18 @@ class HollowMicroblockCharacterizationTest {
                         "occlusionTest(Lcodechicken/multipart/TMultiPart;)Z",
                         "redstoneConductionMap()I",
                         "solid(I)Z"));
-        assertHelper(
-                "codechicken.microblock.HollowMicroblock$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/HollowMicroblock;)V",
-                        "allowCompleteOcclusion(Lcodechicken/microblock/HollowMicroblock;)Z",
-                        "getBounds(Lcodechicken/microblock/HollowMicroblock;)Lcodechicken/lib/vec/Cuboid6;",
-                        "getCollisionBoxes(Lcodechicken/microblock/HollowMicroblock;)Ljava/util/List;",
-                        "getHollowSize(Lcodechicken/microblock/HollowMicroblock;)I",
-                        "getOcclusionBoxes(Lcodechicken/microblock/HollowMicroblock;)Ljava/lang/Iterable;",
-                        "getPartialOcclusionBoxes(Lcodechicken/microblock/HollowMicroblock;)Ljava/util/List;",
-                        "getSubParts(Lcodechicken/microblock/HollowMicroblock;)Ljava/util/List;",
-                        "microClass(Lcodechicken/microblock/HollowMicroblock;)Lcodechicken/microblock/HollowMicroClass$;",
-                        "occlusionTest(Lcodechicken/microblock/HollowMicroblock;Lcodechicken/multipart/TMultiPart;)Z",
-                        "redstoneConductionMap(Lcodechicken/microblock/HollowMicroblock;)I",
-                        "solid(Lcodechicken/microblock/HollowMicroblock;I)Z"));
+        assertRemoved("codechicken.microblock.HollowMicroblock$class");
 
         assertTrait(
                 HollowMicroblockClient.class,
                 new Class<?>[] { HollowMicroblock.class, CommonMicroblockClient.class },
                 signatures(
-                        "codechicken$microblock$HollowMicroblockClient$$super$recalcBounds()V",
                         "drawBreaking(Lnet/minecraft/client/renderer/RenderBlocks;)V",
                         "drawHighlight(Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/entity/player/EntityPlayer;F)Z",
                         "recalcBounds()V",
                         "render(Lcodechicken/lib/vec/Vector3;I)V",
-                        "renderHollow(Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/vec/Cuboid6;IZLscala/Function5;)V"));
-        assertHelper(
-                "codechicken.microblock.HollowMicroblockClient$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/HollowMicroblockClient;)V",
-                        "drawBreaking(Lcodechicken/microblock/HollowMicroblockClient;Lnet/minecraft/client/renderer/RenderBlocks;)V",
-                        "drawHighlight(Lcodechicken/microblock/HollowMicroblockClient;Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/entity/player/EntityPlayer;F)Z",
-                        "recalcBounds(Lcodechicken/microblock/HollowMicroblockClient;)V",
-                        "render(Lcodechicken/microblock/HollowMicroblockClient;Lcodechicken/lib/vec/Vector3;I)V",
-                        "renderHollow(Lcodechicken/microblock/HollowMicroblockClient;Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/vec/Cuboid6;IZLscala/Function5;)V"));
+                        "renderHollow(Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/vec/Cuboid6;IZLcodechicken/microblock/HollowCuboidRenderer;)V"));
+        assertRemoved("codechicken.microblock.HollowMicroblockClient$class");
     }
 
     @Test
@@ -198,15 +175,17 @@ class HollowMicroblockCharacterizationTest {
     private static void assertTrait(Class<?> type, Class<?>[] interfaces, Set<String> methods) {
         assertTrue(type.isInterface());
         assertArrayEquals(interfaces, type.getInterfaces());
-        assertEquals(methods, publicDeclaredMethods(type));
+        Set<String> declared = publicDeclaredMethods(type);
+        // Java interfaces carry covariant bridges as synthetic defaults; Scala traits did not.
+        for (Method method : type.getDeclaredMethods())
+            if (method.isBridge()) declared.remove(method.getName() + Type.getMethodDescriptor(method));
+        assertEquals(methods, declared);
     }
 
-    private static void assertHelper(String name, Set<String> methods) throws Exception {
-        Class<?> type = Class.forName(name, false, HollowMicroblockCharacterizationTest.class.getClassLoader());
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isAbstract(type.getModifiers()));
-        assertSame(Object.class, type.getSuperclass());
-        assertEquals(methods, publicDeclaredMethods(type));
+    private static void assertRemoved(String name) {
+        assertThrows(
+                ClassNotFoundException.class,
+                () -> Class.forName(name, false, HollowMicroblockCharacterizationTest.class.getClassLoader()));
     }
 
     private static Set<String> publicDeclaredMethods(Class<?> type) {

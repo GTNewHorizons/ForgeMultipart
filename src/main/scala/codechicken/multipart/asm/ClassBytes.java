@@ -51,6 +51,18 @@ final class ClassBytes {
         return bytes;
     }
 
+    /**
+     * Superclass from the untransformed bytes. Forge's EventSubscriptionTransformer loads the superclass of every class
+     * it sees, so a parent Java trait must be found and registered before its child's bytes are transformed.
+     */
+    static String rawSuperName(String name) throws IOException {
+        String javaName = name.replace('/', '.');
+        String obfuscatedName = ObfMapping.obfuscated ? FMLDeobfuscatingRemapper.INSTANCE.unmap(name).replace('/', '.')
+                : javaName;
+        byte[] bytes = ASMMixinCompiler$.MODULE$.cl().getClassBytes(obfuscatedName);
+        return bytes == null ? null : new ClassReader(bytes).getSuperName();
+    }
+
     @SuppressWarnings("unchecked")
     private static boolean useTransformers(ASMMixinCompiler$ compiler, final String name)
             throws IllegalAccessException {

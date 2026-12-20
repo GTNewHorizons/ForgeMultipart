@@ -109,9 +109,9 @@ public abstract class Microblock extends TMultiPart implements TCuboidPart {
      * Satisfies {@link codechicken.multipart.JIconHitEffects#getBrokenColour} for every microblock, pairing with the
      * icon {@link MicroblockClient} resolves for the same side.
      * <p>
-     * Declared on this class rather than on the MicroblockClient trait on purpose: a new Scala trait member is abstract
-     * on the compiled interface, so mixins built against older FMP would fail with AbstractMethodError. A concrete
-     * method here is inherited by those classes instead.
+     * Declared on this class rather than on the MicroblockClient interface on purpose: a new interface member would be
+     * abstract for mixins built against older FMP, which would fail with AbstractMethodError. A concrete method here is
+     * inherited by those classes instead.
      */
     @SideOnly(Side.CLIENT)
     public int getBrokenColour(int side, IBlockAccess world, int x, int y, int z) {

@@ -10,7 +10,7 @@ import scala.collection.JavaConversions;
 import scala.collection.Seq;
 import scala.collection.Seq$;
 
-/** Post behavior behind the retained Scala inheritance metadata and super-dispatch bridge. */
+/** Post behavior behind {@link PostMicroblockTrait}. */
 final class PostMicroblockTraitLogic {
 
     private PostMicroblockTraitLogic() {}
@@ -33,7 +33,7 @@ final class PostMicroblockTraitLogic {
         return EdgeMicroClass.getClassId();
     }
 
-    /** Returns 0/1 for a decision, or -1 to continue through the retained Scala super accessor. */
+    /** Returns 0/1 for a decision, or -1 to continue to the super implementation. */
     static int occlusionResult(PostMicroblock part, TMultiPart next) {
         if (next instanceof PostMicroblock) {
             return ((Microblock) next).getShape() != ((Microblock) part).getShape() ? 1 : 0;

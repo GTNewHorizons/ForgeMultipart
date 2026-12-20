@@ -2,7 +2,7 @@ package codechicken.microblock;
 
 import codechicken.lib.vec.Cuboid6;
 
-/** Corner behavior behind the retained Scala inheritance metadata and helper bridges. */
+/** Corner behavior behind {@link CornerMicroblockTrait}. */
 final class CornerMicroblockTraitLogic {
 
     private CornerMicroblockTraitLogic() {}

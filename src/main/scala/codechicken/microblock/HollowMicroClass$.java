@@ -61,14 +61,13 @@ public final class HollowMicroClass$ extends CommonMicroClass {
     }
 
     @Override
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    public Class<? extends Microblock> baseTrait() {
-        return (Class) HollowMicroblock.class;
+    public String baseTrait() {
+        return "codechicken.microblock.HollowMicroblockTrait";
     }
 
     @Override
-    public Class<HollowMicroblockClient> clientTrait() {
-        return HollowMicroblockClient.class;
+    public String clientTrait() {
+        return "codechicken.microblock.HollowMicroblockClientTrait";
     }
 
     @Override

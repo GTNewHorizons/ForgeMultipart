@@ -53,12 +53,11 @@ public final class CornerMicroClass {
         return CornerMicroClass$.MODULE$.getName();
     }
 
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    public static Class<CornerMicroblock> baseTrait() {
-        return (Class) CornerMicroClass$.MODULE$.baseTrait();
+    public static String baseTrait() {
+        return CornerMicroClass$.MODULE$.baseTrait();
     }
 
-    public static Class<CommonMicroblockClient> clientTrait() {
+    public static String clientTrait() {
         return CornerMicroClass$.MODULE$.clientTrait();
     }
 

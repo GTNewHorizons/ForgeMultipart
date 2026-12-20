@@ -47,14 +47,13 @@ public final class EdgeMicroClass$ extends CommonMicroClass {
     }
 
     @Override
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    public Class<? extends Microblock> baseTrait() {
-        return (Class) EdgeMicroblock.class;
+    public String baseTrait() {
+        return "codechicken.microblock.EdgeMicroblockTrait";
     }
 
     @Override
-    public Class<CommonMicroblockClient> clientTrait() {
-        return CommonMicroblockClient.class;
+    public String clientTrait() {
+        return "codechicken.microblock.CommonMicroblockClientTrait";
     }
 
     @Override

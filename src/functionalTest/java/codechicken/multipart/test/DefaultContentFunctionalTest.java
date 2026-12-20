@@ -27,7 +27,6 @@ import codechicken.lib.vec.Rotation;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.BlockMicroMaterial;
 import codechicken.microblock.CommonMicroClass;
-import codechicken.microblock.CommonMicroblockClient;
 import codechicken.microblock.CornerMicroClass;
 import codechicken.microblock.CornerMicroClass$;
 import codechicken.microblock.CornerMicroblock;
@@ -49,7 +48,6 @@ import codechicken.microblock.GrassMicroMaterial;
 import codechicken.microblock.HollowMicroClass;
 import codechicken.microblock.HollowMicroClass$;
 import codechicken.microblock.HollowMicroblock;
-import codechicken.microblock.HollowMicroblockClient;
 import codechicken.microblock.HollowPlacement;
 import codechicken.microblock.HollowPlacement$;
 import codechicken.microblock.ISidedHollowConnect;
@@ -61,7 +59,6 @@ import codechicken.microblock.MissingMicroMaterial$;
 import codechicken.microblock.PostMicroClass;
 import codechicken.microblock.PostMicroClass$;
 import codechicken.microblock.PostMicroblock;
-import codechicken.microblock.PostMicroblockClient;
 import codechicken.microblock.TopMicroMaterial;
 import codechicken.multipart.JPartialOcclusion;
 import codechicken.multipart.MultiPartRegistry;
@@ -158,8 +155,8 @@ class DefaultContentFunctionalTest {
         assertSame(CornerPlacementGrid$.MODULE$, CornerPlacement$.MODULE$.placementGrid());
         assertSame(factory.aBounds(), CornerMicroClass.aBounds());
         assertEquals("mcr_cnr", factory.getName());
-        assertEquals(CornerMicroblock.class, factory.baseTrait());
-        assertEquals(CommonMicroblockClient.class, factory.clientTrait());
+        assertEquals("codechicken.microblock.CornerMicroblockTrait", factory.baseTrait());
+        assertEquals("codechicken.microblock.CommonMicroblockClientTrait", factory.clientTrait());
         assertEquals(7, factory.itemSlot());
         assertEquals(1f, factory.getResistanceFactor());
 
@@ -200,8 +197,8 @@ class DefaultContentFunctionalTest {
         assertSame(EdgePlacementGrid$.MODULE$, EdgePlacement$.MODULE$.placementGrid());
         assertSame(edgeFactory.aBounds(), EdgeMicroClass.aBounds());
         assertEquals("mcr_edge", edgeFactory.getName());
-        assertEquals(EdgeMicroblock.class, edgeFactory.baseTrait());
-        assertEquals(CommonMicroblockClient.class, edgeFactory.clientTrait());
+        assertEquals("codechicken.microblock.EdgeMicroblockTrait", edgeFactory.baseTrait());
+        assertEquals("codechicken.microblock.CommonMicroblockClientTrait", edgeFactory.clientTrait());
         assertEquals(15, edgeFactory.itemSlot());
         assertEquals(0.5f, edgeFactory.getResistanceFactor());
 
@@ -230,8 +227,8 @@ class DefaultContentFunctionalTest {
         PostMicroClass$ postFactory = PostMicroClass$.MODULE$;
         assertSame(postFactory.aBounds(), PostMicroClass.aBounds());
         assertEquals("mcr_post", postFactory.getName());
-        assertEquals(PostMicroblock.class, postFactory.baseTrait());
-        assertEquals(PostMicroblockClient.class, postFactory.clientTrait());
+        assertEquals("codechicken.microblock.PostMicroblockTrait", postFactory.baseTrait());
+        assertEquals("codechicken.microblock.PostMicroblockClientTrait", postFactory.clientTrait());
         assertEquals(0.5f, postFactory.getResistanceFactor());
 
         Cuboid6[] postBounds = postFactory.aBounds();
@@ -271,8 +268,8 @@ class DefaultContentFunctionalTest {
         assertSame(factory.pBoxes(), HollowMicroClass.pBoxes());
         assertSame(factory.occBounds(), HollowMicroClass.occBounds());
         assertEquals("mcr_hllw", factory.getName());
-        assertEquals(HollowMicroblock.class, factory.baseTrait());
-        assertEquals(HollowMicroblockClient.class, factory.clientTrait());
+        assertEquals("codechicken.microblock.HollowMicroblockTrait", factory.baseTrait());
+        assertEquals("codechicken.microblock.HollowMicroblockClientTrait", factory.clientTrait());
         assertEquals(3, factory.itemSlot());
         assertEquals(1f, factory.getResistanceFactor());
 

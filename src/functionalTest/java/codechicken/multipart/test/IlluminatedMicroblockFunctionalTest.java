@@ -171,7 +171,7 @@ class IlluminatedMicroblockFunctionalTest {
             Class<?> composite = MixinClassesFunctionalTest.COMPILER.mixinClasses(
                     "codechicken/multipart/test/IlluminatedClientComposite",
                     "codechicken/microblock/Microblock",
-                    MixinClassesFunctionalTest.seq("codechicken/microblock/FaceMicroblock", input.name));
+                    MixinClassesFunctionalTest.seq("codechicken/microblock/FaceMicroblockTrait", input.name));
             Microblock part = (Microblock) composite.getConstructor(int.class).newInstance(
                     MicroMaterialRegistry.materialID(
                             BlockMicroMaterial.materialKey(ForgeMultipartFunctionalTestMod.illuminatedLamp, 21)));

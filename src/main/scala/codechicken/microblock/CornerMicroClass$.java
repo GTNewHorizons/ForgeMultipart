@@ -39,14 +39,13 @@ public final class CornerMicroClass$ extends CommonMicroClass {
     }
 
     @Override
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    public Class<? extends Microblock> baseTrait() {
-        return (Class) CornerMicroblock.class;
+    public String baseTrait() {
+        return "codechicken.microblock.CornerMicroblockTrait";
     }
 
     @Override
-    public Class<CommonMicroblockClient> clientTrait() {
-        return CommonMicroblockClient.class;
+    public String clientTrait() {
+        return "codechicken.microblock.CommonMicroblockClientTrait";
     }
 
     @Override

@@ -6,7 +6,7 @@ import codechicken.multipart.TMultiPart;
 import scala.runtime.AbstractFunction1;
 import scala.runtime.BoxedUnit;
 
-/** Client behavior behind the retained Scala state, inheritance and lifecycle bridges. */
+/** Client behavior behind {@link PostMicroblockClientTrait}. */
 final class PostMicroblockClientLogic {
 
     private PostMicroblockClientLogic() {}

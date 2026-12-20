@@ -18,16 +18,16 @@ import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.multipart.TMultiPart;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import scala.Function5;
 import scala.MatchError;
-import scala.runtime.AbstractFunction5;
-import scala.runtime.BoxedUnit;
-import scala.runtime.BoxesRunTime;
 
-/** Client rendering behind the retained Scala inheritance metadata, initializer and super bridge. */
+/** Client rendering behind {@link HollowMicroblockClientTrait}. */
 final class HollowMicroblockClientLogic {
 
     private HollowMicroblockClientLogic() {}
+
+    static void initRenderMask(HollowMicroblockClient part) {
+        part.renderMask_$eq(part.renderMask() | 8 << 8);
+    }
 
     static void updateRenderMask(HollowMicroblockClient part) {
         part.renderMask_$eq(part.renderMask() & 0xff | part.getHollowSize() << 8);
@@ -61,10 +61,8 @@ final class HollowMicroblockClientLogic {
         }
     }
 
-    @SuppressWarnings({ "rawtypes", "unchecked" })
     static void renderHollow(HollowMicroblockClient part, Vector3 pos, int pass, Cuboid6 c, int sideMask, boolean face,
-            Function5<?, ?, ?, ?, ?, ?> callback) {
-        Function5 f = callback;
+            HollowCuboidRenderer f) {
         IMicroMaterial material = ((Microblock) part).getIMaterial();
         int size = part.renderMask() >> 8;
         double d1 = 0.5 - size / 32D;
@@ -81,27 +79,47 @@ final class HollowMicroblockClientLogic {
             case 0:
             case 1:
                 if (face) internalMask = 0x3c;
-                f.apply(pos, material, pass, new Cuboid6(d1, y1, d2, d2, y2, z2), 0x3b | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(d1, y1, z1, d2, y2, d1), 0x37 | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(d2, y1, d1, x2, y2, d2), sideMask & 0x23 | 0xc | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(x1, y1, d1, d1, y2, d2), sideMask & 0x13 | 0xc | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(x1, y1, d2, x2, y2, z2), sideMask & 0x3b | 4 | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(x1, y1, z1, x2, y2, d1), sideMask & 0x37 | 8 | internalMask);
+                f.render(pos, material, pass, new Cuboid6(d1, y1, d2, d2, y2, z2), 0x3b | internalMask);
+                f.render(pos, material, pass, new Cuboid6(d1, y1, z1, d2, y2, d1), 0x37 | internalMask);
+                f.render(
+                        pos,
+                        material,
+                        pass,
+                        new Cuboid6(d2, y1, d1, x2, y2, d2),
+                        sideMask & 0x23 | 0xc | internalMask);
+                f.render(
+                        pos,
+                        material,
+                        pass,
+                        new Cuboid6(x1, y1, d1, d1, y2, d2),
+                        sideMask & 0x13 | 0xc | internalMask);
+                f.render(pos, material, pass, new Cuboid6(x1, y1, d2, x2, y2, z2), sideMask & 0x3b | 4 | internalMask);
+                f.render(pos, material, pass, new Cuboid6(x1, y1, z1, x2, y2, d1), sideMask & 0x37 | 8 | internalMask);
                 break;
             case 2:
             case 3:
                 if (face) internalMask = 0x33;
-                f.apply(pos, material, pass, new Cuboid6(d2, d1, z1, x2, d2, z2), 0x2f | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(x1, d1, z1, d1, d2, z2), 0x1f | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(d1, d2, z1, d2, y2, z2), sideMask & 0xe | 0x30 | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(d1, y1, z1, d2, d1, z2), sideMask & 0xd | 0x30 | internalMask);
-                f.apply(
+                f.render(pos, material, pass, new Cuboid6(d2, d1, z1, x2, d2, z2), 0x2f | internalMask);
+                f.render(pos, material, pass, new Cuboid6(x1, d1, z1, d1, d2, z2), 0x1f | internalMask);
+                f.render(
+                        pos,
+                        material,
+                        pass,
+                        new Cuboid6(d1, d2, z1, d2, y2, z2),
+                        sideMask & 0xe | 0x30 | internalMask);
+                f.render(
+                        pos,
+                        material,
+                        pass,
+                        new Cuboid6(d1, y1, z1, d2, d1, z2),
+                        sideMask & 0xd | 0x30 | internalMask);
+                f.render(
                         pos,
                         material,
                         pass,
                         new Cuboid6(d2, y1, z1, x2, y2, z2),
                         sideMask & 0x2f | 0x10 | internalMask);
-                f.apply(
+                f.render(
                         pos,
                         material,
                         pass,
@@ -111,12 +129,12 @@ final class HollowMicroblockClientLogic {
             case 4:
             case 5:
                 if (face) internalMask = 0xf;
-                f.apply(pos, material, pass, new Cuboid6(x1, d2, d1, x2, y2, d2), 0x3e | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(x1, y1, d1, x2, d1, d2), 0x3d | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(x1, d1, d2, x2, d2, z2), sideMask & 0x38 | 3 | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(x1, d1, z1, x2, d2, d1), sideMask & 0x34 | 3 | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(x1, d2, z1, x2, y2, z2), sideMask & 0x3e | 1 | internalMask);
-                f.apply(pos, material, pass, new Cuboid6(x1, y1, z1, x2, d1, z2), sideMask & 0x3d | 2 | internalMask);
+                f.render(pos, material, pass, new Cuboid6(x1, d2, d1, x2, y2, d2), 0x3e | internalMask);
+                f.render(pos, material, pass, new Cuboid6(x1, y1, d1, x2, d1, d2), 0x3d | internalMask);
+                f.render(pos, material, pass, new Cuboid6(x1, d1, d2, x2, d2, z2), sideMask & 0x38 | 3 | internalMask);
+                f.render(pos, material, pass, new Cuboid6(x1, d1, z1, x2, d2, d1), sideMask & 0x34 | 3 | internalMask);
+                f.render(pos, material, pass, new Cuboid6(x1, d2, z1, x2, y2, z2), sideMask & 0x3e | 1 | internalMask);
+                f.render(pos, material, pass, new Cuboid6(x1, y1, z1, x2, d1, z2), sideMask & 0x3d | 2 | internalMask);
                 break;
             default:
                 throw new MatchError(slot);
@@ -149,35 +167,19 @@ final class HollowMicroblockClientLogic {
         return true;
     }
 
-    private static final class RenderCuboid
-            extends AbstractFunction5<Vector3, IMicroMaterial, Object, Cuboid6, Object, BoxedUnit>
-            implements scala.Serializable {
-
-        private static final long serialVersionUID = 0L;
-
-        RenderCuboid() {}
+    private static final class RenderCuboid implements HollowCuboidRenderer {
 
         @Override
-        public BoxedUnit apply(Vector3 pos, IMicroMaterial material, Object pass, Cuboid6 box, Object mask) {
-            MicroblockRender
-                    .renderCuboid(pos, material, BoxesRunTime.unboxToInt(pass), box, BoxesRunTime.unboxToInt(mask));
-            return BoxedUnit.UNIT;
+        public void render(Vector3 pos, IMicroMaterial material, int pass, Cuboid6 box, int mask) {
+            MicroblockRender.renderCuboid(pos, material, pass, box, mask);
         }
     }
 
-    private static final class BreakingCuboid
-            extends AbstractFunction5<Vector3, IMicroMaterial, Object, Cuboid6, Object, BoxedUnit>
-            implements scala.Serializable {
-
-        private static final long serialVersionUID = 0L;
-
-        BreakingCuboid() {}
+    private static final class BreakingCuboid implements HollowCuboidRenderer {
 
         @Override
-        public BoxedUnit apply(Vector3 pos, IMicroMaterial material, Object pass, Cuboid6 box, Object mask) {
-            BoxesRunTime.unboxToInt(pass);
-            BlockRenderer.renderCuboid(box, BoxesRunTime.unboxToInt(mask));
-            return BoxedUnit.UNIT;
+        public void render(Vector3 pos, IMicroMaterial material, int pass, Cuboid6 box, int mask) {
+            BlockRenderer.renderCuboid(box, mask);
         }
     }
 }

@@ -2,7 +2,7 @@ package codechicken.microblock;
 
 import codechicken.lib.vec.Cuboid6;
 
-/** Edge behavior behind the retained Scala inheritance metadata and helper bridges. */
+/** Edge behavior behind {@link EdgeMicroblockTrait}. */
 final class EdgeMicroblockTraitLogic {
 
     private EdgeMicroblockTraitLogic() {}

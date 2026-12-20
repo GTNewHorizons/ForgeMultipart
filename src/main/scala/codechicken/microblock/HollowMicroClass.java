@@ -62,12 +62,11 @@ public final class HollowMicroClass {
         return HollowMicroClass$.MODULE$.getName();
     }
 
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    public static Class<HollowMicroblock> baseTrait() {
-        return (Class) HollowMicroClass$.MODULE$.baseTrait();
+    public static String baseTrait() {
+        return HollowMicroClass$.MODULE$.baseTrait();
     }
 
-    public static Class<HollowMicroblockClient> clientTrait() {
+    public static String clientTrait() {
         return HollowMicroClass$.MODULE$.clientTrait();
     }
 

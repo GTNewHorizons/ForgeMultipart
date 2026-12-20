@@ -57,12 +57,11 @@ public final class EdgeMicroClass {
         return EdgeMicroClass$.MODULE$.getName();
     }
 
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    public static Class<EdgeMicroblock> baseTrait() {
-        return (Class) EdgeMicroClass$.MODULE$.baseTrait();
+    public static String baseTrait() {
+        return EdgeMicroClass$.MODULE$.baseTrait();
     }
 
-    public static Class<CommonMicroblockClient> clientTrait() {
+    public static String clientTrait() {
         return EdgeMicroClass$.MODULE$.clientTrait();
     }
 

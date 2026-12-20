@@ -32,9 +32,9 @@ import cpw.mods.fml.relauncher.SideOnly;
 class MicroblockClassCharacterizationTest {
 
     private static final Set<String> MICROBLOCK_CLASS_METHODS = signatures(
-            "baseTrait()Ljava/lang/Class;",
+            "baseTrait()Ljava/lang/String;",
             "baseTraitId()I",
-            "clientTrait()Ljava/lang/Class;",
+            "clientTrait()Ljava/lang/String;",
             "clientTraitId()I",
             "create(ZI)Lcodechicken/microblock/Microblock;",
             "createPart(Ljava/lang/String;Lcodechicken/lib/data/MCDataInput;)Lcodechicken/microblock/Microblock;",
@@ -138,13 +138,13 @@ class MicroblockClassCharacterizationTest {
                 Opcodes.INVOKEVIRTUAL,
                 "codechicken/microblock/MicroblockGenerator$",
                 "registerTrait",
-                "(Ljava/lang/Class;)I");
+                "(Ljava/lang/String;)I");
         assertCall(
                 method(type, "clientTraitId$lzycompute", "()I"),
                 Opcodes.INVOKEVIRTUAL,
                 "codechicken/microblock/MicroblockGenerator$",
                 "registerTrait",
-                "(Ljava/lang/Class;)I");
+                "(Ljava/lang/String;)I");
         assertCall(
                 method(type, "create", "(ZI)Lcodechicken/microblock/Microblock;"),
                 Opcodes.INVOKEVIRTUAL,
@@ -226,11 +226,6 @@ class MicroblockClassCharacterizationTest {
         return (T) unsafe.getMethod("allocateInstance", Class.class).invoke(field.get(null), type);
     }
 
-    @SuppressWarnings({ "rawtypes", "unchecked" })
-    private static <T> Class<? extends T> rawClass(Class<?> type) {
-        return (Class) type;
-    }
-
     private static final class RecordingCommonMicroClass extends CommonMicroClass {
 
         private String name;
@@ -243,13 +238,13 @@ class MicroblockClassCharacterizationTest {
         }
 
         @Override
-        public Class<? extends Microblock> baseTrait() {
-            return rawClass(CornerMicroblock.class);
+        public String baseTrait() {
+            return "codechicken.microblock.CornerMicroblockTrait";
         }
 
         @Override
-        public Class<? extends MicroblockClient> clientTrait() {
-            return rawClass(CommonMicroblockClient.class);
+        public String clientTrait() {
+            return "codechicken.microblock.CommonMicroblockClientTrait";
         }
 
         @Override

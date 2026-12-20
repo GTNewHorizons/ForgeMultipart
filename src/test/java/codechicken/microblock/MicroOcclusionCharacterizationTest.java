@@ -70,27 +70,18 @@ class MicroOcclusionCharacterizationTest {
                 TMicroOcclusion.class,
                 new Class<?>[0],
                 signatures(
-                        "codechicken$microblock$TMicroOcclusion$$super$occlusionTest(Lcodechicken/multipart/TMultiPart;)Z",
                         "edgeCornerOcclusionTest(Lcodechicken/microblock/TMicroOcclusion;Lcodechicken/microblock/TMicroOcclusion;)Z",
                         "getBounds()Lcodechicken/lib/vec/Cuboid6;",
                         "getMaterial()I",
                         "getSize()I",
                         "getSlot()I",
                         "occlusionTest(Lcodechicken/multipart/TMultiPart;)Z"));
-        assertHelper(
-                "codechicken.microblock.TMicroOcclusion$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/TMicroOcclusion;)V",
-                        "edgeCornerOcclusionTest(Lcodechicken/microblock/TMicroOcclusion;Lcodechicken/microblock/TMicroOcclusion;Lcodechicken/microblock/TMicroOcclusion;)Z",
-                        "occlusionTest(Lcodechicken/microblock/TMicroOcclusion;Lcodechicken/multipart/TMultiPart;)Z"));
+        assertRemoved("codechicken.microblock.TMicroOcclusion$class");
 
         assertTrait(
                 TMicroOcclusionClient.class,
                 new Class<?>[] { TMicroOcclusion.class, JMicroShrinkRender.class },
                 signatures(
-                        "codechicken$microblock$TMicroOcclusionClient$$super$onAdded()V",
-                        "codechicken$microblock$TMicroOcclusionClient$$super$onPartChanged(Lcodechicken/multipart/TMultiPart;)V",
-                        "codechicken$microblock$TMicroOcclusionClient$$super$read(Lcodechicken/lib/data/MCDataInput;)V",
                         "getPriorityClass()I",
                         "onAdded()V",
                         "onPartChanged(Lcodechicken/multipart/TMultiPart;)V",
@@ -100,28 +91,7 @@ class MicroOcclusionCharacterizationTest {
                         "renderBounds_$eq(Lcodechicken/lib/vec/Cuboid6;)V",
                         "renderMask()I",
                         "renderMask_$eq(I)V"));
-        assertHelper(
-                "codechicken.microblock.TMicroOcclusionClient$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/TMicroOcclusionClient;)V",
-                        "getPriorityClass(Lcodechicken/microblock/TMicroOcclusionClient;)I",
-                        "onAdded(Lcodechicken/microblock/TMicroOcclusionClient;)V",
-                        "onPartChanged(Lcodechicken/microblock/TMicroOcclusionClient;Lcodechicken/multipart/TMultiPart;)V",
-                        "read(Lcodechicken/microblock/TMicroOcclusionClient;Lcodechicken/lib/data/MCDataInput;)V",
-                        "recalcBounds(Lcodechicken/microblock/TMicroOcclusionClient;)V"));
-
-        assertTrue(
-                TMicroOcclusion.class.getDeclaredMethod(
-                        "codechicken$microblock$TMicroOcclusion$$super$occlusionTest",
-                        TMultiPart.class).isSynthetic());
-        assertTrue(
-                TMicroOcclusionClient.class
-                        .getDeclaredMethod("codechicken$microblock$TMicroOcclusionClient$$super$onAdded")
-                        .isSynthetic());
-        assertTrue(
-                TMicroOcclusionClient.class.getDeclaredMethod(
-                        "codechicken$microblock$TMicroOcclusionClient$$super$onPartChanged",
-                        TMultiPart.class).isSynthetic());
+        assertRemoved("codechicken.microblock.TMicroOcclusionClient$class");
     }
 
     @Test
@@ -278,15 +248,17 @@ class MicroOcclusionCharacterizationTest {
         assertTrue(type.isInterface());
         assertArrayEquals(interfaces, type.getInterfaces());
         assertEquals(0, type.getDeclaredFields().length);
-        assertEquals(methods, publicDeclaredMethods(type));
+        Set<String> declared = publicDeclaredMethods(type);
+        // Java interfaces carry covariant bridges as synthetic defaults; Scala traits did not.
+        for (Method method : type.getDeclaredMethods())
+            if (method.isBridge()) declared.remove(method.getName() + Type.getMethodDescriptor(method));
+        assertEquals(methods, declared);
     }
 
-    private static void assertHelper(String name, Set<String> methods) throws Exception {
-        Class<?> type = Class.forName(name, false, MicroOcclusionCharacterizationTest.class.getClassLoader());
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isAbstract(type.getModifiers()));
-        assertEquals(0, type.getDeclaredFields().length);
-        assertEquals(methods, publicDeclaredMethods(type));
+    private static void assertRemoved(String name) {
+        assertThrows(
+                ClassNotFoundException.class,
+                () -> Class.forName(name, false, MicroOcclusionCharacterizationTest.class.getClassLoader()));
     }
 
     private static Set<String> publicDeclaredMethods(Class<?> type) {
@@ -416,16 +388,13 @@ class MicroOcclusionCharacterizationTest {
 
         @Override
         public boolean occlusionTest(TMultiPart part) {
-            return TMicroOcclusion$class.occlusionTest(this, part);
+            // TMicroOcclusionTrait's body, with the base occlusion result stubbed.
+            return superResult && TMicroOcclusionLogic.occlusionTest(this, part);
         }
 
         @Override
         public boolean edgeCornerOcclusionTest(TMicroOcclusion edge, TMicroOcclusion corner) {
-            return TMicroOcclusion$class.edgeCornerOcclusionTest(this, edge, corner);
-        }
-
-        public boolean codechicken$microblock$TMicroOcclusion$$super$occlusionTest(TMultiPart part) {
-            return superResult;
+            return TMicroOcclusionLogic.edgeCornerOcclusionTest(edge, corner);
         }
     }
 

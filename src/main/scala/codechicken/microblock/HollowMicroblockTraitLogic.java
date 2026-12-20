@@ -19,7 +19,7 @@ import scala.collection.mutable.Buffer;
 import scala.collection.mutable.Buffer$;
 import scala.runtime.AbstractFunction1;
 
-/** Hollow-cover behavior behind the retained Scala inheritance metadata and super-dispatch bridge. */
+/** Hollow-cover behavior behind {@link HollowMicroblockTrait}. */
 final class HollowMicroblockTraitLogic {
 
     private HollowMicroblockTraitLogic() {}
