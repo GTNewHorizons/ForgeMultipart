@@ -72,6 +72,10 @@ trait HollowMicroblockClient
     renderMask = renderMask & 0xff | getHollowSize << 8
   }
 
+  // The face on our slot side has a hole in it
+  override def coversFace(side: Int, c: Cuboid6) =
+    side != getSlot && super.coversFace(side, c)
+
   override def drawBreaking(renderBlocks: RenderBlocks) {
     val state = CCRenderState.instance
     state.resetInstance()
@@ -110,7 +114,7 @@ trait HollowMicroblockClient
         pos,
         pass,
         renderBounds,
-        renderMask,
+        renderMask | neighbourMask(renderBounds),
         false,
         MicroblockRender.renderCuboid
       )
@@ -119,7 +123,7 @@ trait HollowMicroblockClient
         pos,
         pass,
         renderBounds,
-        renderMask | 1 << getSlot,
+        renderMask | 1 << getSlot | neighbourMask(renderBounds),
         false,
         MicroblockRender.renderCuboid
       )

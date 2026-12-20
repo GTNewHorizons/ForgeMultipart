@@ -4,6 +4,8 @@ import codechicken.multipart.TMultiPart
 import codechicken.lib.vec.Cuboid6
 import codechicken.multipart.PartMap._
 import codechicken.lib.data.MCDataInput
+import codechicken.lib.render.CCRenderState
+import codechicken.multipart.BlockMultipart
 
 /** Suite of classes for performing microblock style occlusion and shrink
   * rendering. Use at your own peril.
@@ -188,6 +190,39 @@ trait TMicroOcclusionClient extends TMicroOcclusion with JMicroShrinkRender {
   }
 
   override def getPriorityClass = 0
+
+  // Boundary faces of c covered by the same material in the adjacent block
+  def neighbourMask(c: Cuboid6): Int = {
+    val lm = CCRenderState.instance.lightMatrix
+    if (lm.access == null) return 0
+    var mask = 0
+    for (s <- 0 until 6 if c.getSide(s) == (s & 1)) {
+      val pos = lm.pos.copy.offset(s)
+      // ChunkCache.getTileEntity does not bounds check y
+      if (
+        lm.access.getBlock(pos.x, pos.y, pos.z).isInstanceOf[BlockMultipart]
+      ) {
+        val t = BlockMultipart.getClientTile(lm.access, pos.x, pos.y, pos.z)
+        if (
+          t != null && t.partList.exists {
+            case p: TMicroOcclusionClient =>
+              p.getMaterial == getMaterial && p.coversFace(s ^ 1, c)
+            case _ => false
+          }
+        )
+          mask |= 1 << s
+      }
+    }
+    mask
+  }
+
+  // Whether our face on side is on the block boundary and covers c's face
+  def coversFace(side: Int, c: Cuboid6): Boolean =
+    renderBounds.getSide(side) == (side & 1) && (0 until 3).forall(a =>
+      a == side >> 1 ||
+        renderBounds.getSide(a << 1) <= c.getSide(a << 1) &&
+        renderBounds.getSide(a << 1 | 1) >= c.getSide(a << 1 | 1)
+    )
 }
 
 trait TMicroOcclusion extends TMultiPart {
