@@ -28,19 +28,22 @@ class JavaTraitRegistrationFunctionalTest {
     private static final String ROOT = "codechicken/multipart/test/javatrait/";
 
     @Test
-    void rejectsInterfacesThenInnerClassesWithoutPublishing() throws Exception {
+    void rejectsScalaTraitsInterfacesThenInnerClassesWithoutPublishing() throws Exception {
         try (Scope scope = new Scope()) {
             ClassNode input = input("Rejected", "java/lang/Object");
             input.access |= ACC_INTERFACE | ACC_ABSTRACT;
+            input.visitAnnotation("Lscala/reflect/ScalaSignature;", true);
+            assertFailure(
+                    input,
+                    "Scala traits are no longer supported; register a Java source trait instead of " + input.name);
+            input.visibleAnnotations = null;
             input.visitInnerClass(input.name + "$Nested", input.name, "Nested", ACC_PUBLIC);
             assertFailure(
                     input,
                     "Cannot register java interface " + input.name
                             + " as a mixin trait. Try register passThroughInterface");
             input.access &= ~ACC_INTERFACE;
-            assertFailure(
-                    input,
-                    "Inner classes are not permitted for " + input.name + " as a java mixin trait. Use scala");
+            assertFailure(input, "Inner classes are not permitted for " + input.name + " as a java mixin trait");
             assertFalse(scope.bytes.contains(input.name));
             assertFalse(scope.bytes.contains(input.name + "$class"));
             assertFalse(scope.mixins.contains(input.name));

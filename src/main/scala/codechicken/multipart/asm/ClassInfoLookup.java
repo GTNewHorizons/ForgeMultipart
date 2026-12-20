@@ -4,7 +4,6 @@ import java.lang.reflect.Method;
 import java.util.Objects;
 
 import org.objectweb.asm.Type;
-import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -15,10 +14,8 @@ import codechicken.multipart.asm.ASMMixinCompiler.MethodInfo;
 import codechicken.multipart.asm.StackAnalyser.Load;
 import codechicken.multipart.asm.StackAnalyser.StackEntry;
 import codechicken.multipart.asm.StackAnalyser.This;
-import cpw.mods.fml.relauncher.FMLLaunchHandler;
 import scala.Array$;
 import scala.Function1;
-import scala.Function3;
 import scala.Option;
 import scala.Predef;
 import scala.Predef.DummyImplicit$;
@@ -30,10 +27,6 @@ import scala.collection.IterableView$;
 import scala.collection.JavaConversions;
 import scala.collection.Seq;
 import scala.collection.TraversableLike;
-import scala.collection.TraversableOnce;
-import scala.collection.immutable.IndexedSeq$;
-import scala.collection.immutable.List$;
-import scala.collection.immutable.Set;
 import scala.collection.mutable.Buffer;
 import scala.collection.mutable.Buffer$;
 import scala.collection.mutable.Map;
@@ -115,11 +108,6 @@ final class ClassInfoLookup {
         return (Iterable<MethodInfo>) ((TraversableLike) methods).map(factory, Buffer$.MODULE$.canBuildFrom());
     }
 
-    static Seq<ClassInfo> scalaInterfaces(Object symbol) {
-        return (Seq<ClassInfo>) ((TraversableLike) ((ScalaSignature.ClassSymbolRef) symbol).jInterfaces())
-                .map(resolveName(), List$.MODULE$.canBuildFrom());
-    }
-
     private static Function1<String, ClassInfo> resolveName() {
         return new AbstractFunction1<String, ClassInfo>() {
 
@@ -141,17 +129,10 @@ final class ClassInfoLookup {
         return exceptions.toArray(new String[0]);
     }
 
-    static ClassInfo obtainInfo(String name, Function3<ClassNode, ScalaSignature, Object, ClassInfo> scalaFactory,
-            Function1<ClassNode, ClassInfo> nodeFactory, Function1<Class<?>, ClassInfo> reflectionFactory) {
+    static ClassInfo obtainInfo(String name, Function1<ClassNode, ClassInfo> nodeFactory,
+            Function1<Class<?>, ClassInfo> reflectionFactory) {
         if (name == null) return null;
         ASMMixinCompiler$ compiler = ASMMixinCompiler$.MODULE$;
-        if (name.endsWith("$")) {
-            ClassNode base = compiler.classNode(name.substring(0, name.length() - 1));
-            if (base != null) {
-                Option<ClassInfo> info = scalaInfo(base, true, scalaFactory);
-                if (info.isDefined()) return info.get();
-            }
-        }
         ClassNode node = compiler.classNode(name);
         if (node == null) {
             Class<?> type;
@@ -162,20 +143,7 @@ final class ClassInfoLookup {
             }
             return type == null ? null : reflectionFactory.apply(type);
         }
-        Option<ClassInfo> info = scalaInfo(node, false, scalaFactory);
-        return info.isDefined() ? info.get() : nodeFactory.apply(node);
-    }
-
-    private static Option<ClassInfo> scalaInfo(ClassNode node, boolean object,
-            Function3<ClassNode, ScalaSignature, Object, ClassInfo> factory) {
-        Option<AnnotationNode> annotation = ScalaSigReader$.MODULE$.ann(node);
-        if (!annotation.isDefined()) return Option.empty();
-        ScalaSignature signature = ScalaSigReader$.MODULE$.read(annotation.get());
-        String name = node.name.replace('/', '.');
-        Option<? extends ScalaSignature.ClassSymbolRef> symbol = object ? signature.findObject(name)
-                : signature.findClass(name);
-        if (!symbol.isDefined()) return Option.empty();
-        return new scala.Some<>(factory.apply(node, signature, symbol.get()));
+        return nodeFactory.apply(node);
     }
 
     @SuppressWarnings("unchecked")
@@ -203,27 +171,4 @@ final class ClassInfoLookup {
                 });
     }
 
-    static Set<String> listSideOnly(ScalaSignature sig) {
-        final String side = "cpw.mods.fml.relauncher.Side." + FMLLaunchHandler.side().name();
-        TraversableLike filtered = (TraversableLike) sig.<ScalaSignature.AnnotationInfo>collect(40)
-                .filter(new AbstractFunction1<ScalaSignature.AnnotationInfo, Object>() {
-
-                    @Override
-                    public Object apply(ScalaSignature.AnnotationInfo annotation) {
-                        return Objects.equals(annotation.annType().name(), "cpw.mods.fml.relauncher.SideOnly")
-                                && !Objects.equals(
-                                        annotation.<ScalaSignature.EnumLiteral>getValue("value").value().full(),
-                                        side);
-                    }
-                });
-        TraversableOnce owners = (TraversableOnce) filtered
-                .map(new AbstractFunction1<ScalaSignature.AnnotationInfo, String>() {
-
-                    @Override
-                    public String apply(ScalaSignature.AnnotationInfo annotation) {
-                        return annotation.owner().full();
-                    }
-                }, IndexedSeq$.MODULE$.canBuildFrom());
-        return owners.toSet();
-    }
 }

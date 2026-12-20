@@ -151,41 +151,6 @@ class ClassInfoFunctionalTest {
         }
     }
 
-    @Test
-    void readsScalaTraitAndCompanionMetadataFromTheRetainedSignatures() throws Exception {
-        ASMMixinCompiler$ compiler = ASMMixinCompiler$.MODULE$;
-        String traitName = "codechicken/multipart/test/ExternalScalaMicroblockFixture";
-        ClassInfo trait = compiler.getClassInfo(traitName);
-        assertEquals("codechicken.multipart.asm.ASMMixinCompiler$ClassInfo$ScalaClassInfo", trait.getClass().getName());
-        assertTrue(trait.isScala());
-        assertTrue(trait.isTrait());
-        assertFalse(trait.isObject());
-        assertEquals("codechicken/microblock/Microblock", trait.superClass().get().name());
-        codechicken.multipart.asm.ScalaSignature signature = (codechicken.multipart.asm.ScalaSignature) trait.getClass()
-                .getMethod("sig").invoke(trait);
-        assertTrue(signature.findClass(traitName.replace('/', '.')).isDefined());
-        assertSame(
-                trait.getClass().getMethod("csym").invoke(trait).getClass(),
-                signature.findClass(traitName.replace('/', '.')).get().getClass());
-        assertEquals(traitName, trait.moduleName());
-
-        String module = "codechicken/multipart/asm/StackAnalyser$";
-        ClassInfo info = compiler.getClassInfo(module);
-        assertEquals("codechicken.multipart.asm.ASMMixinCompiler$ClassInfo$ScalaClassInfo", info.getClass().getName());
-        assertTrue(info.isScala());
-        assertTrue(info.isObject());
-        assertFalse(info.isTrait());
-        // The companion is resolved from the base class's signature and bytecode node.
-        assertEquals(module.substring(0, module.length() - 1), info.name());
-        assertEquals(info.name(), info.moduleName());
-        // The current decoder cannot interpret this object's TypeRefType as a ClassType.
-        assertThrows(ClassCastException.class, info::superClass);
-        assertThrows(ClassCastException.class, info::interfaces);
-        assertTrue(
-                ((codechicken.multipart.asm.ScalaSignature.ClassSymbolRef) info.getClass().getMethod("csym")
-                        .invoke(info)).isObject());
-    }
-
     private static ClassInfo construct(String nestedName, Class<?> parameter, Object value) throws Exception {
         return (ClassInfo) Class.forName("codechicken.multipart.asm.ASMMixinCompiler$ClassInfo$" + nestedName)
                 .getConstructor(parameter).newInstance(value);

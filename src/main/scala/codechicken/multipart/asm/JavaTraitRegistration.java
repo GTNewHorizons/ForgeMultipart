@@ -44,11 +44,13 @@ final class JavaTraitRegistration {
     private JavaTraitRegistration() {}
 
     static void register(ClassNode input, scala.collection.mutable.Map<String, MixinInfo> mixins) {
+        if (isScala(input)) throw new IllegalArgumentException(
+                "Scala traits are no longer supported; register a Java source trait instead of " + input.name);
         if ((input.access & ACC_INTERFACE) != 0) throw new IllegalArgumentException(
                 "Cannot register java interface " + input.name
                         + " as a mixin trait. Try register passThroughInterface");
         if (!input.innerClasses.isEmpty()) throw new IllegalArgumentException(
-                "Inner classes are not permitted for " + input.name + " as a java mixin trait. Use scala");
+                "Inner classes are not permitted for " + input.name + " as a java mixin trait");
         ASMMixinCompiler$ compiler = ASMMixinCompiler$.MODULE$;
         Option<MixinInfo> parentTrait = compiler.getMixinInfo(input.superName);
         Map<String, FieldMixin> fields = scala.collection.immutable.Map$.MODULE$.empty();
@@ -124,6 +126,12 @@ final class JavaTraitRegistration {
                         fields.values().toSeq(),
                         methods,
                         supers));
+    }
+
+    private static boolean isScala(ClassNode input) {
+        if (input.visibleAnnotations != null) for (AnnotationNode annotation : input.visibleAnnotations)
+            if (annotation.desc.startsWith("Lscala/reflect/ScalaSignature")) return true;
+        return false;
     }
 
     private static boolean excludedOnCurrentSide(List<AnnotationNode> visible, List<AnnotationNode> invisible) {

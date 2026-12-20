@@ -44,10 +44,6 @@ class ClassInfoCharacterizationTest {
         assertSame(own, child.findPublicImpl("run", "()V").get());
         assertSame(iface, child.findPublicImpl("run", "(I)V").get());
         assertFalse(child.findPublicImpl("missing", "()V").isDefined());
-        assertFalse(child.isScala());
-        assertFalse(child.isTrait());
-        assertFalse(child.isObject());
-        assertEquals("Child", child.moduleName());
         assertEquals("StubClass(Child)", child.toString());
         assertEquals("Child.run()V", own.toString());
     }

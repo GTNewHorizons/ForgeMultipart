@@ -83,11 +83,6 @@ object ASMMixinCompiler {
     def allMethods: Iterable[MethodInfo] = ClassInfoLookup.allMethods(this)
     def findPublicImpl(name: String, desc: String) =
       ClassInfoLookup.findPublicImpl(this, name, desc)
-
-    def isScala = false
-    def isTrait = false
-    def isObject = false
-    def moduleName = name
   }
 
   private val infoCache = CompilerBootstrap.mutableMap[String, ClassInfo]()
@@ -136,28 +131,9 @@ object ASMMixinCompiler {
         ClassInfoLookup.nodeMethods(cnode.methods, MethodNodeInfoSource)
     }
 
-    class ScalaClassInfo(
-        cnode$ : ClassNode,
-        val sig: ScalaSignature,
-        val csym: ScalaSignature#ClassSymbolRef
-    ) extends ClassNodeInfo(cnode$) {
-      override def superClass = Some(csym.jParent)
-      override def interfaces = ClassInfoLookup.scalaInterfaces(csym)
-      override def isScala = true
-
-      override def isTrait = csym.isTrait
-      override def isObject = csym.isObject
-    }
-
     private[ASMMixinCompiler] def obtainInfo(name: String): ClassInfo =
       ClassInfoLookup.obtainInfo(
         name,
-        (node, sig, symbol) =>
-          new ScalaClassInfo(
-            node,
-            sig,
-            symbol.asInstanceOf[ScalaSignature#ClassSymbolRef]
-          ),
         node => new ClassNodeInfo(node),
         clazz => new ReflectionClassInfo(clazz)
       )
@@ -216,27 +192,6 @@ object ASMMixinCompiler {
       stack: StackAnalyser
   ): Option[MethodInfo] = ClassInfoLookup.getSuper(minsn, stack)
 
-  // javac expects an extra '$' in the retained ClassInfo$ nested binary names.
-  def getAndRegisterParentTraits(cnode: ClassNode) =
-    ScalaTraitRegistration.getAndRegisterParentTraits(
-      cnode,
-      info =>
-        info match {
-          case i: ClassInfo.ScalaClassInfo => i.isTrait && !i.csym.isInterface
-          case _                           => false
-        },
-      info => info.asInstanceOf[ClassInfo.ScalaClassInfo].cnode
-    )
-
   def registerJavaTrait(cnode: ClassNode) =
     JavaTraitRegistration.register(cnode, mixinMap)
-  def listSideOnly(sig: ScalaSignature) = ClassInfoLookup.listSideOnly(sig)
-
-  def registerScalaTrait(cnode: ClassNode): MixinInfo =
-    ScalaTraitRegistration.registerScalaTrait(
-      cnode,
-      mixinMap,
-      info => info.asInstanceOf[ClassInfo.ScalaClassInfo].sig,
-      info => info.asInstanceOf[ClassInfo.ScalaClassInfo].csym
-    )
 }

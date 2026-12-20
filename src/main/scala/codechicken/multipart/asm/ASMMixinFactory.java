@@ -119,12 +119,8 @@ public class ASMMixinFactory<T> {
                             + s_trait);
         }
 
-        if (info.isTrait()) {
-            ASMMixinCompiler$.MODULE$.registerScalaTrait(cnode);
-        } else {
-            autoCompleteJavaTrait(cnode);
-            ASMMixinCompiler$.MODULE$.registerJavaTrait(cnode);
-        }
+        autoCompleteJavaTrait(cnode);
+        ASMMixinCompiler$.MODULE$.registerJavaTrait(cnode);
 
         int id = traits.size();
         traits.$plus$eq(cnode.name);
@@ -139,7 +135,7 @@ public class ASMMixinFactory<T> {
             return ASMMixinCompiler$.MODULE$.getClassInfo(mixin.get().parent());
         }
         ClassInfo parent = info.superClass().get();
-        if (parent.isTrait() || ASMMixinCompiler$.MODULE$.getMixinInfo(parent.name()).isDefined()) {
+        if (ASMMixinCompiler$.MODULE$.getMixinInfo(parent.name()).isDefined()) {
             return codechicken$multipart$asm$ASMMixinFactory$$concreteParent$1(parent);
         }
         return parent;

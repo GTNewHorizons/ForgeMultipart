@@ -44,13 +44,13 @@ class MicroblockGeneratorFunctionalTest {
                 new Class<?>[] { IMicroMaterial.class, MicroblockGenerator.IGeneratedMaterial.class },
                 (proxy, method, args) -> {
                     if ("addTraits".equals(method.getName())) {
-                        ((BitSet) args[0]).set(ForgeMultipartFunctionalTestMod.externalScalaMicroblockTraitId);
+                        ((BitSet) args[0]).set(ForgeMultipartFunctionalTestMod.externalMicroblockTraitId);
                     }
                     return defaultValue(method.getReturnType());
                 });
         materials[0] = new Tuple2<>(original._1(), material);
         try {
-            Class<?> trait = Class.forName("codechicken.multipart.test.ExternalScalaMicroblockFixture");
+            Class<?> trait = Class.forName("codechicken.multipart.test.ExternalMicroblockTraitFixture");
             for (MicroblockClass factory : new MicroblockClass[] { FaceMicroClass$.MODULE$, HollowMicroClass$.MODULE$,
                     CornerMicroClass$.MODULE$, EdgeMicroClass$.MODULE$, PostMicroClass$.MODULE$ }) {
                 Microblock first = MicroblockGenerator.create(factory, 0, false);
@@ -212,7 +212,7 @@ class MicroblockGeneratorFunctionalTest {
     }
 
     @Test
-    void generatedMaterialAddsExternalScalaTraitBeforeConstruction() throws Exception {
+    void generatedMaterialAddsExternalJavaTraitBeforeConstruction() throws Exception {
         Tuple2<String, IMicroMaterial>[] materials = MicroMaterialRegistry.getIdMap();
         Tuple2<String, IMicroMaterial> original = materials[0];
         AtomicInteger calls = new AtomicInteger();
@@ -230,7 +230,7 @@ class MicroblockGeneratorFunctionalTest {
                         initialTraits.set((BitSet) traits.clone());
                         assertSame(FaceMicroClass$.MODULE$, args[1]);
                         assertEquals(Boolean.FALSE, args[2]);
-                        traits.set(ForgeMultipartFunctionalTestMod.externalScalaMicroblockTraitId);
+                        traits.set(ForgeMultipartFunctionalTestMod.externalMicroblockTraitId);
                     }
                     return defaultValue(method.getReturnType());
                 });
@@ -249,7 +249,7 @@ class MicroblockGeneratorFunctionalTest {
             assertFalse(initialTraits.get().get(2048));
             assertTrue(generated instanceof FaceMicroblock);
             assertTrue(
-                    Class.forName("codechicken.multipart.test.ExternalScalaMicroblockFixture").isInstance(generated));
+                    Class.forName("codechicken.multipart.test.ExternalMicroblockTraitFixture").isInstance(generated));
             assertEquals(0, generated.material());
             assertTrue(generated.shouldRenderDynamic());
             assertEquals(41, generated.getLightValue());

@@ -118,14 +118,14 @@ class ForgeEnvironmentSmokeTest {
     }
 
     @Test
-    void generatedMicroblockInitializesAndDispatchesAnExternalScalaTrait() throws Exception {
+    void generatedMicroblockInitializesAndDispatchesAnExternalJavaTrait() throws Exception {
         BitSet traits = new BitSet();
         traits.set(FaceMicroClass$.MODULE$.baseTraitId());
-        traits.set(ForgeMultipartFunctionalTestMod.externalScalaMicroblockTraitId);
+        traits.set(ForgeMultipartFunctionalTestMod.externalMicroblockTraitId);
         Seq<Object> arguments = JavaConversions.asScalaBuffer(Collections.<Object>singletonList(0)).toList();
 
         Microblock microblock = (Microblock) MicroblockGenerator.construct(traits, arguments);
-        Class<?> trait = Class.forName("codechicken.multipart.test.ExternalScalaMicroblockFixture");
+        Class<?> trait = Class.forName("codechicken.multipart.test.ExternalMicroblockTraitFixture");
 
         assertTrue(trait.isInterface());
         assertTrue(trait.isInstance(microblock));
