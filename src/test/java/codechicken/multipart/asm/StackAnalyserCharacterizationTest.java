@@ -35,7 +35,6 @@ import codechicken.multipart.asm.StackAnalyser.BinaryOp;
 import codechicken.multipart.asm.StackAnalyser.Cast;
 import codechicken.multipart.asm.StackAnalyser.CaughtException;
 import codechicken.multipart.asm.StackAnalyser.Const;
-import codechicken.multipart.asm.StackAnalyser.Const$;
 import codechicken.multipart.asm.StackAnalyser.GetField;
 import codechicken.multipart.asm.StackAnalyser.Invoke;
 import codechicken.multipart.asm.StackAnalyser.Load;
@@ -89,10 +88,10 @@ class StackAnalyserCharacterizationTest {
         for (Type t : new Type[] { Type.VOID_TYPE, Type.INT_TYPE, Type.LONG_TYPE, OWNER, Type.DOUBLE_TYPE }) {
             types.$plus$eq(t);
             assertEquals(t.getSize(), StackAnalyser.width(t));
-            assertEquals(t.getSize(), StackAnalyser$.MODULE$.width(t.getDescriptor()));
+            assertEquals(t.getSize(), StackAnalyser.width(t.getDescriptor()));
         }
         assertEquals(6, StackAnalyser.width(types));
-        assertEquals(6, StackAnalyser$.MODULE$.width(types));
+        assertEquals(6, StackAnalyser.width(types));
         assertEquals(0, StackAnalyser.width(new ListBuffer<Type>()));
     }
 
@@ -177,21 +176,16 @@ class StackAnalyserCharacterizationTest {
     }
 
     @Test
-    void retainsCaseClassEqualityCopyProductsAndImplicitInstructionBinding() {
+    void entryEqualityIgnoresTheBoundInstruction() {
         InsnNode first = new InsnNode(NOP), second = new InsnNode(RETURN);
         Const c = new Const(12, first);
-        Const copy = c.copy(c.copy$default$1(), second);
+        Const copy = new Const(12, second);
         assertEquals(c, copy);
         assertEquals(c.hashCode(), copy.hashCode());
         assertSame(first, c.insn());
         assertSame(second, copy.insn());
         assertEquals("Const(12)", copy.toString());
-        assertEquals(1, copy.productArity());
-        assertEquals(12, copy.productElement(0));
-        assertThrows(IndexOutOfBoundsException.class, () -> copy.productElement(1));
-        assertEquals(12, Const$.MODULE$.unapply(copy).get());
-        assertFalse(Const$.MODULE$.unapply(null).isDefined());
-        assertEquals(c, Const$.MODULE$.apply(12, second));
+        assertNotEquals(c, new Const(13, first));
         assertEquals(new ReturnAddress(first), new ReturnAddress(second));
         assertEquals(Type.INT_TYPE, new ReturnAddress(first).getType());
     }

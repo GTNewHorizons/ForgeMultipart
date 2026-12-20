@@ -15,6 +15,8 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
 import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo;
+import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo.ClassNodeInfo;
+import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo.ReflectionClassInfo;
 import codechicken.multipart.asm.ASMMixinCompiler.MethodInfo;
 import scala.Option;
 import scala.collection.Iterable;
@@ -158,10 +160,7 @@ class ClassInfoCharacterizationTest {
         assertFalse(wrapped.isPrivate());
         assertTrue(wrapped.isAbstract());
         assertArrayEquals(new String[] { "java/io/IOException", "java/lang/Exception" }, wrapped.exceptions());
-        assertEquals(wrapped, copy(wrapped, MethodNode.class, call(wrapped, "copy$default$1")));
-        assertSame(info, copy(wrapped, MethodNode.class, method).owner());
-        assertEquals(1, ((scala.Product) wrapped).productArity());
-        assertSame(method, ((scala.Product) wrapped).productElement(0));
+        assertEquals(wrapped, ((ClassNodeInfo) info).new MethodNodeInfoSource(method));
         assertNotEquals(wrapped, nodeInfo(node).methods().head());
         Iterable<MethodInfo> previous = info.methods();
         node.methods.add(new MethodNode(ACC_PUBLIC, "added", "()I", null, null));
@@ -171,7 +170,7 @@ class ClassInfoCharacterizationTest {
     }
 
     @Test
-    void reflectionWrappersPreserveJdkOrderDescriptorsExceptionsAndCaseClassOwner() throws Exception {
+    void reflectionWrappersPreserveJdkOrderDescriptorsExceptionsAndOwner() throws Exception {
         ClassInfo info = reflectionInfo(Reflected.class);
         Method[] reflected = Reflected.class.getMethods();
         List<MethodInfo> methods = list(info.methods());
@@ -189,17 +188,14 @@ class ClassInfoCharacterizationTest {
                 wrapped.exceptions());
         assertFalse(wrapped.isPrivate());
         assertTrue(wrapped.isAbstract());
-        assertSame(info, copy(wrapped, Method.class, call(wrapped, "copy$default$1")).owner());
-        assertEquals(wrapped, copy(wrapped, Method.class, method));
+        assertEquals(wrapped, reflectionMethod(info, method));
         assertNotEquals(wrapped, reflectionMethod(reflectionInfo(Reflected.class), method));
-        assertSame(method, ((scala.Product) wrapped).productElement(0));
         assertEquals(info.name() + ".read(J[Ljava/lang/String;)D", wrapped.toString());
         MethodInfo hidden = reflectionMethod(info, Reflected.class.getDeclaredMethod("hidden"));
         assertTrue(hidden.isPrivate());
         assertFalse(hidden.isAbstract());
     }
 
-    // Scala nests these classes under ClassInfo$ without the extra '$' javac expects in their binary names.
     private static ClassInfo nodeInfo(ClassNode node) throws Exception {
         return (ClassInfo) Class.forName("codechicken.multipart.asm.ASMMixinCompiler$ClassInfo$ClassNodeInfo")
                 .getConstructor(ClassNode.class).newInstance(node);
@@ -210,17 +206,12 @@ class ClassInfoCharacterizationTest {
                 .getConstructor(Class.class).newInstance(type);
     }
 
-    private static MethodInfo reflectionMethod(ClassInfo owner, Method method) throws Exception {
-        Object factory = call(owner, "ReflectionMethodInfo");
-        return (MethodInfo) factory.getClass().getMethod("apply", Method.class).invoke(factory, method);
+    private static MethodInfo reflectionMethod(ClassInfo owner, Method method) {
+        return ((ReflectionClassInfo) owner).new ReflectionMethodInfo(method);
     }
 
     private static Object call(Object target, String method) throws Exception {
         return target.getClass().getMethod(method).invoke(target);
-    }
-
-    private static MethodInfo copy(MethodInfo source, Class<?> parameter, Object value) throws Exception {
-        return (MethodInfo) source.getClass().getMethod("copy", parameter).invoke(source, value);
     }
 
     private static StubMethod tracked(StubClass owner, String name, String desc, int access, List<String> calls) {

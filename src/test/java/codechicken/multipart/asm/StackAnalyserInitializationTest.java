@@ -3,7 +3,6 @@ package codechicken.multipart.asm;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.objectweb.asm.Opcodes.*;
 
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -17,9 +16,6 @@ import org.objectweb.asm.tree.TryCatchBlockNode;
 import codechicken.multipart.asm.StackAnalyser.LocalEntry;
 import codechicken.multipart.asm.StackAnalyser.Param;
 import codechicken.multipart.asm.StackAnalyser.This;
-import scala.collection.JavaConversions;
-import scala.collection.mutable.ArrayBuffer;
-import scala.collection.mutable.Buffer;
 import scala.collection.mutable.HashMap;
 import scala.collection.mutable.Map;
 
@@ -228,27 +224,6 @@ class StackAnalyserInitializationTest {
         assertSame(captured.get(0), captured.get(1));
         assertEquals(3, captured.get(0).locals().size());
         assertTrue(captured.get(0).codechicken$multipart$asm$StackAnalyser$$catchHandlers().isEmpty());
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void scalaBackedHandlerListsRetainTheirForeachDispatch() {
-        List<String> calls = new ArrayList<>();
-        ArrayBuffer<TryCatchBlockNode> entries = new ArrayBuffer<>();
-        Buffer<TryCatchBlockNode> buffer = (Buffer<TryCatchBlockNode>) Proxy.newProxyInstance(
-                getClass().getClassLoader(),
-                new Class<?>[] { Buffer.class },
-                (proxy, called, arguments) -> {
-                    if (called.getName().equals("foreach")) calls.add("foreach");
-                    return called.invoke(entries, arguments);
-                });
-        TryCatchBlockNode handler = handler(new LabelNode());
-        entries.$plus$eq(handler);
-        MethodNode method = method(ACC_STATIC, "()V");
-        method.tryCatchBlocks = JavaConversions.bufferAsJavaList(buffer);
-        StackAnalyser analyser = new StackAnalyser(OWNER, method);
-        assertEquals(Arrays.asList("foreach"), calls);
-        assertSame(handler, analyser.codechicken$multipart$asm$StackAnalyser$$catchHandlers().apply(handler.handler));
     }
 
     private static MethodNode method(int access, String descriptor) {

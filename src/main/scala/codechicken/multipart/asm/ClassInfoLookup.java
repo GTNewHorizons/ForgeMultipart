@@ -9,7 +9,6 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
 import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo;
-import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo$;
 import codechicken.multipart.asm.ASMMixinCompiler.MethodInfo;
 import codechicken.multipart.asm.StackAnalyser.Load;
 import codechicken.multipart.asm.StackAnalyser.StackEntry;
@@ -75,7 +74,7 @@ final class ClassInfoLookup {
 
             @Override
             public ClassInfo apply() {
-                return ClassInfo$.MODULE$.obtainInfo(name);
+                return ClassInfo.obtainInfo(name);
             }
         });
     }

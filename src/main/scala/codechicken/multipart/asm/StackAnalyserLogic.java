@@ -41,13 +41,11 @@ import codechicken.multipart.asm.StackAnalyser.StackEntry;
 import codechicken.multipart.asm.StackAnalyser.Store;
 import codechicken.multipart.asm.StackAnalyser.This;
 import codechicken.multipart.asm.StackAnalyser.UnaryOp;
-import scala.Function1;
 import scala.MatchError;
 import scala.None$;
 import scala.Option;
 import scala.Predef;
 import scala.Some;
-import scala.collection.JavaConversions;
 
 /** Analyser control flow behind the retained Scala model and default-argument API. */
 final class StackAnalyserLogic {
@@ -70,12 +68,12 @@ final class StackAnalyserLogic {
         throw new IllegalArgumentException("Unknown const " + constant.c());
     }
 
-    static void initialize(StackAnalyser a, Type owner, MethodNode method,
-            Function1<TryCatchBlockNode, Option<TryCatchBlockNode>> addHandler) {
+    static void initialize(StackAnalyser a, Type owner, MethodNode method) {
         if ((method.access & ACC_STATIC) == 0) a.pushL(new This(owner));
         Type[] parameters = getArgumentTypes(method.desc);
         for (int i = 0; i < parameters.length; i++) a.pushL(new Param(i, parameters[i]));
-        JavaConversions.asScalaBuffer(method.tryCatchBlocks).foreach(addHandler);
+        for (TryCatchBlockNode block : method.tryCatchBlocks)
+            a.codechicken$multipart$asm$StackAnalyser$$catchHandlers().put(block.handler, block);
     }
 
     static void setL(StackAnalyser a, int i, LocalEntry entry) {

@@ -16,7 +16,6 @@ import org.objectweb.asm.tree.ClassNode;
 import codechicken.multipart.asm.ASMMixinCompiler;
 import codechicken.multipart.asm.ASMMixinCompiler$;
 import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo;
-import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo$;
 import codechicken.multipart.asm.ASMMixinCompiler.MethodInfo;
 import scala.Option;
 import scala.collection.Iterable;
@@ -112,8 +111,8 @@ class ClassInfoFunctionalTest {
             assertThrows(ClassNotFoundException.class, () -> compiler.getClassInfo(missing));
 
             String name = Type.getInternalName(CacheSubject.class);
-            ClassInfo first = ClassInfo$.MODULE$.obtainInfo(name);
-            ClassInfo second = ClassInfo$.MODULE$.obtainInfo(name);
+            ClassInfo first = ClassInfo.obtainInfo(name);
+            ClassInfo second = ClassInfo.obtainInfo(name);
             assertNotSame(first, second);
             assertEquals(first.name(), second.name());
         } finally {

@@ -38,15 +38,13 @@ final class ASMBridgeEmitter {
         int localIndex = 1;
         for (Type arg : args) {
             mv.visitVarInsn(arg.getOpcode(ILOAD), localIndex);
-            localIndex += StackAnalyser$.MODULE$.width(arg);
+            localIndex += StackAnalyser.width(arg);
         }
         mv.visitMethodInsn(opcode, owner, name, desc, opcode == INVOKEINTERFACE);
         mv.visitInsn(result.getOpcode(IRETURN));
         mv.visitMaxs(
-                Math.max(
-                        StackAnalyser$.MODULE$.width(Predef$.MODULE$.wrapRefArray(args)) + 1,
-                        StackAnalyser$.MODULE$.width(result)),
-                StackAnalyser$.MODULE$.width(Predef$.MODULE$.wrapRefArray(args)) + 1);
+                Math.max(StackAnalyser.width(Predef$.MODULE$.wrapRefArray(args)) + 1, StackAnalyser.width(result)),
+                StackAnalyser.width(Predef$.MODULE$.wrapRefArray(args)) + 1);
     }
 
     static void writeBridge(MethodVisitor mv, String mvdesc, int opcode, String owner, String name, String desc) {
