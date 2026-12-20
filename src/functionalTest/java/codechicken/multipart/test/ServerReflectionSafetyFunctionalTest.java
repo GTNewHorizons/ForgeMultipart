@@ -9,6 +9,7 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.LinkedHashSet;
@@ -49,6 +50,9 @@ import cpw.mods.fml.relauncher.FMLLaunchHandler;
 class ServerReflectionSafetyFunctionalTest {
 
     private static final String LOG = "[ServerReflectionSafety] ";
+    // Optional mods whose API FMP compat classes name. Any other missing class is a failure.
+    private static final List<String> OPTIONAL_APIS = Arrays
+            .asList("com/gtnewhorizons/postea/", "com/cardinalstar/cubicchunks/");
 
     @Test
     void everyServerLoadableClassSurvivesMemberReflection() throws Exception {
@@ -74,7 +78,7 @@ class ServerReflectionSafetyFunctionalTest {
             probe(loader, type, "getDeclaredMethods", failures, type::getDeclaredMethods);
             probe(loader, type, "getDeclaredConstructors", failures, type::getDeclaredConstructors);
             // getMethods() also resolves inherited members. Client packet handlers stay safe because CodeChickenCore
-            // 1.5.3+ strips IClientPacketHandler.handlePacket on a server; an older CCC fails here on all three.
+            // 1.5.3+, the declared minimum, strips IClientPacketHandler.handlePacket on a server.
             probe(loader, type, "getFields", failures, type::getFields);
             probe(loader, type, "getMethods", failures, type::getMethods);
         }
@@ -98,19 +102,21 @@ class ServerReflectionSafetyFunctionalTest {
 
         ClassLoader loader = TileMultipart.class.getClassLoader();
         Set<Class<?>> tileClasses = new LinkedHashSet<>();
+        List<String> failures = new ArrayList<>();
         for (String partType : partTypes) {
             try {
+                // Null is a legitimate result for factories that only build parts in specific contexts.
                 TMultiPart part = MultiPartRegistry.loadPart(partType, new NBTTagCompound());
                 if (part != null) {
                     tileClasses.add(MultipartHelper.createTileFromParts(Collections.singletonList(part)).getClass());
                 }
             } catch (Throwable t) {
-                System.out.println(LOG + "no server tile for part type " + partType + " -> " + describe(t));
+                failures.add("part type " + partType + " -> " + describe(t));
             }
         }
+        assertTrue(failures.isEmpty(), "server tile generation failures:\n" + String.join("\n", failures));
         assertTrue(tileClasses.size() > 1, "expected several generated tile classes, got " + tileClasses);
 
-        List<String> failures = new ArrayList<>();
         for (Class<?> type : tileClasses) {
             probe(loader, type, "getDeclaredFields", failures, type::getDeclaredFields);
             probe(loader, type, "getDeclaredMethods", failures, type::getDeclaredMethods);
@@ -136,10 +142,10 @@ class ServerReflectionSafetyFunctionalTest {
         try {
             body.run();
         } catch (NoClassDefFoundError e) {
-            String missing = e.getMessage();
-            if (missing != null && loader.getResource(missing.replace('.', '/') + ".class") == null) {
-                // The type is absent from the classpath entirely: an optional mod's API (Postea, CubicChunks), not a
-                // side issue. Those compat classes only load when their mod is present.
+            String missing = e.getMessage() == null ? "" : e.getMessage().replace('.', '/');
+            if (isOptionalApi(missing) && loader.getResource(missing + ".class") == null) {
+                // An optional mod's API absent from the classpath, not a side issue. Those compat classes only load
+                // when their mod is present.
                 System.out.println(LOG + "optional dependency absent: " + type.getName() + "." + call + "() -> " + e);
                 return;
             }
@@ -147,6 +153,13 @@ class ServerReflectionSafetyFunctionalTest {
         } catch (Throwable t) {
             failures.add(type.getName() + "." + call + "() -> " + describe(t));
         }
+    }
+
+    private static boolean isOptionalApi(String internalName) {
+        for (String prefix : OPTIONAL_APIS) {
+            if (internalName.startsWith(prefix)) return true;
+        }
+        return false;
     }
 
     private static String describe(Throwable t) {
