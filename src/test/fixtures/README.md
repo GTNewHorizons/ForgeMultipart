@@ -15,6 +15,16 @@ excluded). It is a superset of the `+678` member, inherited-type and other-type 
 that GuideNH replaced with direct links dropped out. Diff new scans against this file first, and against `+678`
 when a row's history matters.
 
+`gtnh-daily-899-consumers.txt` scans GTNH daily `2026-12-19+899` (243 jars, `ForgeMultipart-2.0.1.jar` excluded),
+with Schematica replaced by a build of its merged Java API migration (#38), which is not yet released. It adds two
+sections that older scans lack: implemented interfaces and members called through an `InterfaceMethodref`.
+`AbiResolutionTest` resolves every row against the compiled classes and checks that each owner stays a class or an
+interface as its callers expect. Rows dropped on purpose go in the test's `REMOVED` allowlist with a reason.
+
+`inherited-abstract-methods.txt` lists, for every type inherited downstream, the abstract methods an implementer must
+provide, as of FMP 2.0.1. `AbiResolutionTest` writes the current set to `build/abi/` and fails on any addition.
+Removals are compatible; copy the reviewed build output over this file when a change shrinks the set.
+
 ## Precompiled binary consumers
 
 When a port changes descriptors that the ABI inventory shows are load-bearing, freeze a consumer compiled against the

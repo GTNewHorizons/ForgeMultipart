@@ -35,6 +35,10 @@ public final class AbiScan {
     private static final Map<String, Set<String>> TYPES = new TreeMap<>();
     /** string constant -> jars that embed it. */
     private static final Map<String, Set<String>> STRINGS = new TreeMap<>();
+    /** inherited type -> jars that list it as an implemented interface. */
+    private static final Map<String, Set<String>> IMPLEMENTED = new TreeMap<>();
+    /** owner.name descriptor -> jars that reference it through an InterfaceMethodref. */
+    private static final Map<String, Set<String>> INTERFACE_MEMBERS = new TreeMap<>();
     /** jar -> count of classes touching the targets. */
     private static final Map<String, Integer> HITS = new TreeMap<>();
 
@@ -73,6 +77,9 @@ public final class AbiScan {
         dump("REFERENCED MEMBERS (exact descriptors that must keep linking)", MEMBERS);
         dump("OTHER REFERENCED TYPES (new/cast/instanceof/field descriptors)", TYPES);
         dump("STRING CONSTANTS (reflection / registration candidates)", STRINGS);
+        // Additive sections: the rows above keep their format so older baselines still diff cleanly.
+        dump("IMPLEMENTED INTERFACES (subset of inherited types that must stay interfaces)", IMPLEMENTED);
+        dump("INTERFACE METHOD REFERENCES (subset of members whose owner must stay an interface)", INTERFACE_MEMBERS);
     }
 
     private static void dump(String title, Map<String, Set<String>> data) {
@@ -154,6 +161,7 @@ public final class AbiScan {
             String name = className(tags, utf8, refA, itf);
             if (name != null && isTarget(name)) {
                 inheritedHere.add(name);
+                IMPLEMENTED.computeIfAbsent(name, k -> new TreeSet<>()).add(jarName);
             }
         }
         for (String type : inheritedHere) {
@@ -178,6 +186,9 @@ public final class AbiScan {
                     int nat = refB[i];
                     String member = utf8[refA[nat]] + " " + utf8[refB[nat]];
                     MEMBERS.computeIfAbsent(ownerName + "." + member, k -> new TreeSet<>()).add(jarName);
+                    if (tags[i] == 11) {
+                        INTERFACE_MEMBERS.computeIfAbsent(ownerName + "." + member, k -> new TreeSet<>()).add(jarName);
+                    }
                     hit = true;
                 }
                 case 8 -> {
