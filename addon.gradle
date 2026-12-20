@@ -1,8 +1,6 @@
 import org.gradle.api.tasks.GradleBuild
 import groovy.xml.XmlSlurper
 
-apply plugin: 'scala'
-
 SourceSet functionalTestSet
 
 sourceSets {
@@ -57,16 +55,17 @@ def compileJavaApiExamples = tasks.register("compileJavaApiExamples", JavaCompil
     source(fileTree("src/test/java") { include("codechicken/**/examples/*.java") })
     source(fileTree("src/functionalTest/java") { include("codechicken/**/examples/*.java") })
     classpath = files(tasks.named("jar")) + sourceSets.main.compileClasspath.filter {
-        !it.name.startsWith("scala-")
+        !it.name.startsWith("scala-") && !it.name.startsWith("jabel")
     }
     destinationDirectory = layout.buildDirectory.dir("classes/java/apiExamples")
-    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(8) }
-    sourceCompatibility = "1.8"
-    targetCompatibility = "1.8"
+    // Same javac as compileJava; plain Java 8 sources need no Jabel.
+    javaCompiler = tasks.named("compileJava", JavaCompile).flatMap { it.javaCompiler }
+    options.release = 8
     options.encoding = "UTF-8"
     options.annotationProcessorPath = files()
     options.sourcepath = files()
     options.compilerArgs.add("-proc:none")
+    doFirst { options.compilerArgs.removeIf { it.startsWith("-Xplugin:jabel") } }
 }
 
 tasks.named("check") { dependsOn(compileJavaApiExamples) }

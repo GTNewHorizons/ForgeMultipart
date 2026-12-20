@@ -27,6 +27,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -295,11 +296,38 @@ class AbiResolutionTest {
                 return null;
             }
             ClassNode node = new ClassNode();
-            new ClassReader(in).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            try {
+                new ClassReader(in)
+                        .accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            } catch (IllegalArgumentException newerThanAsm) {
+                node = reflected(internalName);
+            }
             NODES.put(internalName, node);
             return node;
         } catch (IOException e) {
             throw new IllegalStateException("Cannot read " + internalName, e);
         }
+    }
+
+    /** JDK classes on a newer test JVM are beyond Forge's ASM; their members are read reflectively instead. */
+    private static ClassNode reflected(String internalName) {
+        Class<?> type;
+        try {
+            type = Class.forName(internalName.replace('/', '.'), false, AbiResolutionTest.class.getClassLoader());
+        } catch (ClassNotFoundException e) {
+            throw new IllegalStateException("Cannot load " + internalName, e);
+        }
+        ClassNode node = new ClassNode();
+        node.name = internalName;
+        node.access = type.getModifiers() | (type.isInterface() ? Opcodes.ACC_INTERFACE : 0);
+        node.superName = type.getSuperclass() == null ? null : Type.getInternalName(type.getSuperclass());
+        for (Class<?> itf : type.getInterfaces()) node.interfaces.add(Type.getInternalName(itf));
+        for (java.lang.reflect.Method m : type.getDeclaredMethods())
+            node.methods.add(new MethodNode(m.getModifiers(), m.getName(), Type.getMethodDescriptor(m), null, null));
+        for (java.lang.reflect.Constructor<?> c : type.getDeclaredConstructors())
+            node.methods.add(new MethodNode(c.getModifiers(), "<init>", Type.getConstructorDescriptor(c), null, null));
+        for (java.lang.reflect.Field f : type.getDeclaredFields())
+            node.fields.add(new FieldNode(f.getModifiers(), f.getName(), Type.getDescriptor(f.getType()), null, null));
+        return node;
     }
 }
