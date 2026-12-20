@@ -23,66 +23,37 @@ import org.objectweb.asm.Type;
 class ScratchBitSetCharacterizationTest {
 
     @Test
-    void keepsExactInterfaceAndStaticHelperSurface() {
+    void keepsTheInterfaceSurface() {
         assertEquals(Modifier.PUBLIC | Modifier.INTERFACE | Modifier.ABSTRACT, ScratchBitSet.class.getModifiers());
-        assertEquals(Modifier.PUBLIC | Modifier.ABSTRACT, ScratchBitSet$class.class.getModifiers());
-        assertSame(Object.class, ScratchBitSet$class.class.getSuperclass());
-        for (Class<?> type : new Class<?>[] { ScratchBitSet.class, ScratchBitSet$class.class }) {
-            assertEquals(0, type.getDeclaredFields().length);
-            assertEquals(0, type.getInterfaces().length);
-        }
+        assertEquals(0, ScratchBitSet.class.getDeclaredFields().length);
+        assertEquals(0, ScratchBitSet.class.getInterfaces().length);
+        Set<String> methods = new TreeSet<>();
+        for (Method method : ScratchBitSet.class.getDeclaredMethods())
+            methods.add(method.getName() + Type.getMethodDescriptor(method));
         assertEquals(
-                signatures(
-                        "codechicken$multipart$asm$ScratchBitSet$$bitSets()Ljava/lang/ThreadLocal;",
-                        "codechicken$multipart$asm$ScratchBitSet$_setter_$"
-                                + "codechicken$multipart$asm$ScratchBitSet$$bitSets_$eq(Ljava/lang/ThreadLocal;)V",
-                        "getBitSet()Ljava/util/BitSet;",
-                        "freshBitSet()Ljava/util/BitSet;"),
-                methods(ScratchBitSet.class, Modifier.PUBLIC | Modifier.ABSTRACT));
-        assertEquals(
-                signatures(
-                        "$init$(Lcodechicken/multipart/asm/ScratchBitSet;)V",
-                        "getBitSet(Lcodechicken/multipart/asm/ScratchBitSet;)Ljava/util/BitSet;",
-                        "freshBitSet(Lcodechicken/multipart/asm/ScratchBitSet;)Ljava/util/BitSet;"),
-                methods(ScratchBitSet$class.class, Modifier.PUBLIC | Modifier.STATIC));
+                new TreeSet<>(
+                        Arrays.asList(
+                                "bitSets()Ljava/lang/ThreadLocal;",
+                                "getBitSet()Ljava/util/BitSet;",
+                                "freshBitSet()Ljava/util/BitSet;")),
+                methods);
     }
 
     @Test
-    void lazilyAllocatesReusesAndReplacesPerOwnerStorage() {
+    void lazilyAllocatesAndReusesPerOwnerStorage() {
         Scratch owner = new Scratch();
         Scratch other = new Scratch();
-        ThreadLocal<BitSet> original = owner.storage;
-        assertEquals(1, owner.setterCalls);
-        assertNull(original.get());
-        assertNotSame(original, other.storage);
+        assertNull(owner.storage.get());
+        assertNotSame(owner.storage, other.storage);
 
         BitSet first = owner.getBitSet();
-        assertEquals(2, owner.getterCalls, "The empty path re-reads the accessor before storing the new set");
-        assertSame(first, original.get());
+        assertSame(first, owner.storage.get());
         first.set(4096);
         assertSame(first, owner.getBitSet());
-        assertEquals(3, owner.getterCalls);
         assertTrue(first.get(4096), "Reading must not clear existing bits");
         assertNotSame(first, other.getBitSet());
         assertSame(first, owner.freshBitSet());
         assertTrue(first.isEmpty());
-
-        BitSet supplied = new BitSet();
-        supplied.set(7);
-        ThreadLocal<BitSet> replacement = new ThreadLocal<>();
-        replacement.set(supplied);
-        owner.codechicken$multipart$asm$ScratchBitSet$_setter_$codechicken$multipart$asm$ScratchBitSet$$bitSets_$eq(
-                replacement);
-        assertSame(supplied, owner.getBitSet());
-        assertSame(supplied, owner.freshBitSet());
-        assertTrue(supplied.isEmpty());
-        assertSame(first, original.get());
-
-        ScratchBitSet$class.$init$(owner);
-        assertEquals(3, owner.setterCalls);
-        assertNotSame(replacement, owner.storage);
-        assertNull(owner.storage.get(), "Reinitialization replaces storage without eagerly allocating a BitSet");
-        assertNotSame(supplied, owner.getBitSet());
     }
 
     @Test
@@ -112,7 +83,7 @@ class ScratchBitSetCharacterizationTest {
     }
 
     @Test
-    void freshHelperDispatchesThroughTheOwnersGetOverride() {
+    void freshDispatchesThroughTheOwnersGetOverride() {
         BitSet supplied = new BitSet();
         supplied.set(23);
         Scratch owner = new Scratch() {
@@ -122,56 +93,18 @@ class ScratchBitSetCharacterizationTest {
                 return supplied;
             }
         };
-        assertSame(supplied, ScratchBitSet$class.freshBitSet(owner));
+        assertSame(supplied, owner.freshBitSet());
         assertTrue(supplied.isEmpty());
         assertNull(owner.storage.get());
-        assertEquals(0, owner.getterCalls, "freshBitSet must not bypass the public getBitSet override");
-    }
-
-    private static Set<String> signatures(String... values) {
-        return new TreeSet<>(Arrays.asList(values));
-    }
-
-    private static Set<String> methods(Class<?> type, int modifiers) {
-        Set<String> result = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            assertEquals(modifiers, method.getModifiers());
-            result.add(method.getName() + Type.getMethodDescriptor(method));
-        }
-        return result;
     }
 
     private static class Scratch implements ScratchBitSet {
 
-        private ThreadLocal<BitSet> storage;
-        private int getterCalls;
-        private int setterCalls;
-
-        private Scratch() {
-            ScratchBitSet$class.$init$(this);
-        }
+        private final ThreadLocal<BitSet> storage = new ThreadLocal<>();
 
         @Override
-        public ThreadLocal<BitSet> codechicken$multipart$asm$ScratchBitSet$$bitSets() {
-            getterCalls++;
+        public ThreadLocal<BitSet> bitSets() {
             return storage;
-        }
-
-        @Override
-        public void codechicken$multipart$asm$ScratchBitSet$_setter_$codechicken$multipart$asm$ScratchBitSet$$bitSets_$eq(
-                ThreadLocal value) {
-            setterCalls++;
-            storage = value;
-        }
-
-        @Override
-        public BitSet getBitSet() {
-            return ScratchBitSet$class.getBitSet(this);
-        }
-
-        @Override
-        public BitSet freshBitSet() {
-            return ScratchBitSet$class.freshBitSet(this);
         }
     }
 }

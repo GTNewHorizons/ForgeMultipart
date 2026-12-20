@@ -32,14 +32,9 @@ class PlacementGridsCharacterizationTest {
             "render(Lcodechicken/microblock/PlacementGrid;Lcodechicken/lib/vec/Vector3;I)V");
 
     @Test
-    void keepsTheNineClassHierarchyAndCallableSurface() throws Exception {
+    void keepsTheGridHierarchyAndCallableSurface() throws Exception {
         assertTrue(PlacementGrid.class.isInterface());
         assertEquals(GRID_METHODS, publicDeclaredMethods(PlacementGrid.class));
-
-        assertSame(Object.class, PlacementGrid$class.class.getSuperclass());
-        assertTrue(Modifier.isPublic(PlacementGrid$class.class.getModifiers()));
-        assertTrue(Modifier.isAbstract(PlacementGrid$class.class.getModifiers()));
-        assertEquals(HELPER_METHODS, publicDeclaredMethods(PlacementGrid$class.class));
 
         assertSame(Object.class, FaceEdgeGrid.class.getSuperclass());
         assertEquals(Arrays.asList(PlacementGrid.class), Arrays.asList(FaceEdgeGrid.class.getInterfaces()));

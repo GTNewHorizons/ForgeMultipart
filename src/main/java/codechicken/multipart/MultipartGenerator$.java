@@ -14,7 +14,6 @@ import codechicken.lib.vec.BlockCoord;
 import codechicken.multipart.asm.ASMImplicits;
 import codechicken.multipart.asm.MultipartMixinFactory;
 import codechicken.multipart.asm.ScratchBitSet;
-import codechicken.multipart.asm.ScratchBitSet$class;
 import codechicken.multipart.handler.MultipartProxy;
 import codechicken.multipart.handler.MultipartProxy$;
 import scala.Option;
@@ -35,32 +34,15 @@ public final class MultipartGenerator$ implements ScratchBitSet {
     private final Map<Class<?>, BitSet> partTraitMap_c = new HashMap<>();
     private final Map<Class<?>, BitSet> partTraitMap_s = new HashMap<>();
     private final int clientTraitId;
-    private ThreadLocal<BitSet> codechicken$multipart$asm$ScratchBitSet$$bitSets;
+    private final ThreadLocal<BitSet> bitSets = new ThreadLocal<>();
 
     private MultipartGenerator$() {
-        ScratchBitSet$class.$init$(this);
         clientTraitId = MultipartMixinFactory.registerTrait("codechicken.multipart.TileMultipartClient");
     }
 
     @Override
-    public ThreadLocal<BitSet> codechicken$multipart$asm$ScratchBitSet$$bitSets() {
-        return codechicken$multipart$asm$ScratchBitSet$$bitSets;
-    }
-
-    @Override
-    public void codechicken$multipart$asm$ScratchBitSet$_setter_$codechicken$multipart$asm$ScratchBitSet$$bitSets_$eq(
-            ThreadLocal value) {
-        codechicken$multipart$asm$ScratchBitSet$$bitSets = value;
-    }
-
-    @Override
-    public BitSet getBitSet() {
-        return ScratchBitSet$class.getBitSet(this);
-    }
-
-    @Override
-    public BitSet freshBitSet() {
-        return ScratchBitSet$class.freshBitSet(this);
+    public ThreadLocal<BitSet> bitSets() {
+        return bitSets;
     }
 
     public Map<String, String> codechicken$multipart$MultipartGenerator$$interfaceTraitMap(boolean client) {

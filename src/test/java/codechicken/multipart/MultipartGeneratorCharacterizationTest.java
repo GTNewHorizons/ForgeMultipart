@@ -42,11 +42,10 @@ class MultipartGeneratorCharacterizationTest {
                         + "Lcodechicken/multipart/TileMultipart;");
         assertEquals(facade, publicMethods(MultipartGenerator.class));
         Set<String> companion = new TreeSet<>(FACADE);
+        companion.removeAll(signatures("freshBitSet()Ljava/util/BitSet;", "getBitSet()Ljava/util/BitSet;"));
         companion.addAll(
                 signatures(
-                        "codechicken$multipart$asm$ScratchBitSet$$bitSets()Ljava/lang/ThreadLocal;",
-                        "codechicken$multipart$asm$ScratchBitSet$_setter_$codechicken$multipart$asm$ScratchBitSet$$bitSets_$eq"
-                                + "(Ljava/lang/ThreadLocal;)V",
+                        "bitSets()Ljava/lang/ThreadLocal;",
                         "codechicken$multipart$MultipartGenerator$$interfaceTraitMap(Z)Lscala/collection/mutable/Map;",
                         "codechicken$multipart$MultipartGenerator$$traitsForPart(Lcodechicken/multipart/TMultiPart;Z)Ljava/util/BitSet;",
                         "addPart(Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;Lcodechicken/multipart/TMultiPart;)"

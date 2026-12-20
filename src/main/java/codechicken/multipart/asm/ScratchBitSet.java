@@ -5,12 +5,21 @@ import java.util.BitSet;
 /** Per-owner, per-thread scratch storage used by both generators. */
 public interface ScratchBitSet {
 
-    void codechicken$multipart$asm$ScratchBitSet$_setter_$codechicken$multipart$asm$ScratchBitSet$$bitSets_$eq(
-            ThreadLocal value);
+    /** The owner's per-thread storage; each owner keeps its own instance. */
+    ThreadLocal<BitSet> bitSets();
 
-    ThreadLocal<BitSet> codechicken$multipart$asm$ScratchBitSet$$bitSets();
+    default BitSet getBitSet() {
+        BitSet bitset = bitSets().get();
+        if (bitset == null) {
+            bitset = new BitSet();
+            bitSets().set(bitset);
+        }
+        return bitset;
+    }
 
-    BitSet getBitSet();
-
-    BitSet freshBitSet();
+    default BitSet freshBitSet() {
+        BitSet bitset = getBitSet();
+        bitset.clear();
+        return bitset;
+    }
 }

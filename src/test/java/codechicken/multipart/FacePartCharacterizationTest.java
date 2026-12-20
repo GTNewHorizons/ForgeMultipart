@@ -1,7 +1,6 @@
 package codechicken.multipart;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -21,27 +20,6 @@ class FacePartCharacterizationTest {
     }
 
     @Test
-    void deprecatedBridgeMatchesTheDefaults() {
-        ForwardingPart part = new ForwardingPart();
-
-        for (int side = 0; side < 6; side++) {
-            assertTrue(TFacePart$class.solid(part, side));
-        }
-        assertEquals(0, TFacePart$class.redstoneConductionMap(part));
-    }
-
-    /** The bridge holds the trait defaults rather than dispatching, so an override does not change what it returns. */
-    @Test
-    void deprecatedBridgeReturnsTheTraitDefaultsEvenWhenOverridden() {
-        OverridingPart part = new OverridingPart();
-
-        assertFalse(part.solid(0));
-        assertEquals(0x10, part.redstoneConductionMap());
-        assertTrue(TFacePart$class.solid(part, 0));
-        assertEquals(0, TFacePart$class.redstoneConductionMap(part));
-    }
-
-    @Test
     void facePartIsASlottedPart() {
         ForwardingPart part = new ForwardingPart();
 
@@ -49,7 +27,7 @@ class FacePartCharacterizationTest {
         assertEquals(0x3f, part.getSlotMask());
     }
 
-    /** Mirrors the forwarders Scala emits for a class mixing in the trait without overriding either member. */
+    /** Forwards to the interface default explicitly. */
     private static class ForwardingPart extends TMultiPart implements TFacePart {
 
         @Override
@@ -64,12 +42,12 @@ class FacePartCharacterizationTest {
 
         @Override
         public boolean solid(int side) {
-            return TFacePart$class.solid(this, side);
+            return TFacePart.super.solid(side);
         }
 
         @Override
         public int redstoneConductionMap() {
-            return TFacePart$class.redstoneConductionMap(this);
+            return TFacePart.super.redstoneConductionMap();
         }
     }
 

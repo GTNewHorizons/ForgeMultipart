@@ -41,12 +41,8 @@ class MicroblockGeneratorCharacterizationTest {
             "registerTrait(Ljava/lang/Class;)I",
             "registerTrait(Ljava/lang/String;)I");
     private static final Set<String> COMPANION_METHODS = signatures(
-            "codechicken$multipart$asm$ScratchBitSet$$bitSets()Ljava/lang/ThreadLocal;",
-            "codechicken$multipart$asm$ScratchBitSet$_setter_$codechicken$multipart$asm$ScratchBitSet$$bitSets_$eq"
-                    + "(Ljava/lang/ThreadLocal;)V",
-            "create(Lcodechicken/microblock/MicroblockClass;IZ)Lcodechicken/microblock/Microblock;",
-            "freshBitSet()Ljava/util/BitSet;",
-            "getBitSet()Ljava/util/BitSet;");
+            "bitSets()Ljava/lang/ThreadLocal;",
+            "create(Lcodechicken/microblock/MicroblockClass;IZ)Lcodechicken/microblock/Microblock;");
     private static final Set<String> GENERATED_MATERIAL_METHODS = signatures(
             "addTraits(Ljava/util/BitSet;Lcodechicken/microblock/MicroblockClass;Z)V");
 
@@ -69,7 +65,7 @@ class MicroblockGeneratorCharacterizationTest {
         assertSame(MicroblockGenerator$.class, module.getType());
         assertSame(MicroblockGenerator$.MODULE$, module.get(null));
 
-        Field scratch = MicroblockGenerator$.class.getDeclaredField("codechicken$multipart$asm$ScratchBitSet$$bitSets");
+        Field scratch = MicroblockGenerator$.class.getDeclaredField("bitSets");
         assertSame(ThreadLocal.class, scratch.getType());
         assertTrue(Modifier.isPrivate(scratch.getModifiers()));
         assertEquals(2, MicroblockGenerator$.class.getDeclaredFields().length);
@@ -92,39 +88,28 @@ class MicroblockGeneratorCharacterizationTest {
     }
 
     @Test
-    void keepsReplaceableClearedThreadLocalScratchBitSet() throws Exception {
+    void keepsClearedThreadLocalScratchBitSet() throws Exception {
         MicroblockGenerator$ generator = MicroblockGenerator$.MODULE$;
-        ThreadLocal<BitSet> original = generator.codechicken$multipart$asm$ScratchBitSet$$bitSets();
-        ThreadLocal<BitSet> replacement = new ThreadLocal<>();
-        generator.codechicken$multipart$asm$ScratchBitSet$_setter_$codechicken$multipart$asm$ScratchBitSet$$bitSets_$eq(
-                replacement);
-        try {
-            assertSame(replacement, generator.codechicken$multipart$asm$ScratchBitSet$$bitSets());
-            BitSet first = generator.getBitSet();
-            assertSame(first, MicroblockGenerator.getBitSet());
-            first.set(7);
-            assertSame(first, MicroblockGenerator.freshBitSet());
-            assertTrue(first.isEmpty());
+        BitSet first = generator.getBitSet();
+        assertSame(first, MicroblockGenerator.getBitSet());
+        first.set(7);
+        assertSame(first, MicroblockGenerator.freshBitSet());
+        assertTrue(first.isEmpty());
 
-            AtomicReference<BitSet> otherFirst = new AtomicReference<>();
-            AtomicReference<BitSet> otherFresh = new AtomicReference<>();
-            Thread thread = new Thread(() -> {
-                BitSet bitSet = generator.getBitSet();
-                bitSet.set(11);
-                otherFirst.set(bitSet);
-                otherFresh.set(generator.freshBitSet());
-            });
-            thread.start();
-            thread.join();
+        AtomicReference<BitSet> otherFirst = new AtomicReference<>();
+        AtomicReference<BitSet> otherFresh = new AtomicReference<>();
+        Thread thread = new Thread(() -> {
+            BitSet bitSet = generator.getBitSet();
+            bitSet.set(11);
+            otherFirst.set(bitSet);
+            otherFresh.set(generator.freshBitSet());
+        });
+        thread.start();
+        thread.join();
 
-            assertSame(otherFirst.get(), otherFresh.get());
-            assertTrue(otherFresh.get().isEmpty());
-            assertFalse(first == otherFirst.get());
-        } finally {
-            generator
-                    .codechicken$multipart$asm$ScratchBitSet$_setter_$codechicken$multipart$asm$ScratchBitSet$$bitSets_$eq(
-                            original);
-        }
+        assertSame(otherFirst.get(), otherFresh.get());
+        assertTrue(otherFresh.get().isEmpty());
+        assertFalse(first == otherFirst.get());
     }
 
     @Test
@@ -171,12 +156,6 @@ class MicroblockGeneratorCharacterizationTest {
                 "codechicken/multipart/asm/ASMMixinFactory",
                 "<init>",
                 "(Ljava/lang/Class;Lscala/collection/Seq;)V");
-        assertCall(
-                constructor,
-                Opcodes.INVOKESTATIC,
-                "codechicken/multipart/asm/ScratchBitSet$class",
-                "$init$",
-                "(Lcodechicken/multipart/asm/ScratchBitSet;)V");
     }
 
     private static ClassNode classNode(Class<?> type) throws IOException {
