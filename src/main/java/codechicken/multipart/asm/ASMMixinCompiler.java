@@ -1,11 +1,12 @@
 package codechicken.multipart.asm;
 
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import net.minecraft.launchwrapper.LaunchClassLoader;
@@ -17,25 +18,40 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
-import scala.Option;
-import scala.Some;
-import scala.Tuple2;
-import scala.collection.Iterable;
-import scala.collection.IterableLike;
-import scala.collection.IterableView;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
-import scala.collection.TraversableLike;
+import codechicken.multipart.asm.StackAnalyser.Load;
+import codechicken.multipart.asm.StackAnalyser.StackEntry;
+import codechicken.multipart.asm.StackAnalyser.This;
 
-/** Model types of the mixin compiler and static entry points onto {@link ASMMixinCompiler$}. */
+/** The mixin compiler: class bytes, trait registry and class metadata for the running class loader. */
 public final class ASMMixinCompiler {
 
-    private ASMMixinCompiler() {}
+    // cl and m_defineClass are not final so Forge tests can substitute them through reflection.
+    private static LaunchClassLoader cl;
+    private static Method m_defineClass;
+    private static final Method m_runTransformers;
+    private static final Field f_transformerExceptions;
+    private static final Map<String, byte[]> traitByteMap = new HashMap<>();
+    private static final Map<String, MixinInfo> mixinMap = new HashMap<>();
+    private static final Map<String, ClassInfo> infoCache = new HashMap<>();
 
-    @SuppressWarnings("unchecked")
-    private static <R, E extends Throwable> R throwUnchecked(Throwable throwable) throws E {
-        throw (E) throwable;
+    static {
+        Method runTransformers;
+        Field transformerExceptions;
+        try {
+            cl = CompilerBootstrap.loader(ASMMixinCompiler.class);
+            m_defineClass = CompilerBootstrap.defineClassMethod();
+            runTransformers = CompilerBootstrap.runTransformersMethod();
+            transformerExceptions = CompilerBootstrap.transformerExceptionsField();
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+        m_runTransformers = runTransformers;
+        f_transformerExceptions = transformerExceptions;
+        CompilerBootstrap.open(m_defineClass, m_runTransformers, f_transformerExceptions);
+        CompilerBootstrap.warmupSanityChecker();
     }
+
+    private ASMMixinCompiler() {}
 
     public static class FieldMixin {
 
@@ -88,13 +104,13 @@ public final class ASMMixinCompiler {
 
         private final String name;
         private final String parent;
-        private final Seq<MixinInfo> parentTraits;
-        private final Seq<FieldMixin> fields;
-        private final Seq<MethodNode> methods;
-        private final Seq<String> supers;
+        private final List<MixinInfo> parentTraits;
+        private final List<FieldMixin> fields;
+        private final List<MethodNode> methods;
+        private final List<String> supers;
 
-        public MixinInfo(String name, String parent, Seq<MixinInfo> parentTraits, Seq<FieldMixin> fields,
-                Seq<MethodNode> methods, Seq<String> supers) {
+        public MixinInfo(String name, String parent, List<MixinInfo> parentTraits, List<FieldMixin> fields,
+                List<MethodNode> methods, List<String> supers) {
             this.name = name;
             this.parent = parent;
             this.parentTraits = parentTraits;
@@ -111,23 +127,23 @@ public final class ASMMixinCompiler {
             return parent;
         }
 
-        public Seq<MixinInfo> parentTraits() {
+        public List<MixinInfo> parentTraits() {
             return parentTraits;
         }
 
-        public Seq<FieldMixin> fields() {
+        public List<FieldMixin> fields() {
             return fields;
         }
 
-        public Seq<MethodNode> methods() {
+        public List<MethodNode> methods() {
             return methods;
         }
 
-        public Seq<String> supers() {
+        public List<String> supers() {
             return supers;
         }
 
-        public Seq<MixinInfo> linearise() {
+        public List<MixinInfo> linearise() {
             return MixinClassGenerator.linearise(this);
         }
 
@@ -191,64 +207,64 @@ public final class ASMMixinCompiler {
 
     public abstract static class ClassInfo {
 
-        // javac reads IterableLike.view() as returning Object from its Scala generic signature, which does not link.
-        private static final MethodHandle VIEW;
-
-        static {
-            try {
-                VIEW = MethodHandles.publicLookup()
-                        .findVirtual(IterableLike.class, "view", MethodType.methodType(IterableView.class));
-            } catch (ReflectiveOperationException e) {
-                throw new ExceptionInInitializerError(e);
-            }
-        }
-
         public abstract String name();
 
-        public abstract Option<ClassInfo> superClass();
+        /** The superclass, or null for {@code java/lang/Object} and interfaces loaded by reflection. */
+        public abstract ClassInfo superClass();
 
-        public abstract Iterable<ClassInfo> interfaces();
+        public abstract List<ClassInfo> interfaces();
 
-        public abstract Iterable<MethodInfo> methods();
+        public abstract List<MethodInfo> methods();
 
         @Override
         public String toString() {
             return getClass().getName().replaceAll(".+[\\$\\.]", "") + "(" + name() + ")";
         }
 
-        @SuppressWarnings({ "unchecked", "rawtypes" })
-        public IterableView<MethodInfo, Iterable<?>> parentMethods() {
-            Iterable<ClassInfo> parents = (Iterable<ClassInfo>) ((TraversableLike) Option.option2Iterable(superClass()))
-                    .$plus$plus(interfaces(), scala.collection.Iterable$.MODULE$.canBuildFrom());
-            try {
-                return ClassInfoLookup.parentMethods((IterableView) VIEW.invoke(parents));
-            } catch (Throwable e) {
-                return ASMMixinCompiler.<IterableView<MethodInfo, Iterable<?>>, RuntimeException>throwUnchecked(e);
+        /** Superclass first, then interfaces, skipping a missing superclass. */
+        public List<ClassInfo> parents() {
+            List<ClassInfo> parents = new ArrayList<>();
+            ClassInfo superClass = superClass();
+            if (superClass != null) parents.add(superClass);
+            parents.addAll(interfaces());
+            return parents;
+        }
+
+        /** Own methods, then every parent's methods depth first in {@link #parents()} order. */
+        public List<MethodInfo> allMethods() {
+            List<MethodInfo> methods = new ArrayList<>(methods());
+            for (ClassInfo parent : parents()) {
+                if (parent != null) methods.addAll(parent.allMethods());
             }
+            return methods;
         }
 
-        public Iterable<MethodInfo> allMethods() {
-            return ClassInfoLookup.allMethods(this);
-        }
-
-        public Option<MethodInfo> findPublicImpl(String name, String desc) {
-            return ClassInfoLookup.findPublicImpl(this, name, desc);
+        /** First non-abstract, non-private match in {@link #allMethods()} order, or null. */
+        public MethodInfo findPublicImpl(String name, String desc) {
+            for (MethodInfo method : methods()) {
+                if (Objects.equals(method.name(), name) && Objects.equals(method.desc(), desc)
+                        && !method.isAbstract()
+                        && !method.isPrivate())
+                    return method;
+            }
+            for (ClassInfo parent : parents()) {
+                MethodInfo found = parent == null ? null : parent.findPublicImpl(name, desc);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         public static ClassInfo obtainInfo(String name) {
-            return ClassInfoLookup.obtainInfo(name, new scala.runtime.AbstractFunction1<ClassNode, ClassInfo>() {
-
-                @Override
-                public ClassInfo apply(ClassNode node) {
-                    return new ClassNodeInfo(node);
-                }
-            }, new scala.runtime.AbstractFunction1<Class<?>, ClassInfo>() {
-
-                @Override
-                public ClassInfo apply(Class<?> type) {
-                    return new ReflectionClassInfo(type);
-                }
-            });
+            if (name == null) return null;
+            ClassNode node = classNode(name);
+            if (node != null) return new ClassNodeInfo(node);
+            Class<?> type;
+            try {
+                type = cl.findClass(name.replace('/', '.'));
+            } catch (ClassNotFoundException exception) {
+                return ASMMixinCompiler.<ClassInfo, RuntimeException>throwUnchecked(exception);
+            }
+            return type == null ? null : new ReflectionClassInfo(type);
         }
 
         public static class ReflectionClassInfo extends ClassInfo {
@@ -288,7 +304,10 @@ public final class ASMMixinCompiler {
 
                 @Override
                 public String[] exceptions() {
-                    return ClassInfoLookup.exceptionNames(method);
+                    Class<?>[] exceptions = method.getExceptionTypes();
+                    String[] names = new String[exceptions.length];
+                    for (int i = 0; i < names.length; i++) names[i] = ASMImplicits.nodeName(exceptions[i].getName());
+                    return names;
                 }
 
                 @Override
@@ -320,25 +339,22 @@ public final class ASMMixinCompiler {
             }
 
             @Override
-            public Option<ClassInfo> superClass() {
-                return Option.apply(ASMMixinCompiler$.MODULE$.getClassInfo(clazz.getSuperclass()));
+            public ClassInfo superClass() {
+                return getClassInfo(clazz.getSuperclass());
             }
 
             @Override
-            public Iterable<ClassInfo> interfaces() {
-                return ClassInfoLookup.reflectionInterfaces(clazz);
+            public List<ClassInfo> interfaces() {
+                List<ClassInfo> interfaces = new ArrayList<>();
+                for (Class<?> parent : clazz.getInterfaces()) interfaces.add(getClassInfo(parent));
+                return interfaces;
             }
 
             @Override
-            public Iterable<MethodInfo> methods() {
-                return ClassInfoLookup
-                        .reflectionMethods(clazz, new scala.runtime.AbstractFunction1<Method, MethodInfo>() {
-
-                            @Override
-                            public MethodInfo apply(Method method) {
-                                return new ReflectionMethodInfo(method);
-                            }
-                        });
+            public List<MethodInfo> methods() {
+                List<MethodInfo> methods = new ArrayList<>();
+                for (Method method : clazz.getMethods()) methods.add(new ReflectionMethodInfo(method));
+                return methods;
             }
         }
 
@@ -383,7 +399,7 @@ public final class ASMMixinCompiler {
 
                 @Override
                 public String[] exceptions() {
-                    return ClassInfoLookup.exceptionNames(mnode.exceptions);
+                    return mnode.exceptions.toArray(new String[0]);
                 }
 
                 @Override
@@ -415,113 +431,143 @@ public final class ASMMixinCompiler {
             }
 
             @Override
-            public Option<ClassInfo> superClass() {
-                return new Some<>(ASMMixinCompiler$.MODULE$.getClassInfo(cnode.superName));
+            public ClassInfo superClass() {
+                return getClassInfo(cnode.superName);
             }
 
             @Override
-            public Iterable<ClassInfo> interfaces() {
-                return ClassInfoLookup.nodeInterfaces(cnode);
+            public List<ClassInfo> interfaces() {
+                List<ClassInfo> interfaces = new ArrayList<>();
+                for (String parent : cnode.interfaces) interfaces.add(getClassInfo(parent));
+                return interfaces;
             }
 
             @Override
-            public Iterable<MethodInfo> methods() {
-                return ClassInfoLookup.nodeMethods(
-                        JavaConversions.asScalaBuffer(cnode.methods),
-                        new scala.runtime.AbstractFunction1<MethodNode, MethodInfo>() {
-
-                            @Override
-                            public MethodInfo apply(MethodNode method) {
-                                return new MethodNodeInfoSource(method);
-                            }
-                        });
+            public List<MethodInfo> methods() {
+                List<MethodInfo> methods = new ArrayList<>();
+                for (MethodNode method : cnode.methods) methods.add(new MethodNodeInfoSource(method));
+                return methods;
             }
         }
     }
 
     public static LaunchClassLoader cl() {
-        return ASMMixinCompiler$.MODULE$.cl();
+        return cl;
     }
 
     public static Method m_defineClass() {
-        return ASMMixinCompiler$.MODULE$.m_defineClass();
+        return m_defineClass;
     }
 
     public static Method m_runTransformers() {
-        return ASMMixinCompiler$.MODULE$.m_runTransformers();
+        return m_runTransformers;
     }
 
     public static Field f_transformerExceptions() {
-        return ASMMixinCompiler$.MODULE$.f_transformerExceptions();
+        return f_transformerExceptions;
     }
 
     public static Class<?> define(String name, byte[] bytes) {
-        return ASMMixinCompiler$.MODULE$.define(name, bytes);
+        try {
+            return ClassBytes.define(name, bytes);
+        } catch (Exception e) {
+            return ASMMixinCompiler.<Class<?>, RuntimeException>throwUnchecked(e);
+        }
     }
 
     public static byte[] getBytes(String name) {
-        return ASMMixinCompiler$.MODULE$.getBytes(name);
+        try {
+            return ClassBytes.getBytes(name);
+        } catch (Exception e) {
+            return ASMMixinCompiler.<byte[], RuntimeException>throwUnchecked(e);
+        }
     }
 
     public static void internalDefine(String name, byte[] bytes) {
-        ASMMixinCompiler$.MODULE$.internalDefine(name, bytes);
+        ClassBytes.internalDefine(traitByteMap, name, bytes);
     }
 
     public static ClassNode classNode(String name) {
-        return ASMMixinCompiler$.MODULE$.classNode(name);
+        return ClassBytes.classNode(traitByteMap, name);
     }
 
-    public static Option<MixinInfo> getMixinInfo(String name) {
-        return ASMMixinCompiler$.MODULE$.getMixinInfo(name);
+    /** The registered trait with this internal name, or null. */
+    public static MixinInfo getMixinInfo(String name) {
+        return mixinMap.get(name);
     }
 
-    public static Option<ClassInfo> remClassInfo(String name) {
-        return ASMMixinCompiler$.MODULE$.remClassInfo(name);
+    public static ClassInfo remClassInfo(String name) {
+        return infoCache.remove(name);
     }
 
     public static ClassInfo getClassInfo(String name) {
-        return ASMMixinCompiler$.MODULE$.getClassInfo(name);
+        // A null result is cached too, matching the original getOrElseUpdate.
+        if (infoCache.containsKey(name)) return infoCache.get(name);
+        ClassInfo info = ClassInfo.obtainInfo(name);
+        infoCache.put(name, info);
+        return info;
     }
 
     public static ClassInfo getClassInfo(ClassNode cnode) {
-        return ASMMixinCompiler$.MODULE$.getClassInfo(cnode);
+        return getClassInfo(cnode.name);
     }
 
     public static ClassInfo getClassInfo(Class<?> clazz) {
-        return ASMMixinCompiler$.MODULE$.getClassInfo(clazz);
+        return clazz == null ? null : getClassInfo(ASMImplicits.nodeName(clazz.getName()));
     }
 
     public static void finishBridgeCall(MethodVisitor mv, String mvdesc, int opcode, String owner, String name,
             String desc) {
-        ASMMixinCompiler$.MODULE$.finishBridgeCall(mv, mvdesc, opcode, owner, name, desc);
+        ASMBridgeEmitter.finishBridgeCall(mv, mvdesc, opcode, owner, name, desc);
     }
 
     public static void writeBridge(MethodVisitor mv, String mvdesc, int opcode, String owner, String name,
             String desc) {
-        ASMMixinCompiler$.MODULE$.writeBridge(mv, mvdesc, opcode, owner, name, desc);
+        ASMBridgeEmitter.writeBridge(mv, mvdesc, opcode, owner, name, desc);
     }
 
     public static void writeStaticBridge(MethodNode mv, String mname, MixinInfo t) {
-        ASMMixinCompiler$.MODULE$.writeStaticBridge(mv, mname, t);
+        ASMBridgeEmitter.writeStaticBridge(mv, mname, t);
     }
 
-    public static Class<?> mixinClasses(String name, String superClass, Seq<String> traits) {
-        return ASMMixinCompiler$.MODULE$.mixinClasses(name, superClass, traits);
+    public static Class<?> mixinClasses(String name, String superClass, List<String> traits) {
+        try {
+            return MixinClassGenerator.mixinClasses(name, superClass, traits, mixinMap);
+        } catch (ClassNotFoundException e) {
+            return ASMMixinCompiler.<Class<?>, RuntimeException>throwUnchecked(e);
+        }
     }
 
-    public static Tuple2<String, String> seperateDesc(String nameDesc) {
-        return ASMMixinCompiler$.MODULE$.seperateDesc(nameDesc);
+    /** Splits {@code name(desc)ret} into its name and descriptor. */
+    public static String[] seperateDesc(String nameDesc) {
+        return ASMBridgeEmitter.seperateDesc(nameDesc);
     }
 
     public static String staticDesc(String owner, String desc) {
-        return ASMMixinCompiler$.MODULE$.staticDesc(owner, desc);
+        return ASMBridgeEmitter.staticDesc(owner, desc);
     }
 
-    public static Option<MethodInfo> getSuper(MethodInsnNode minsn, StackAnalyser stack) {
-        return ASMMixinCompiler$.MODULE$.getSuper(minsn, stack);
+    /** The superclass implementation an {@code invokespecial} on this reaches, or null if it is not a super call. */
+    public static MethodInfo getSuper(MethodInsnNode call, StackAnalyser stack) {
+        if (Objects.equals(call.owner, stack.owner().getInternalName())) return null;
+
+        String methodName = stack.m().name.replaceAll(".+\\Q$$super$\\E", "");
+        if (!Objects.equals(call.name, methodName)) return null;
+
+        // Preserve the compiler's argument-count indexing, including its behavior for wide stack values.
+        StackEntry receiver = stack.peek(Type.getType(call.desc).getArgumentTypes().length);
+        if (!(receiver instanceof Load) || !(((Load) receiver).e() instanceof This)) return null;
+
+        ClassInfo parent = getClassInfo(stack.owner().getInternalName()).superClass();
+        return parent == null ? null : parent.findPublicImpl(methodName, call.desc);
     }
 
     public static void registerJavaTrait(ClassNode cnode) {
-        ASMMixinCompiler$.MODULE$.registerJavaTrait(cnode);
+        JavaTraitRegistration.register(cnode, mixinMap);
+    }
+
+    @SuppressWarnings("unchecked")
+    static <R, E extends Throwable> R throwUnchecked(Throwable throwable) throws E {
+        throw (E) throwable;
     }
 }

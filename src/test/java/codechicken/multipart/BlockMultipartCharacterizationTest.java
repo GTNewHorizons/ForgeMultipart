@@ -1,12 +1,8 @@
 package codechicken.multipart;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-
-import java.util.Arrays;
-import java.util.List;
 
 import net.minecraft.block.Block;
 import net.minecraft.tileentity.TileEntity;
@@ -20,7 +16,6 @@ import org.junit.jupiter.api.Test;
 
 import codechicken.lib.raytracer.ExtendedMOP;
 import codechicken.multipart.examples.HitPartExample;
-import scala.Tuple2;
 
 class BlockMultipartCharacterizationTest {
 
@@ -44,31 +39,23 @@ class BlockMultipartCharacterizationTest {
     }
 
     @Test
-    void reduceMOPReturnsTheBoxedPartIndexAndARebasedHit() {
+    void rayTraceTagsTheHitWithThePartIndexAndThePartsOwnData() {
         TileMultipart tile = hitTile();
         ExtendedMOP hit = tile.collisionRayTrace(ORIGIN, ORIGIN);
 
-        List<Tuple2<Object, ExtendedMOP>> results = Arrays
-                .asList(BlockMultipart.reduceMOP(hit), BlockMultipart$.MODULE$.reduceMOP(hit));
-        for (Tuple2<Object, ExtendedMOP> reduced : results) {
-            // GT5U 5.09.54.205 casts _1() straight to Integer and indexes jPartList() with it.
-            assertEquals(Integer.class, reduced._1().getClass());
-            assertEquals(2, (int) (Integer) reduced._1());
-            assertNotSame(hit, reduced._2());
-            assertEquals("near-data", reduced._2().data);
-            assertEquals(hit.dist, reduced._2().dist);
-            assertEquals(hit.blockX, reduced._2().blockX);
-        }
+        PartHitData data = (PartHitData) hit.data;
+        assertEquals(2, data.index);
+        assertEquals("near-data", data.data);
+        assertEquals(2, BlockMultipart.hitPartIndex(hit));
     }
 
     @Test
-    void hitPartIndexMatchesReduceMOPForEveryHit() {
+    void hitPartIndexMatchesTheStruckPartForEveryHit() {
         TileMultipart tile = hitTile();
 
         int hits = 0;
         for (ExtendedMOP hit : tile.rayTraceAll(ORIGIN, ORIGIN)) {
             int index = BlockMultipart.hitPartIndex(hit);
-            assertEquals(BlockMultipart.reduceMOP(hit)._1(), index);
             assertSame(((HitPart) tile.jPartList().get(index)).produced, hit);
             assertSame(tile.jPartList().get(index), HitPartExample.struckPart(tile, hit));
             hits++;
@@ -78,8 +65,7 @@ class BlockMultipartCharacterizationTest {
 
     @Test
     void hitPartIndexIsMinusOneWhenTheHitCarriesNoPartIndex() {
-        Tuple2<Object, Object> nonIntegerIndex = new Tuple2<>("0", null);
-        for (Object data : new Object[] { null, "subhit", 3, nonIntegerIndex }) {
+        for (Object data : new Object[] { null, "subhit", 3 }) {
             assertEquals(-1, BlockMultipart.hitPartIndex(new ExtendedMOP(0, 0, 0, 0, ORIGIN, data)));
         }
         assertEquals(-1, BlockMultipart.hitPartIndex(new MovingObjectPosition(0, 0, 0, 0, ORIGIN)));

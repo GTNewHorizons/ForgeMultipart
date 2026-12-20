@@ -32,7 +32,6 @@ import codechicken.multipart.TEdgePart;
 import codechicken.multipart.TFacePart;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
-import scala.collection.JavaConversions;
 
 /** Consumer-visible shape and behavior of the generated redstone-tile trait. */
 class TRedstoneTileFunctionalTest {
@@ -89,7 +88,7 @@ class TRedstoneTileFunctionalTest {
         Class<?> trait = Class.forName(TRAIT_NAME);
 
         // Scala callers can replace partList with any Seq, not only the immutable List used by normal mutations.
-        tile.partList_$eq(JavaConversions.asScalaBuffer(parts));
+        tile.setPartList(parts);
 
         assertEquals(0x15, invokeInt(trait, tile, "redstoneConductionF", side));
         assertFalse(invokeBoolean(trait, tile, "redstoneConductionE", blockedEdge));

@@ -6,7 +6,6 @@ import codechicken.multipart.IRandomDisplayTick;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.TileMultipartClient;
-import scala.collection.Iterator;
 
 /** Client mixin that dispatches random display ticks only to interested parts. */
 public class TRandomDisplayTickTile extends TileMultipartClient {
@@ -23,9 +22,7 @@ final class TRandomDisplayTickTileAccess {
     private TRandomDisplayTickTileAccess() {}
 
     static void randomDisplayTick(Object tile, Random random) {
-        Iterator<TMultiPart> parts = ((TileMultipart) tile).partList().iterator();
-        while (parts.hasNext()) {
-            TMultiPart part = parts.next();
+        for (TMultiPart part : ((TileMultipart) tile).jPartList()) {
             if (part instanceof IRandomDisplayTick) {
                 ((IRandomDisplayTick) part).randomDisplayTick(random);
             }

@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
@@ -50,11 +49,11 @@ class RedstoneInteractionsCharacterizationTest {
     }
 
     @Test
-    void theStaticFacadeAndCompanionKeepTheirPublishedEntryPoints() throws Exception {
+    void theStaticFacadeKeepsItsPublishedEntryPoints() throws Exception {
         Set<String> expected = new TreeSet<>(
                 Arrays.asList(
                         "connectionMask(codechicken.multipart.TMultiPart,int)int",
-                        "fullVanillaBlocks()scala.collection.immutable.Set",
+                        "fullVanillaBlocks()java.util.Set",
                         "getConnectionMask(net.minecraft.world.IBlockAccess,int,int,int,int,boolean)int",
                         "getPower(net.minecraft.world.World,int,int,int,int,int)int",
                         "getPowerTo(codechicken.multipart.TMultiPart,int)int",
@@ -66,24 +65,16 @@ class RedstoneInteractionsCharacterizationTest {
                         "vanillaToSide(int)int"));
 
         assertEquals(expected, publicSignatures(RedstoneInteractions.class, true));
-        assertEquals(expected, publicSignatures(RedstoneInteractions$.class, false));
         assertTrue(Modifier.isFinal(RedstoneInteractions.class.getModifiers()));
-        assertTrue(Modifier.isFinal(RedstoneInteractions$.class.getModifiers()));
-
-        Field module = RedstoneInteractions$.class.getField("MODULE$");
-        assertSame(RedstoneInteractions$.class, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertSame(RedstoneInteractions$.MODULE$, module.get(null));
     }
 
     @Test
     void sideMapsAndFullVanillaBlocksStayPublishedByIdentity() {
         assertArrayEquals(new int[] { -2, -1, 0, 2, 3, 1 }, RedstoneInteractions.vanillaSideMap());
         assertArrayEquals(new int[] { 1, 2, 5, 3, 4 }, RedstoneInteractions.sideVanillaMap());
-        assertSame(RedstoneInteractions$.MODULE$.vanillaSideMap(), RedstoneInteractions.vanillaSideMap());
-        assertSame(RedstoneInteractions$.MODULE$.sideVanillaMap(), RedstoneInteractions.sideVanillaMap());
-        assertSame(RedstoneInteractions$.MODULE$.fullVanillaBlocks(), RedstoneInteractions.fullVanillaBlocks());
+        assertSame(RedstoneInteractions.vanillaSideMap(), RedstoneInteractions.vanillaSideMap());
+        assertSame(RedstoneInteractions.sideVanillaMap(), RedstoneInteractions.sideVanillaMap());
+        assertSame(RedstoneInteractions.fullVanillaBlocks(), RedstoneInteractions.fullVanillaBlocks());
         assertEquals(5, RedstoneInteractions.vanillaToSide(1));
     }
 

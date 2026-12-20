@@ -1,12 +1,24 @@
 package codechicken.multipart;
 
 import java.util.BitSet;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Set;
 
+import net.minecraft.network.play.server.S23PacketBlockChange;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
 
+import codechicken.lib.packet.PacketCustom;
 import codechicken.lib.vec.BlockCoord;
-import scala.collection.JavaConversions;
+import codechicken.multipart.asm.ASMImplicits;
+import codechicken.multipart.asm.MultipartMixinFactory;
+import codechicken.multipart.asm.ScratchBitSet;
+import codechicken.multipart.handler.MultipartProxy;
+import codechicken.multipart.handler.MultipartProxy$;
 
 /**
  * Manages dynamic construction of multipart container tiles. Register a mixin against a part's marker interface to add
@@ -15,7 +27,60 @@ import scala.collection.JavaConversions;
  */
 public final class MultipartGenerator {
 
+    private static final Map<Class<?>, BitSet> tileTraitMap = new HashMap<>();
+    private static final Map<String, String> interfaceTraitMap_c = new HashMap<>();
+    private static final Map<String, String> interfaceTraitMap_s = new HashMap<>();
+    private static final Map<Class<?>, BitSet> partTraitMap_c = new HashMap<>();
+    private static final Map<Class<?>, BitSet> partTraitMap_s = new HashMap<>();
+    private static final ScratchBitSet SCRATCH = new ScratchBitSet();
+    private static final int clientTraitId = MultipartMixinFactory
+            .registerTrait("codechicken.multipart.TileMultipartClient");
+
     private MultipartGenerator() {}
+
+    static Map<String, String> interfaceTraitMap(boolean client) {
+        return client ? interfaceTraitMap_c : interfaceTraitMap_s;
+    }
+
+    static BitSet traitsForPart(TMultiPart part, boolean client) {
+        Map<Class<?>, BitSet> cache = client ? partTraitMap_c : partTraitMap_s;
+        BitSet cached = cache.get(part.getClass());
+        if (cached != null) return cached;
+
+        Set<String> traits = new LinkedHashSet<>();
+        collectTraits(part.getClass(), interfaceTraitMap(client), traits);
+        BitSet bitset = new BitSet();
+        for (String trait : traits) bitset.set(MultipartMixinFactory.getId(trait));
+        cache.put(part.getClass(), bitset);
+        return bitset;
+    }
+
+    private static void collectTraits(Class<?> type, Map<String, String> map, Set<String> traits) {
+        for (Class<?> iface : type.getInterfaces()) collectTraits(iface, map, traits);
+        String trait = map.get(ASMImplicits.nodeName(type.getName()));
+        if (trait != null) traits.add(trait);
+        if (type.getSuperclass() != null) collectTraits(type.getSuperclass(), map, traits);
+    }
+
+    private static BitSet setTraits(TMultiPart part, boolean client) {
+        BitSet bitset = freshBitSet();
+        bitset.or(traitsForPart(part, client));
+        if (client) bitset.set(clientTraitId);
+        return bitset;
+    }
+
+    private static BitSet setTraits(Iterable<TMultiPart> parts, boolean client) {
+        BitSet bitset = freshBitSet();
+        for (TMultiPart part : parts) bitset.or(traitsForPart(part, client));
+        if (client) bitset.set(clientTraitId);
+        return bitset;
+    }
+
+    private static BitSet tileTraits(Class<?> type) {
+        BitSet traits = tileTraitMap.get(type);
+        if (traits == null) throw new NoSuchElementException("key not found: " + type);
+        return traits;
+    }
 
     /**
      * Selects a composite tile with exactly the capabilities required by the supplied parts and side. Reuses a
@@ -40,21 +105,86 @@ public final class MultipartGenerator {
      * @param client true for a client tile, false for a server tile
      */
     public static TileMultipart generateCompositeTile(TileEntity tile, Iterable<TMultiPart> parts, boolean client) {
-        return MultipartGenerator$.MODULE$
-                .generateCompositeTile(tile, JavaConversions.iterableAsScalaIterable(parts), client);
+        BitSet bitset = setTraits(parts, client);
+        if (tile instanceof TileMultipart && bitset.equals(tileTraits(tile.getClass()))) return (TileMultipart) tile;
+        return MultipartMixinFactory.construct(bitset);
     }
 
     public static BitSet getBitSet() {
-        return MultipartGenerator$.MODULE$.getBitSet();
+        return SCRATCH.getBitSet();
     }
 
     public static BitSet freshBitSet() {
-        return MultipartGenerator$.MODULE$.freshBitSet();
+        return SCRATCH.freshBitSet();
     }
 
     /** Adds a tile without notifying neighbouring blocks or adding it to the tick list. */
     public static void silentAddTile(World world, BlockCoord pos, TileEntity tile) {
-        MultipartGenerator$.MODULE$.silentAddTile(world, pos, tile);
+        tile.xCoord = pos.x;
+        tile.yCoord = pos.y;
+        tile.zCoord = pos.z;
+        Chunk chunk = world.getChunkFromBlockCoords(pos.x, pos.z);
+        if (chunk != null) chunk.addTileEntity(tile);
+    }
+
+    /** Replaces the tile if the new part requires additional interfaces, then adds the part. */
+    static TileMultipart addPart(World world, BlockCoord pos, TMultiPart part) {
+        TileMultipart tile;
+        boolean converted;
+        if (world.isRemote) {
+            tile = TileMultipart.getTile(world, pos);
+            converted = false;
+        } else {
+            TileConversionResult result = TileMultipart.getOrConvertTileResult(world, pos);
+            tile = result.getTile();
+            converted = result.isConverted();
+        }
+        BitSet bitset = setTraits(part, world.isRemote);
+
+        TileMultipart next = tile;
+        if (next != null) {
+            if (converted) { // Server-side conversion, then tell the clients.
+                TMultiPart first = next.jPartList().get(0);
+                first.invalidateConvertedTile();
+                world.setBlock(pos.x, pos.y, pos.z, MultipartProxy.block(), 0, 0);
+                silentAddTile(world, pos, next);
+                PacketCustom.sendToChunk(
+                        new S23PacketBlockChange(pos.x, pos.y, pos.z, world),
+                        world,
+                        pos.x >> 4,
+                        pos.z >> 4);
+                first.onConverted();
+                next.writeAddPart(first);
+            }
+
+            BitSet tileTraits = tileTraits(tile.getClass());
+            bitset.andNot(tileTraits);
+            if (!bitset.isEmpty()) {
+                bitset.or(tileTraits);
+                next = MultipartMixinFactory.construct(bitset);
+                tile.setValid(false);
+                silentAddTile(world, pos, next);
+                next.from(tile);
+            }
+        } else {
+            world.setBlock(pos.x, pos.y, pos.z, MultipartProxy.block(), 0, 0);
+            next = MultipartMixinFactory.construct(bitset);
+            silentAddTile(world, pos, next);
+        }
+        next.addPart_impl(part);
+        return next;
+    }
+
+    /** Replaces a tile whose remaining parts no longer require all its interfaces. */
+    static TileMultipart partRemoved(TileMultipart tile) {
+        TileMultipart next = generateCompositeTile(tile, tile.jPartList(), tile.getWorldObj().isRemote);
+        if (!next.equals(tile)) {
+            tile.setValid(false);
+            silentAddTile(tile.getWorldObj(), new BlockCoord(tile), next);
+            next.from(tile);
+            next.notifyTileChange();
+        }
+        return next;
     }
 
     /**
@@ -76,7 +206,7 @@ public final class MultipartGenerator {
      * @param trait  binary name of the generated tile trait
      */
     public static void registerTrait(String marker, String trait) {
-        MultipartGenerator$.MODULE$.registerTrait(marker, trait);
+        registerTrait(marker, trait, trait);
     }
 
     /**
@@ -90,11 +220,23 @@ public final class MultipartGenerator {
      * @param serverTrait server trait binary name, or null for none
      */
     public static void registerTrait(String marker, String clientTrait, String serverTrait) {
-        MultipartGenerator$.MODULE$.registerTrait(marker, clientTrait, serverTrait);
+        marker = ASMImplicits.nodeName(marker);
+        registerSide(interfaceTraitMap_c, marker, ASMImplicits.nodeName(clientTrait));
+        registerSide(interfaceTraitMap_s, marker, ASMImplicits.nodeName(serverTrait));
+    }
+
+    private static void registerSide(Map<String, String> map, String marker, String trait) {
+        if (trait == null) return;
+        if (map.containsKey(marker)) {
+            MultipartProxy.logger().error("Trait already registered for " + marker);
+        } else {
+            map.put(marker, trait);
+            MultipartMixinFactory.registerTrait(trait);
+        }
     }
 
     public static void registerPassThroughInterface(String name) {
-        MultipartGenerator$.MODULE$.registerPassThroughInterface(name);
+        registerPassThroughInterface(name, true, true);
     }
 
     /**
@@ -102,6 +244,15 @@ public final class MultipartGenerator {
      * implementing the same interface is rejected by the generated trait's occlusion check.
      */
     public static void registerPassThroughInterface(String name, boolean client, boolean server) {
-        MultipartGenerator$.MODULE$.registerPassThroughInterface(name, client, server);
+        String trait = MultipartMixinFactory.generatePassThroughTrait(name);
+        if (trait == null) return;
+        registerTrait(name, client ? trait : null, server ? trait : null);
+    }
+
+    /** Internal: records a newly compiled composite tile class. Called by the mixin factory. */
+    public static void registerTileClass(Class<? extends TileMultipart> type, BitSet traits) {
+        tileTraitMap.put(type, (BitSet) traits.clone());
+        // Virtual call: the static facade method is client-only and stripped on dedicated servers.
+        MultipartProxy$.MODULE$.onTileClassBuilt(type);
     }
 }

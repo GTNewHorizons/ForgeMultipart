@@ -30,7 +30,8 @@ import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 import codechicken.lib.asm.ASMHelper;
-import codechicken.multipart.asm.MultipartMixinFactory$;
+import codechicken.multipart.asm.ASMMixinFactory;
+import codechicken.multipart.asm.MultipartMixinFactory;
 
 class MultipartMixinFactoryFunctionalTest {
 
@@ -44,7 +45,7 @@ class MultipartMixinFactoryFunctionalTest {
             if (transientField) node.visitField(ACC_PUBLIC | ACC_TRANSIENT, "cache", "I", null, null);
             byte[] before = ASMHelper.createBytes(node, 0);
 
-            MultipartMixinFactory$.MODULE$.autoCompleteJavaTrait(node);
+            autoComplete(node);
 
             assertEquals(0, node.methods.size());
             assertArrayEquals(before, ASMHelper.createBytes(node, 0));
@@ -62,7 +63,7 @@ class MultipartMixinFactoryFunctionalTest {
         node.methods.add(existing);
         byte[] before = ASMHelper.createBytes(node, 0);
 
-        MultipartMixinFactory$.MODULE$.autoCompleteJavaTrait(node);
+        autoComplete(node);
 
         assertEquals(1, node.methods.size());
         assertSame(existing, node.methods.get(0));
@@ -76,7 +77,7 @@ class MultipartMixinFactoryFunctionalTest {
         node.visitField(ACC_PUBLIC | ACC_TRANSIENT, "cache", "I", null, null);
         node.visitField(ACC_PUBLIC, "second", "Ljava/lang/String;", null, null);
 
-        MultipartMixinFactory$.MODULE$.autoCompleteJavaTrait(node);
+        autoComplete(node);
 
         assertEquals(1, node.methods.size());
         MethodNode copy = node.methods.get(0);
@@ -133,7 +134,7 @@ class MultipartMixinFactoryFunctionalTest {
                 fields);
 
         byte[] before = ASMHelper.createBytes(node, 0);
-        MultipartMixinFactory$.MODULE$.autoCompleteJavaTrait(node);
+        autoComplete(node);
         assertArrayEquals(before, ASMHelper.createBytes(node, 0), "A second completion must not duplicate copyFrom");
     }
 
@@ -141,5 +142,15 @@ class MultipartMixinFactoryFunctionalTest {
         ClassNode node = new ClassNode();
         node.visit(V1_6, ACC_PUBLIC, "test/CopyFromFixture", null, TILE, null);
         return node;
+    }
+
+    private static void autoComplete(ClassNode node) {
+        try {
+            java.lang.reflect.Field field = MultipartMixinFactory.class.getDeclaredField("FACTORY");
+            field.setAccessible(true);
+            ((ASMMixinFactory<?>) field.get(null)).autoCompleteJavaTrait(node);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 }

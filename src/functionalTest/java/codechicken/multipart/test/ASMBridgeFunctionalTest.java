@@ -14,20 +14,18 @@ import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.MethodNode;
 
 import codechicken.multipart.asm.ASMMixinCompiler;
-import codechicken.multipart.asm.ASMMixinCompiler$;
 import codechicken.multipart.asm.ASMMixinCompiler.MixinInfo;
-import scala.Tuple2;
 
 class ASMBridgeFunctionalTest {
 
     @Test
     void splitsAtTheFirstParenthesisWithoutValidatingTheDescriptor() {
-        assertEquals(
-                new Tuple2<>("method", "(JD)Ljava/lang/String;"),
+        assertArrayEquals(
+                new String[] { "method", "(JD)Ljava/lang/String;" },
                 ASMMixinCompiler.seperateDesc("method(JD)Ljava/lang/String;"));
-        assertEquals(new Tuple2<>("", "()V"), ASMMixinCompiler$.MODULE$.seperateDesc("()V"));
-        assertEquals(
-                new Tuple2<>("odd.name", "(not(a descriptor"),
+        assertArrayEquals(new String[] { "", "()V" }, ASMMixinCompiler.seperateDesc("()V"));
+        assertArrayEquals(
+                new String[] { "odd.name", "(not(a descriptor" },
                 ASMMixinCompiler.seperateDesc("odd.name(not(a descriptor"));
         assertThrows(StringIndexOutOfBoundsException.class, () -> ASMMixinCompiler.seperateDesc("missing"));
         assertThrows(StringIndexOutOfBoundsException.class, () -> ASMMixinCompiler.seperateDesc(""));
@@ -41,7 +39,7 @@ class ASMBridgeFunctionalTest {
             assertEquals("(Ltest/Owner;)" + result, ASMMixinCompiler.staticDesc("test/Owner", "()" + result));
             assertEquals(
                     "(Ltest/Owner;ZBCSIFJD[ILjava/lang/String;[[D)" + result,
-                    ASMMixinCompiler$.MODULE$.staticDesc("test/Owner", "(ZBCSIFJD[ILjava/lang/String;[[D)" + result));
+                    ASMMixinCompiler.staticDesc("test/Owner", "(ZBCSIFJD[ILjava/lang/String;[[D)" + result));
         }
         assertEquals("(Ltest.Owner;)V", ASMMixinCompiler.staticDesc("test.Owner", "()V"));
         assertEquals("(Lnull;)V", ASMMixinCompiler.staticDesc(null, "()V"));
@@ -106,7 +104,7 @@ class ASMBridgeFunctionalTest {
             Trace trace = new Trace();
             trace.visitVarInsn(ALOAD, 0);
             trace.visitFieldInsn(GETFIELD, "test/Wrapper", "delegate", "Ltest/Contract;");
-            ASMMixinCompiler$.MODULE$.finishBridgeCall(trace, "(J)I", opcode, "test/Contract", "call", "(J)I");
+            ASMMixinCompiler.finishBridgeCall(trace, "(J)I", opcode, "test/Contract", "call", "(J)I");
             assertEquals(
                     Arrays.asList(
                             "var " + ALOAD + " 0",

@@ -6,14 +6,14 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
 
-import codechicken.lib.raytracer.ExtendedMOP;
 import codechicken.lib.vec.BlockCoord;
 import codechicken.lib.vec.Rotation;
 import codechicken.lib.vec.Vector3;
+import codechicken.multipart.BlockMultipart;
 import codechicken.multipart.ControlKeyModifer;
 import codechicken.multipart.TMultiPart;
+import codechicken.multipart.TileConversionResult;
 import codechicken.multipart.TileMultipart;
-import scala.Tuple2;
 
 public class MicroblockPlacement {
 
@@ -27,7 +27,7 @@ public class MicroblockPlacement {
     private final MicroblockClass mcrClass;
     private final BlockCoord pos;
     private final Vector3 vhit;
-    private final Tuple2<TileMultipart, Object> gtile;
+    private final TileConversionResult gtile;
     private final TileMultipart htile;
     private final int slot;
     private final int oslot;
@@ -50,15 +50,15 @@ public class MicroblockPlacement {
         mcrClass = pp.microClass();
         pos = new BlockCoord(hit.blockX, hit.blockY, hit.blockZ);
         vhit = new Vector3(hit.hitVec).add(-pos.x, -pos.y, -pos.z);
-        gtile = TileMultipart.getOrConvertTile2(world, pos);
-        htile = gtile._1();
+        gtile = TileMultipart.getOrConvertTileResult(world, pos);
+        htile = gtile.getTile();
         slot = pp.placementGrid().getHitSlot(vhit, hit.sideHit);
         oslot = pp.opposite(slot, hit.sideHit);
         d = getHitDepth(vhit, hit.sideHit);
         useOppMod = pp.sneakOpposite(slot, hit.sideHit);
         oppMod = ControlKeyModifer.isControlDown(player);
         internal = d < 1 && htile != null;
-        doExpand = internal && !(Boolean) gtile._2()
+        doExpand = internal && !gtile.isConverted()
                 && !player.isSneaking()
                 && !(oppMod && useOppMod)
                 && pp.expand(slot, hit.sideHit);
@@ -105,7 +105,7 @@ public class MicroblockPlacement {
         return vhit;
     }
 
-    public Tuple2<TileMultipart, Object> gtile() {
+    public TileConversionResult gtile() {
         return gtile;
     }
 
@@ -155,8 +155,7 @@ public class MicroblockPlacement {
         }
 
         if (doExpand) {
-            Tuple2<Object, Object> data = ExtendedMOP.getData(hit);
-            TMultiPart hitPart = htile.partList().apply((Integer) data._1());
+            TMultiPart hitPart = htile.jPartList().get(BlockMultipart.hitPartIndex(hit));
             if (Objects.equals(hitPart.getType(), mcrClass.getName())) {
                 CommonMicroblock commonPart = (CommonMicroblock) hitPart;
                 Microblock microPart = (Microblock) hitPart;

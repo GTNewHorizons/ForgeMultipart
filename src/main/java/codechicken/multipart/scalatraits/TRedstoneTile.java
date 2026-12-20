@@ -1,5 +1,7 @@
 package codechicken.multipart.scalatraits;
 
+import java.util.List;
+
 import codechicken.lib.vec.Rotation;
 import codechicken.multipart.IRedstonePart;
 import codechicken.multipart.IRedstoneTile;
@@ -9,12 +11,10 @@ import codechicken.multipart.TEdgePart;
 import codechicken.multipart.TFacePart;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
-import scala.collection.Iterator;
-import scala.collection.Seq;
 
 /**
- * Mixin implementation for multipart redstone queries. Direct list walks avoid measured iterator/wrapper allocations;
- * the public part-list setter also accepts other Seq types, which need the iterator fallback.
+ * Mixin implementation for multipart redstone queries. Indexed list walks avoid iterator allocations on these hot
+ * paths.
  *
  * <p>
  * Raw compiler input: Forge transforms this class into a runtime interface. Consumer Java calls must use the stable
@@ -23,28 +23,12 @@ import scala.collection.Seq;
 public class TRedstoneTile extends TileMultipart implements IRedstoneTile {
 
     @Override
-    @SuppressWarnings("unchecked")
     public int strongPowerLevel(int side) {
         int max = 0;
-        Seq<TMultiPart> current = TRedstoneTileAccess.partList(this);
-        if (!(current instanceof scala.collection.immutable.List)) {
-            Iterator<TMultiPart> iterator = current.iterator();
-            while (iterator.hasNext()) {
-                TMultiPart part = iterator.next();
-                if (part instanceof IRedstonePart) {
-                    max = Math.max(max, ((IRedstonePart) part).strongPowerLevel(side));
-                }
-            }
-            return max;
-        }
-
-        scala.collection.immutable.List<TMultiPart> parts = (scala.collection.immutable.List<TMultiPart>) current;
-        while (!parts.isEmpty()) {
-            TMultiPart part = parts.head();
-            parts = (scala.collection.immutable.List<TMultiPart>) parts.tail();
-            if (part instanceof IRedstonePart) {
-                max = Math.max(max, ((IRedstonePart) part).strongPowerLevel(side));
-            }
+        List<TMultiPart> parts = TRedstoneTileAccess.partList(this);
+        for (int i = 0; i < parts.size(); i++) {
+            TMultiPart part = parts.get(i);
+            if (part instanceof IRedstonePart) max = Math.max(max, ((IRedstonePart) part).strongPowerLevel(side));
         }
         return max;
     }
@@ -84,52 +68,24 @@ public class TRedstoneTile extends TileMultipart implements IRedstoneTile {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public int getConnectionMask(int side) {
         int openMask = openConnections(side);
         int result = 0;
-        Seq<TMultiPart> current = TRedstoneTileAccess.partList(this);
-        if (!(current instanceof scala.collection.immutable.List)) {
-            Iterator<TMultiPart> iterator = current.iterator();
-            while (iterator.hasNext()) {
-                result |= RedstoneInteractions.connectionMask(iterator.next(), side) & openMask;
-            }
-            return result;
-        }
-
-        scala.collection.immutable.List<TMultiPart> parts = (scala.collection.immutable.List<TMultiPart>) current;
-        while (!parts.isEmpty()) {
-            TMultiPart part = parts.head();
-            parts = (scala.collection.immutable.List<TMultiPart>) parts.tail();
-            result |= RedstoneInteractions.connectionMask(part, side) & openMask;
-        }
+        List<TMultiPart> parts = TRedstoneTileAccess.partList(this);
+        for (int i = 0; i < parts.size(); i++)
+            result |= RedstoneInteractions.connectionMask(parts.get(i), side) & openMask;
         return result;
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public int weakPowerLevel(int side, int mask) {
         int connectedMask = openConnections(side) & mask;
         int max = 0;
-        Seq<TMultiPart> current = TRedstoneTileAccess.partList(this);
-        if (!(current instanceof scala.collection.immutable.List)) {
-            Iterator<TMultiPart> iterator = current.iterator();
-            while (iterator.hasNext()) {
-                TMultiPart part = iterator.next();
-                if ((RedstoneInteractions.connectionMask(part, side) & connectedMask) > 0) {
-                    max = Math.max(max, ((IRedstonePart) part).weakPowerLevel(side));
-                }
-            }
-            return max;
-        }
-
-        scala.collection.immutable.List<TMultiPart> parts = (scala.collection.immutable.List<TMultiPart>) current;
-        while (!parts.isEmpty()) {
-            TMultiPart part = parts.head();
-            parts = (scala.collection.immutable.List<TMultiPart>) parts.tail();
-            if ((RedstoneInteractions.connectionMask(part, side) & connectedMask) > 0) {
+        List<TMultiPart> parts = TRedstoneTileAccess.partList(this);
+        for (int i = 0; i < parts.size(); i++) {
+            TMultiPart part = parts.get(i);
+            if ((RedstoneInteractions.connectionMask(part, side) & connectedMask) > 0)
                 max = Math.max(max, ((IRedstonePart) part).weakPowerLevel(side));
-            }
         }
         return max;
     }
@@ -140,8 +96,8 @@ final class TRedstoneTileAccess {
 
     private TRedstoneTileAccess() {}
 
-    static Seq<TMultiPart> partList(IRedstoneTile redstone) {
-        return ((TileMultipart) redstone).partList();
+    static List<TMultiPart> partList(IRedstoneTile redstone) {
+        return ((TileMultipart) redstone).jPartList();
     }
 
     static TMultiPart partMap(IRedstoneTile redstone, int slot) {

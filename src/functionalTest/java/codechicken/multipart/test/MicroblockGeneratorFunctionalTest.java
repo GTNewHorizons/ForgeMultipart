@@ -27,7 +27,6 @@ import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockClass;
 import codechicken.microblock.MicroblockGenerator;
-import codechicken.microblock.MicroblockGenerator$;
 import codechicken.microblock.PostMicroClass$;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.examples.MicroblockCreationExample;
@@ -144,10 +143,9 @@ class MicroblockGeneratorFunctionalTest {
         source.shape_$eq((byte) 0x25);
         TileMultipart sourceTile = new TileMultipart();
         source.bind(sourceTile);
-        for (Class<?> owner : new Class<?>[] { MicroblockGenerator.class, MicroblockGenerator$.class }) {
-            Object receiver = owner == MicroblockGenerator.class ? null : MicroblockGenerator$.MODULE$;
+        for (Class<?> owner : new Class<?>[] { MicroblockGenerator.class }) {
             Microblock created = (Microblock) owner.getMethod("create", MicroblockClass.class, int.class, boolean.class)
-                    .invoke(receiver, factory, material, false);
+                    .invoke(null, factory, material, false);
             assertNotSame(source, created);
             assertSame(source.getClass(), created.getClass());
             assertSame(factory, created.microClass());
@@ -199,7 +197,7 @@ class MicroblockGeneratorFunctionalTest {
                     failure,
                     assertThrows(
                             IllegalStateException.class,
-                            () -> MicroblockGenerator$.MODULE$.create(FaceMicroClass$.MODULE$, 0, false)));
+                            () -> MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false)));
             materials[0] = original;
             Microblock created = MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false);
             assertFalse(scratch.get(2048));

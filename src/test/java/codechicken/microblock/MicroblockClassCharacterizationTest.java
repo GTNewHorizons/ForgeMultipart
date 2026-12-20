@@ -129,26 +129,26 @@ class MicroblockClassCharacterizationTest {
     }
 
     @Test
-    void keepsFactoryCallsOnTheLoadBearingGeneratorCompanion() throws IOException {
+    void keepsFactoryCallsOnTheLoadBearingGenerator() throws IOException {
         ClassNode type = new ClassNode();
         new ClassReader(MicroblockClass.class.getName()).accept(type, 0);
 
         assertCall(
                 method(type, "<init>", "()V"),
-                Opcodes.INVOKEVIRTUAL,
-                "codechicken/microblock/MicroblockGenerator$",
+                Opcodes.INVOKESTATIC,
+                "codechicken/microblock/MicroblockGenerator",
                 "registerTrait",
                 "(Ljava/lang/String;)I");
         assertCall(
                 method(type, "clientTraitId$lzycompute", "()I"),
-                Opcodes.INVOKEVIRTUAL,
-                "codechicken/microblock/MicroblockGenerator$",
+                Opcodes.INVOKESTATIC,
+                "codechicken/microblock/MicroblockGenerator",
                 "registerTrait",
                 "(Ljava/lang/String;)I");
         assertCall(
                 method(type, "create", "(ZI)Lcodechicken/microblock/Microblock;"),
-                Opcodes.INVOKEVIRTUAL,
-                "codechicken/microblock/MicroblockGenerator$",
+                Opcodes.INVOKESTATIC,
+                "codechicken/microblock/MicroblockGenerator",
                 "create",
                 "(Lcodechicken/microblock/MicroblockClass;IZ)Lcodechicken/microblock/Microblock;");
         assertCall(

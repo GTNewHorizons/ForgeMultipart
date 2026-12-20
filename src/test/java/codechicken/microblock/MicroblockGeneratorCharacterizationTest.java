@@ -26,23 +26,17 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
-import codechicken.multipart.asm.ASMMixinFactory;
-import codechicken.multipart.asm.ScratchBitSet;
-
 class MicroblockGeneratorCharacterizationTest {
 
     private static final Set<String> FACADE_METHODS = signatures(
             "baseType()Ljava/lang/Class;",
-            "construct(Ljava/util/BitSet;Lscala/collection/Seq;)Ljava/lang/Object;",
+            "construct(Ljava/util/BitSet;[Ljava/lang/Object;)Lcodechicken/microblock/Microblock;",
             "create(Lcodechicken/microblock/MicroblockClass;IZ)Lcodechicken/microblock/Microblock;",
             "freshBitSet()Ljava/util/BitSet;",
             "getBitSet()Ljava/util/BitSet;",
             "getId(Ljava/lang/String;)I",
             "registerTrait(Ljava/lang/Class;)I",
             "registerTrait(Ljava/lang/String;)I");
-    private static final Set<String> COMPANION_METHODS = signatures(
-            "bitSets()Ljava/lang/ThreadLocal;",
-            "create(Lcodechicken/microblock/MicroblockClass;IZ)Lcodechicken/microblock/Microblock;");
     private static final Set<String> GENERATED_MATERIAL_METHODS = signatures(
             "addTraits(Ljava/util/BitSet;Lcodechicken/microblock/MicroblockClass;Z)V");
 
@@ -52,27 +46,11 @@ class MicroblockGeneratorCharacterizationTest {
         assertTrue(Modifier.isFinal(MicroblockGenerator.class.getModifiers()));
         assertSame(Object.class, MicroblockGenerator.class.getSuperclass());
         assertEquals(FACADE_METHODS, publicDeclaredMethods(MicroblockGenerator.class));
-        assertEquals(0, MicroblockGenerator.class.getDeclaredFields().length);
-
-        assertTrue(Modifier.isPublic(MicroblockGenerator$.class.getModifiers()));
-        assertTrue(Modifier.isFinal(MicroblockGenerator$.class.getModifiers()));
-        assertSame(ASMMixinFactory.class, MicroblockGenerator$.class.getSuperclass());
-        assertArrayEquals(new Class<?>[] { ScratchBitSet.class }, MicroblockGenerator$.class.getInterfaces());
-        assertEquals(COMPANION_METHODS, publicDeclaredMethods(MicroblockGenerator$.class));
-
-        Field module = MicroblockGenerator$.class.getDeclaredField("MODULE$");
-        assertEquals(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL, module.getModifiers());
-        assertSame(MicroblockGenerator$.class, module.getType());
-        assertSame(MicroblockGenerator$.MODULE$, module.get(null));
-
-        Field scratch = MicroblockGenerator$.class.getDeclaredField("bitSets");
-        assertSame(ThreadLocal.class, scratch.getType());
-        assertTrue(Modifier.isPrivate(scratch.getModifiers()));
-        assertEquals(2, MicroblockGenerator$.class.getDeclaredFields().length);
-
-        Constructor<?> constructor = MicroblockGenerator$.class.getDeclaredConstructor();
+        assertEquals(2, MicroblockGenerator.class.getDeclaredFields().length);
+        for (Field field : MicroblockGenerator.class.getDeclaredFields())
+            assertEquals(Modifier.PRIVATE | Modifier.STATIC | Modifier.FINAL, field.getModifiers());
+        Constructor<?> constructor = MicroblockGenerator.class.getDeclaredConstructor();
         assertTrue(Modifier.isPrivate(constructor.getModifiers()));
-        assertEquals(1, MicroblockGenerator$.class.getDeclaredConstructors().length);
 
         Class<?> generatedMaterial = MicroblockGenerator.IGeneratedMaterial.class;
         assertTrue(generatedMaterial.isInterface());
@@ -84,13 +62,11 @@ class MicroblockGeneratorCharacterizationTest {
         assertArrayEquals(new Class<?>[] { generatedMaterial }, MicroblockGenerator.class.getDeclaredClasses());
 
         assertSame(Microblock.class, MicroblockGenerator.baseType());
-        assertSame(Microblock.class, MicroblockGenerator$.MODULE$.baseType());
     }
 
     @Test
     void keepsClearedThreadLocalScratchBitSet() throws Exception {
-        MicroblockGenerator$ generator = MicroblockGenerator$.MODULE$;
-        BitSet first = generator.getBitSet();
+        BitSet first = MicroblockGenerator.getBitSet();
         assertSame(first, MicroblockGenerator.getBitSet());
         first.set(7);
         assertSame(first, MicroblockGenerator.freshBitSet());
@@ -99,10 +75,10 @@ class MicroblockGeneratorCharacterizationTest {
         AtomicReference<BitSet> otherFirst = new AtomicReference<>();
         AtomicReference<BitSet> otherFresh = new AtomicReference<>();
         Thread thread = new Thread(() -> {
-            BitSet bitSet = generator.getBitSet();
+            BitSet bitSet = MicroblockGenerator.getBitSet();
             bitSet.set(11);
             otherFirst.set(bitSet);
-            otherFresh.set(generator.freshBitSet());
+            otherFresh.set(MicroblockGenerator.freshBitSet());
         });
         thread.start();
         thread.join();
@@ -113,21 +89,9 @@ class MicroblockGeneratorCharacterizationTest {
     }
 
     @Test
-    void keepsLoadBearingCompanionAndGenerationCalls() throws IOException {
-        ClassNode facade = classNode(MicroblockGenerator.class);
-        assertCall(
-                method(
-                        facade,
-                        "create",
-                        "(Lcodechicken/microblock/MicroblockClass;IZ)Lcodechicken/microblock/Microblock;"),
-                Opcodes.INVOKEVIRTUAL,
-                "codechicken/microblock/MicroblockGenerator$",
-                "create",
-                "(Lcodechicken/microblock/MicroblockClass;IZ)Lcodechicken/microblock/Microblock;");
-
-        ClassNode companion = classNode(MicroblockGenerator$.class);
+    void keepsLoadBearingGenerationCalls() throws IOException {
         MethodNode create = method(
-                companion,
+                classNode(MicroblockGenerator.class),
                 "create",
                 "(Lcodechicken/microblock/MicroblockClass;IZ)Lcodechicken/microblock/Microblock;");
         assertCall(
@@ -144,18 +108,10 @@ class MicroblockGeneratorCharacterizationTest {
                 "(Ljava/util/BitSet;Lcodechicken/microblock/MicroblockClass;Z)V");
         assertCall(
                 create,
-                Opcodes.INVOKEVIRTUAL,
-                "codechicken/microblock/MicroblockGenerator$",
+                Opcodes.INVOKESTATIC,
+                "codechicken/microblock/MicroblockGenerator",
                 "construct",
-                "(Ljava/util/BitSet;Lscala/collection/Seq;)Ljava/lang/Object;");
-
-        MethodNode constructor = method(companion, "<init>", "()V");
-        assertCall(
-                constructor,
-                Opcodes.INVOKESPECIAL,
-                "codechicken/multipart/asm/ASMMixinFactory",
-                "<init>",
-                "(Ljava/lang/Class;Lscala/collection/Seq;)V");
+                "(Ljava/util/BitSet;[Ljava/lang/Object;)Lcodechicken/microblock/Microblock;");
     }
 
     private static ClassNode classNode(Class<?> type) throws IOException {

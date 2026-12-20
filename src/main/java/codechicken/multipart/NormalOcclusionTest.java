@@ -1,17 +1,12 @@
 package codechicken.multipart;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 
 import codechicken.lib.vec.Cuboid6;
-import scala.collection.JavaConversions;
-import scala.collection.Traversable;
 
 /**
  * Simple bounding box based occlusion testing. If any two parts have overlapping bounding boxes, the test fails.
- *
- * @see TIconHitEffects for notes on the Scala/Java composition setup.
  */
 public final class NormalOcclusionTest {
 
@@ -40,16 +35,6 @@ public final class NormalOcclusionTest {
         return test(first, second);
     }
 
-    /**
-     * Performs the test, returns true if the parts may coexist.
-     *
-     * @deprecated Use {@link #testBoxes(Iterable, Iterable)} with Java iterables. Retained for existing Scala callers.
-     */
-    @Deprecated
-    public static boolean apply(Traversable<Cuboid6> boxes1, Traversable<Cuboid6> boxes2) {
-        return test(collect(boxes1), collect(boxes2));
-    }
-
     /** Performs the test, returns true if the parts may coexist. */
     public static boolean apply(JNormalOcclusion part1, TMultiPart part2) {
         List<Cuboid6> boxes = new ArrayList<>();
@@ -71,15 +56,6 @@ public final class NormalOcclusionTest {
             }
         }
         return true;
-    }
-
-    private static List<Cuboid6> collect(Traversable<Cuboid6> boxes) {
-        List<Cuboid6> result = new ArrayList<>();
-        Iterator<Cuboid6> iterator = JavaConversions.asJavaIterator(boxes.toIterator());
-        while (iterator.hasNext()) {
-            result.add(iterator.next());
-        }
-        return result;
     }
 
     private static void addAll(List<Cuboid6> target, Iterable<? extends Cuboid6> boxes) {

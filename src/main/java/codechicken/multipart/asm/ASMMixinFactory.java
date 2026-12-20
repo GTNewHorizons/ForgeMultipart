@@ -1,38 +1,31 @@
 package codechicken.multipart.asm;
 
 import java.lang.reflect.Constructor;
+import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import org.objectweb.asm.tree.ClassNode;
 
 import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo;
 import codechicken.multipart.asm.ASMMixinCompiler.MixinInfo;
-import scala.Option;
-import scala.collection.Seq;
-import scala.collection.Seq$;
-import scala.collection.mutable.ArrayBuffer;
-import scala.collection.mutable.Builder;
-import scala.collection.mutable.HashMap;
-import scala.collection.mutable.Map;
-import scala.reflect.ClassTag$;
-import scala.runtime.BoxesRunTime;
 
+/** Compiles and caches one composite class per trait set over a base type. */
 public class ASMMixinFactory<T> {
 
     private final Class<T> baseType;
-    private final Seq<Class<?>> paramTypes;
-    private final Map<String, Object> traitMap;
-    private final ArrayBuffer<String> traits;
-    private final Map<BitSet, Constructor<? extends T>> classMap;
+    private final Class<?>[] paramTypes;
+    private final Map<String, Integer> traitMap = new HashMap<>();
+    private final List<String> traits = new ArrayList<>();
+    private final Map<BitSet, Constructor<? extends T>> classMap = new HashMap<>();
     private int ugenid;
 
-    public ASMMixinFactory(Class<T> baseType, Seq<Class<?>> paramTypes) {
+    public ASMMixinFactory(Class<T> baseType, Class<?>... paramTypes) {
         this.baseType = baseType;
-        this.paramTypes = paramTypes;
-        traitMap = new HashMap<>();
-        traits = new ArrayBuffer<>();
-        classMap = new HashMap<>();
+        this.paramTypes = paramTypes.clone();
     }
 
     public Class<T> baseType() {
@@ -47,40 +40,38 @@ public class ASMMixinFactory<T> {
 
     @SuppressWarnings("unchecked")
     private Constructor<? extends T> compile(BitSet traitSet) throws NoSuchMethodException {
-        Builder<String, Seq<String>> seq = Seq$.MODULE$.newBuilder();
-        for (int i = traitSet.nextSetBit(0); i >= 0; i = traitSet.nextSetBit(i + 1)) {
-            seq.$plus$eq(traits.apply(i));
-        }
+        List<String> selected = new ArrayList<>();
+        for (int i = traitSet.nextSetBit(0); i >= 0; i = traitSet.nextSetBit(i + 1)) selected.add(traits.get(i));
 
-        Class<? extends T> clazz = (Class<? extends T>) ASMMixinCompiler$.MODULE$
-                .mixinClasses(nextName(), ASMImplicits.nodeName(baseType().getName()), seq.result());
+        Class<? extends T> clazz = (Class<? extends T>) ASMMixinCompiler
+                .mixinClasses(nextName(), ASMImplicits.nodeName(baseType().getName()), selected);
         onCompiled(clazz, traitSet);
-        return clazz.getDeclaredConstructor((Class<?>[]) paramTypes.toArray(ClassTag$.MODULE$.apply(Class.class)));
+        return clazz.getDeclaredConstructor(paramTypes);
     }
 
-    // Scala's protected hooks are public in the reference bytecode.
+    /** Called once for each newly compiled composite class. */
     public void onCompiled(Class<? extends T> clazz, BitSet traitSet) {}
 
+    /** Lets a factory add generated members to a Java trait before it is registered. */
     public void autoCompleteJavaTrait(ClassNode cnode) {}
 
-    public synchronized T construct(BitSet traitSet, Seq<Object> args) {
+    public synchronized T construct(BitSet traitSet, Object... args) {
         try {
-            Option<Constructor<? extends T>> cached = classMap.get(traitSet);
-            Constructor<? extends T> constructor;
-            if (cached.isDefined()) {
-                constructor = cached.get();
-            } else {
+            Constructor<? extends T> constructor = classMap.get(traitSet);
+            if (constructor == null) {
                 constructor = compile(traitSet);
-                classMap.put(ASMImplicits.ExtBitSet$.MODULE$.copy$extension(traitSet), constructor);
+                classMap.put((BitSet) traitSet.clone(), constructor);
             }
-            return constructor.newInstance((Object[]) args.toArray(ClassTag$.MODULE$.Object()));
+            return constructor.newInstance(args);
         } catch (ReflectiveOperationException e) {
-            return ASMMixinFactory.<T, RuntimeException>throwUnchecked(e);
+            return ASMMixinCompiler.<T, RuntimeException>throwUnchecked(e);
         }
     }
 
     public int getId(String s_trait) {
-        return BoxesRunTime.unboxToInt(traitMap.apply(s_trait));
+        Integer id = traitMap.get(s_trait);
+        if (id == null) throw new java.util.NoSuchElementException("key not found: " + s_trait);
+        return id;
     }
 
     public int registerTrait(Class<?> traitClass) {
@@ -89,29 +80,25 @@ public class ASMMixinFactory<T> {
 
     public int registerTrait(String s_trait) {
         String name = ASMImplicits.nodeName(s_trait);
-        Option<Object> registered = traitMap.get(name);
-        if (registered.isDefined()) {
-            return BoxesRunTime.unboxToInt(registered.get());
-        }
+        Integer registered = traitMap.get(name);
+        if (registered != null) return registered;
 
         // A superclass strictly below the base type can only be a parent Java trait. Register it from the raw bytes
         // first: transforming this trait loads its superclass, after which the parent could no longer be rewritten.
         String parent = rawSuperName(name);
-        if (parent != null && !ASMMixinCompiler$.MODULE$.getMixinInfo(parent).isDefined()
+        if (parent != null && ASMMixinCompiler.getMixinInfo(parent) == null
                 && extendsBase(parent, ASMImplicits.nodeName(baseType().getName()))) {
             registerTrait(parent);
         }
 
-        ClassNode cnode = ASMMixinCompiler$.MODULE$.classNode(s_trait);
+        ClassNode cnode = ASMMixinCompiler.classNode(s_trait);
         if (cnode == null) {
-            return ASMMixinFactory.<Integer, RuntimeException>throwUnchecked(new ClassNotFoundException(s_trait));
+            return ASMMixinCompiler.<Integer, RuntimeException>throwUnchecked(new ClassNotFoundException(s_trait));
         }
 
-        ClassInfo info = ASMMixinCompiler$.MODULE$.getClassInfo(cnode);
-        String parentName = codechicken$multipart$asm$ASMMixinFactory$$concreteParent$1(info).name();
-        if (!codechicken$multipart$asm$ASMMixinFactory$$checkParent$1(
-                ASMMixinCompiler$.MODULE$.getClassInfo(baseType()),
-                parentName)) {
+        ClassInfo info = ASMMixinCompiler.getClassInfo(cnode);
+        String parentName = concreteParent(info).name();
+        if (!checkParent(ASMMixinCompiler.getClassInfo(baseType()), parentName)) {
             throw new IllegalArgumentException(
                     ASMImplicits.nodeName(baseType().getName()) + " does not extend parent "
                             + parentName
@@ -120,25 +107,28 @@ public class ASMMixinFactory<T> {
         }
 
         autoCompleteJavaTrait(cnode);
-        ASMMixinCompiler$.MODULE$.registerJavaTrait(cnode);
+        ASMMixinCompiler.registerJavaTrait(cnode);
 
         int id = traits.size();
-        traits.$plus$eq(cnode.name);
+        traits.add(cnode.name);
         traitMap.put(cnode.name, id);
         return id;
     }
 
-    // Retain the public helpers emitted for Scala's local recursive functions.
-    public final ClassInfo codechicken$multipart$asm$ASMMixinFactory$$concreteParent$1(ClassInfo info) {
-        Option<MixinInfo> mixin = ASMMixinCompiler$.MODULE$.getMixinInfo(info.name());
-        if (mixin.isDefined()) {
-            return ASMMixinCompiler$.MODULE$.getClassInfo(mixin.get().parent());
-        }
-        ClassInfo parent = info.superClass().get();
-        if (ASMMixinCompiler$.MODULE$.getMixinInfo(parent.name()).isDefined()) {
-            return codechicken$multipart$asm$ASMMixinFactory$$concreteParent$1(parent);
-        }
+    /** The first non-trait class above info, skipping registered traits. */
+    private static ClassInfo concreteParent(ClassInfo info) {
+        MixinInfo mixin = ASMMixinCompiler.getMixinInfo(info.name());
+        if (mixin != null) return ASMMixinCompiler.getClassInfo(mixin.parent());
+        ClassInfo parent = info.superClass();
+        if (parent == null) throw new java.util.NoSuchElementException("None.get");
+        if (ASMMixinCompiler.getMixinInfo(parent.name()) != null) return concreteParent(parent);
         return parent;
+    }
+
+    private static boolean checkParent(ClassInfo info, String parentName) {
+        if (Objects.equals(info.name(), parentName)) return true;
+        ClassInfo parent = info.superClass();
+        return parent != null && checkParent(parent, parentName);
     }
 
     /** Whether name is a strict subclass of base, read from untransformed bytes so nothing is loaded. */
@@ -155,18 +145,7 @@ public class ASMMixinFactory<T> {
         try {
             return ClassBytes.rawSuperName(name);
         } catch (java.io.IOException e) {
-            return ASMMixinFactory.<String, RuntimeException>throwUnchecked(e);
+            return ASMMixinCompiler.<String, RuntimeException>throwUnchecked(e);
         }
-    }
-
-    public final boolean codechicken$multipart$asm$ASMMixinFactory$$checkParent$1(ClassInfo info, String parentName) {
-        if (Objects.equals(info.name(), parentName)) return true;
-        Option<ClassInfo> parent = info.superClass();
-        return parent.isDefined() && codechicken$multipart$asm$ASMMixinFactory$$checkParent$1(parent.get(), parentName);
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <R, E extends Throwable> R throwUnchecked(Throwable throwable) throws E {
-        throw (E) throwable;
     }
 }

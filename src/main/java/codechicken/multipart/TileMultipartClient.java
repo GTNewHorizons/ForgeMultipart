@@ -15,8 +15,6 @@ import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import scala.collection.Iterator;
-import scala.collection.Seq;
 
 /** Client-side multipart render-cache mixin. */
 public class TileMultipartClient extends TileMultipart {
@@ -36,13 +34,11 @@ public class TileMultipartClient extends TileMultipart {
     }
 
     public void updateRenderCache() {
-        Seq<TMultiPart> parts = TileMultipartClientAccess.partList(this);
+        List<TMultiPart> parts = TileMultipartClientAccess.partList(this);
         if (parts != null) {
             List<TMultiPart> dynamicParts = new ArrayList<>();
             List<TMultiPart> staticParts = new ArrayList<>();
-            Iterator<TMultiPart> iterator = parts.iterator();
-            while (iterator.hasNext()) {
-                TMultiPart part = iterator.next();
+            for (TMultiPart part : parts) {
                 if (part.doesTick() || part.shouldRenderDynamic()) {
                     dynamicParts.add(part);
                 } else {
@@ -157,8 +153,8 @@ final class TileMultipartClientAccess {
 
     private TileMultipartClientAccess() {}
 
-    static Seq<TMultiPart> partList(Object tile) {
-        return ((TileMultipart) tile).partList();
+    static List<TMultiPart> partList(Object tile) {
+        return ((TileMultipart) tile).jPartList();
     }
 
     static Vector3 position(Object tile) {

@@ -3,8 +3,6 @@ package codechicken.microblock;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.multipart.TMultiPart;
-import scala.runtime.AbstractFunction1;
-import scala.runtime.BoxedUnit;
 
 /** Client behavior behind {@link PostMicroblockClientTrait}. */
 final class PostMicroblockClientLogic {
@@ -28,7 +26,9 @@ final class PostMicroblockClientLogic {
         part.renderBounds2_$eq(null);
         part.shrinkFace(((Microblock) part).getShape() << 1);
         part.shrinkFace(((Microblock) part).getShape() << 1 | 1);
-        ((TMultiPart) part).tile().partList().foreach(new ShrinkPosts(part));
+        for (TMultiPart other : ((TMultiPart) part).tile().jPartList()) {
+            if (other instanceof PostMicroblock && !other.equals(part)) part.shrinkPost((PostMicroblock) other);
+        }
     }
 
     static void shrinkFace(PostMicroblockClient part, int side) {
@@ -60,24 +60,5 @@ final class PostMicroblockClientLogic {
             return ((Microblock) part).isTransparent();
         }
         return ((Microblock) part).getShape() > ((Microblock) other).getShape();
-    }
-
-    private static final class ShrinkPosts extends AbstractFunction1<TMultiPart, BoxedUnit>
-            implements scala.Serializable {
-
-        private static final long serialVersionUID = 0L;
-        private final PostMicroblockClient part;
-
-        ShrinkPosts(PostMicroblockClient part) {
-            this.part = part;
-        }
-
-        @Override
-        public BoxedUnit apply(TMultiPart other) {
-            if (other instanceof PostMicroblock && !other.equals(part)) {
-                part.shrinkPost((PostMicroblock) other);
-            }
-            return BoxedUnit.UNIT;
-        }
     }
 }

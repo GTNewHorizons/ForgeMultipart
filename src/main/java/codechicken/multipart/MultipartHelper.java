@@ -17,7 +17,6 @@ import codechicken.microblock.TMicroOcclusionClient;
 import codechicken.multipart.handler.MultipartProxy;
 import codechicken.multipart.handler.MultipartSPH;
 import codechicken.multipart.handler.MultipartSaveLoad;
-import scala.collection.JavaConversions;
 
 /**
  * Static helper class for handling the unusual way that multipart tile entities load from nbt and send description
@@ -146,9 +145,10 @@ public final class MultipartHelper {
     }
 
     public static TileMultipart createTileFromParts(Iterable<TMultiPart> parts) {
-        scala.collection.Iterable<TMultiPart> scalaParts = JavaConversions.iterableAsScalaIterable(parts);
-        TileMultipart tile = MultipartGenerator$.MODULE$.generateCompositeTile(null, scalaParts, false);
-        tile.loadParts(scalaParts);
+        TileMultipart tile = MultipartGenerator.generateCompositeTile(null, parts, false);
+        List<TMultiPart> list = new ArrayList<>();
+        for (TMultiPart part : parts) list.add(part);
+        tile.loadPartList(list);
         return tile;
     }
 

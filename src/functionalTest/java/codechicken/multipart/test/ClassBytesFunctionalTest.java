@@ -15,6 +15,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 
 import net.minecraft.launchwrapper.IClassTransformer;
 import net.minecraft.launchwrapper.LaunchClassLoader;
@@ -31,12 +32,9 @@ import com.google.common.collect.HashBiMap;
 
 import codechicken.lib.asm.ObfMapping;
 import codechicken.multipart.asm.ASMMixinCompiler;
-import codechicken.multipart.asm.ASMMixinCompiler$;
 import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo;
-import codechicken.multipart.asm.DebugPrinter$;
+import codechicken.multipart.asm.DebugPrinter;
 import cpw.mods.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper;
-import scala.collection.JavaConversions;
-import scala.collection.mutable.Map;
 
 class ClassBytesFunctionalTest {
 
@@ -58,11 +56,11 @@ class ClassBytesFunctionalTest {
                 assertSame(middle, input);
                 return result;
             });
-            assertSame(result, state.compiler.getBytes(NAME));
+            assertSame(result, ASMMixinCompiler.getBytes(NAME));
             assertSame(result, ASMMixinCompiler.getBytes(DOTTED));
             assertEquals(Arrays.asList(DOTTED, DOTTED), state.loader.names);
             assertEquals(Arrays.asList(DOTTED + ":" + DOTTED, DOTTED + ":" + DOTTED), calls);
-            assertArrayEquals(new byte[] { 4 }, state.bytes.apply(NAME));
+            assertArrayEquals(new byte[] { 4 }, state.bytes.get(NAME));
         }
     }
 
@@ -70,14 +68,14 @@ class ClassBytesFunctionalTest {
     void objectAndMissingBytesSkipExclusionsAndNullNamesFailBeforeLoading() throws Exception {
         try (State state = new State()) {
             state.setExclusions(null);
-            assertNull(state.compiler.getBytes("java/lang/Object"));
-            assertNull(state.compiler.getBytes("java.lang.Object"));
-            assertThrows(NullPointerException.class, () -> state.compiler.getBytes(null));
+            assertNull(ASMMixinCompiler.getBytes("java/lang/Object"));
+            assertNull(ASMMixinCompiler.getBytes("java.lang.Object"));
+            assertThrows(NullPointerException.class, () -> ASMMixinCompiler.getBytes(null));
             assertTrue(state.loader.names.isEmpty());
-            assertNull(state.compiler.getBytes(NAME));
+            assertNull(ASMMixinCompiler.getBytes(NAME));
             assertEquals(Arrays.asList(DOTTED), state.loader.names);
             state.loader.bytes = new byte[] { 1 };
-            assertThrows(NullPointerException.class, () -> state.compiler.getBytes(NAME));
+            assertThrows(NullPointerException.class, () -> ASMMixinCompiler.getBytes(NAME));
             assertEquals(Arrays.asList(DOTTED, DOTTED), state.loader.names);
         }
     }
@@ -91,11 +89,11 @@ class ClassBytesFunctionalTest {
                 return bytes;
             });
             state.exclusions("unrelated", DOTTED.substring(0, DOTTED.length() - 1), null);
-            assertSame(state.loader.bytes, state.compiler.getBytes(NAME));
+            assertSame(state.loader.bytes, ASMMixinCompiler.getBytes(NAME));
             state.exclusions("", null);
-            assertSame(state.loader.bytes, state.compiler.getBytes(NAME));
+            assertSame(state.loader.bytes, ASMMixinCompiler.getBytes(NAME));
             state.exclusions(NAME, null);
-            assertThrows(NullPointerException.class, () -> state.compiler.getBytes(NAME));
+            assertThrows(NullPointerException.class, () -> ASMMixinCompiler.getBytes(NAME));
         }
     }
 
@@ -104,14 +102,14 @@ class ClassBytesFunctionalTest {
         try (State state = new State()) {
             state.loader.bytes = new byte[] { 1 };
             state.transformers((name, transformed, bytes) -> null);
-            assertNull(state.compiler.getBytes(NAME));
+            assertNull(ASMMixinCompiler.getBytes(NAME));
             Error failure = new LinkageError("transformer probe");
             state.transformers((name, transformed, bytes) -> { throw failure; });
             InvocationTargetException thrown = assertThrows(
                     InvocationTargetException.class,
-                    () -> state.compiler.getBytes(NAME));
+                    () -> ASMMixinCompiler.getBytes(NAME));
             assertSame(failure, thrown.getCause());
-            assertFalse(state.bytes.contains(NAME));
+            assertFalse(state.bytes.containsKey(NAME));
         }
     }
 
@@ -135,14 +133,14 @@ class ClassBytesFunctionalTest {
                     calls.add(name + ":" + transformed);
                     return result;
                 });
-                assertSame(result, state.compiler.getBytes(NAME));
-                assertSame(result, state.compiler.getBytes(DOTTED));
+                assertSame(result, ASMMixinCompiler.getBytes(NAME));
+                assertSame(result, ASMMixinCompiler.getBytes(DOTTED));
                 assertEquals(Arrays.asList("obf.Probe", DOTTED), state.loader.names);
                 assertEquals(Arrays.asList(DOTTED + ":obf.Probe", DOTTED + ":" + DOTTED), calls);
                 state.exclusions("obf.");
-                assertSame(result, state.compiler.getBytes(NAME));
+                assertSame(result, ASMMixinCompiler.getBytes(NAME));
                 state.exclusions(DOTTED);
-                assertSame(raw, state.compiler.getBytes(NAME));
+                assertSame(raw, ASMMixinCompiler.getBytes(NAME));
                 assertEquals(3, calls.size());
             } finally {
                 obfuscated.setBoolean(null, oldObfuscated);
@@ -156,7 +154,7 @@ class ClassBytesFunctionalTest {
         try (State state = new State()) {
             byte[] bytes = definition(NAME);
             state.loader.bytes = bytes;
-            ClassNode first = state.compiler.classNode(DOTTED);
+            ClassNode first = ASMMixinCompiler.classNode(DOTTED);
             assertEquals(NAME, first.name);
             FrameNode frame = null;
             for (AbstractInsnNode insn : first.methods.get(0).instructions.toArray()) {
@@ -165,8 +163,8 @@ class ClassBytesFunctionalTest {
             assertNotNull(frame);
             assertEquals(F_NEW, frame.type);
             assertEquals(Arrays.asList(INTEGER), frame.local);
-            assertSame(bytes, state.bytes.apply(NAME));
-            assertFalse(state.bytes.contains(DOTTED));
+            assertSame(bytes, state.bytes.get(NAME));
+            assertFalse(state.bytes.containsKey(DOTTED));
             first.methods.clear();
             // Class version is read again from the retained array, rather than from a cached node or copied array.
             bytes[7] = V1_8;
@@ -181,18 +179,18 @@ class ClassBytesFunctionalTest {
     @Test
     void classNodeCachesNullResultsIncludingObjectAndDoesNotCacheNullNameFailures() throws Exception {
         try (State state = new State()) {
-            assertNull(state.compiler.classNode(NAME));
-            assertTrue(state.bytes.get(NAME).isDefined());
-            assertNull(state.bytes.apply(NAME));
+            assertNull(ASMMixinCompiler.classNode(NAME));
+            assertTrue(state.bytes.containsKey(NAME));
+            assertNull(state.bytes.get(NAME));
             state.loader.bytes = definition(NAME);
-            assertNull(state.compiler.classNode(DOTTED));
+            assertNull(ASMMixinCompiler.classNode(DOTTED));
             assertEquals(1, state.loader.names.size());
             state.bytes.remove("java/lang/Object");
-            assertNull(state.compiler.classNode("java.lang.Object"));
-            assertTrue(state.bytes.get("java/lang/Object").isDefined());
+            assertNull(ASMMixinCompiler.classNode("java.lang.Object"));
+            assertTrue(state.bytes.containsKey("java/lang/Object"));
             assertEquals(1, state.loader.names.size());
-            assertThrows(NullPointerException.class, () -> state.compiler.classNode(null));
-            assertFalse(state.bytes.contains(null));
+            assertThrows(NullPointerException.class, () -> ASMMixinCompiler.classNode(null));
+            assertFalse(state.bytes.containsKey(null));
         }
     }
 
@@ -201,18 +199,18 @@ class ClassBytesFunctionalTest {
         try (State state = new State()) {
             IOException failure = new IOException("read probe");
             state.loader.failure = failure;
-            assertSame(failure, assertThrows(IOException.class, () -> state.compiler.classNode(NAME)));
-            assertFalse(state.bytes.contains(NAME));
+            assertSame(failure, assertThrows(IOException.class, () -> ASMMixinCompiler.classNode(NAME)));
+            assertFalse(state.bytes.containsKey(NAME));
             state.loader.failure = null;
             byte[] malformed = new byte[0];
             state.loader.bytes = malformed;
-            assertThrows(ArrayIndexOutOfBoundsException.class, () -> state.compiler.classNode(NAME));
-            assertSame(malformed, state.bytes.apply(NAME));
+            assertThrows(ArrayIndexOutOfBoundsException.class, () -> ASMMixinCompiler.classNode(NAME));
+            assertSame(malformed, state.bytes.get(NAME));
             state.loader.bytes = definition(NAME);
-            assertThrows(ArrayIndexOutOfBoundsException.class, () -> state.compiler.classNode(DOTTED));
+            assertThrows(ArrayIndexOutOfBoundsException.class, () -> ASMMixinCompiler.classNode(DOTTED));
             assertEquals(2, state.loader.names.size());
             state.bytes.remove(NAME);
-            assertEquals(NAME, state.compiler.classNode(NAME).name);
+            assertEquals(NAME, ASMMixinCompiler.classNode(NAME).name);
             assertEquals(3, state.loader.names.size());
         }
     }
@@ -225,10 +223,10 @@ class ClassBytesFunctionalTest {
             state.info.put(DOTTED, null);
             byte[] bytes = definition(NAME);
             ASMMixinCompiler.internalDefine(DOTTED, bytes);
-            assertSame(bytes, state.bytes.apply(NAME));
-            assertFalse(state.info.contains(NAME));
-            assertTrue(state.info.contains(DOTTED));
-            assertEquals(NAME, state.compiler.classNode(DOTTED).name);
+            assertSame(bytes, state.bytes.get(NAME));
+            assertFalse(state.info.containsKey(NAME));
+            assertTrue(state.info.containsKey(DOTTED));
+            assertEquals(NAME, ASMMixinCompiler.classNode(DOTTED).name);
             assertTrue(state.loader.names.isEmpty());
             java.lang.reflect.Method loaded = ClassLoader.class.getDeclaredMethod("findLoadedClass", String.class);
             loaded.setAccessible(true);
@@ -239,32 +237,31 @@ class ClassBytesFunctionalTest {
     @Test
     void internalDefineKeepsCacheChangesWhenDumpingFailsAndAcceptsNullsWithDebugDisabled() throws Exception {
         try (State state = new State()) {
-            DebugPrinter$ printer = DebugPrinter$.MODULE$;
-            Field debug = field(DebugPrinter$.class, "debug");
-            boolean oldDebug = debug.getBoolean(printer);
+            Field debug = field(DebugPrinter.class, "debug");
+            boolean oldDebug = debug.getBoolean(null);
             String name = NAME + "DumpFailure";
-            Path blockedDump = printer.dir().toPath().resolve(name.replace('/', '#') + ".txt");
+            Path blockedDump = DebugPrinter.dir().toPath().resolve(name.replace('/', '#') + ".txt");
             Files.createDirectory(blockedDump);
             try {
-                debug.setBoolean(printer, true);
+                debug.setBoolean(null, true);
                 state.info.put(name, null);
                 byte[] bytes = definition(name);
                 RuntimeException thrown = assertThrows(
                         RuntimeException.class,
-                        () -> state.compiler.internalDefine(name, bytes));
+                        () -> ASMMixinCompiler.internalDefine(name, bytes));
                 assertInstanceOf(IOException.class, thrown.getCause());
-                assertSame(bytes, state.bytes.apply(name));
-                assertFalse(state.info.contains(name));
-                debug.setBoolean(printer, false);
+                assertSame(bytes, state.bytes.get(name));
+                assertFalse(state.info.containsKey(name));
+                debug.setBoolean(null, false);
                 state.info.put(null, null);
-                state.compiler.internalDefine(null, null);
-                assertTrue(state.bytes.get(null).isDefined());
-                assertNull(state.bytes.apply(null));
-                assertFalse(state.info.contains(null));
-                assertNull(state.compiler.classNode(null));
+                ASMMixinCompiler.internalDefine(null, null);
+                assertTrue(state.bytes.containsKey(null));
+                assertNull(state.bytes.get(null));
+                assertFalse(state.info.containsKey(null));
+                assertNull(ASMMixinCompiler.classNode(null));
                 assertTrue(state.loader.names.isEmpty());
             } finally {
-                debug.setBoolean(printer, oldDebug);
+                debug.setBoolean(null, oldDebug);
                 Files.delete(blockedDump);
             }
         }
@@ -324,23 +321,22 @@ class ClassBytesFunctionalTest {
     /** Restores the singleton, loader and both cache contents even if a characterization assertion fails. */
     private static class State implements AutoCloseable {
 
-        final ASMMixinCompiler$ compiler = ASMMixinCompiler$.MODULE$;
-        final Field loaderField = field(ASMMixinCompiler$.class, "cl");
-        final Object oldLoader = loaderField.get(compiler);
+        final Field loaderField = field(ASMMixinCompiler.class, "cl");
+        final Object oldLoader = loaderField.get(null);
         final RecordingLoader loader = new RecordingLoader();
         final Map<String, byte[]> bytes = cache("traitByteMap");
         final Map<String, ClassInfo> info = cache("infoCache");
-        final java.util.Map<String, byte[]> oldBytes = new HashMap<>(JavaConversions.mapAsJavaMap(bytes));
-        final java.util.Map<String, ClassInfo> oldInfo = new HashMap<>(JavaConversions.mapAsJavaMap(info));
+        final Map<String, byte[]> oldBytes = new HashMap<>(bytes);
+        final Map<String, ClassInfo> oldInfo = new HashMap<>(info);
 
         State() throws Exception {
             assertFalse(ObfMapping.obfuscated);
             // Initialize the printer before substituting the loader.
-            assertNotNull(DebugPrinter$.MODULE$.dir());
+            assertNotNull(DebugPrinter.dir());
             exclusions();
             bytes.remove(NAME);
             bytes.remove(null);
-            loaderField.set(compiler, loader);
+            loaderField.set(null, loader);
         }
 
         void exclusions(String... prefixes) throws Exception {
@@ -348,7 +344,7 @@ class ClassBytesFunctionalTest {
         }
 
         void setExclusions(Object prefixes) throws Exception {
-            compiler.f_transformerExceptions().set(loader, prefixes);
+            ASMMixinCompiler.f_transformerExceptions().set(loader, prefixes);
         }
 
         void transformers(IClassTransformer... transformers) throws Exception {
@@ -357,12 +353,12 @@ class ClassBytesFunctionalTest {
 
         @SuppressWarnings("unchecked")
         private <T> Map<String, T> cache(String name) throws Exception {
-            return (Map<String, T>) field(ASMMixinCompiler$.class, name).get(compiler);
+            return (Map<String, T>) field(ASMMixinCompiler.class, name).get(null);
         }
 
         @Override
         public void close() throws Exception {
-            loaderField.set(compiler, oldLoader);
+            loaderField.set(null, oldLoader);
             bytes.clear();
             oldBytes.forEach(bytes::put);
             info.clear();

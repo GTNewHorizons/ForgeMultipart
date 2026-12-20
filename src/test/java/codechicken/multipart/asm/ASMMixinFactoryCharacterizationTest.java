@@ -19,9 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.ClassNode;
 
-import scala.Predef$;
-import scala.collection.Seq;
-
 /**
  * Registration and construction need the mixin compiler, which cannot run outside Forge; the Forge suite covers those
  * paths. What is checked here is the surface downstream mods link against and the state the factory owns.
@@ -36,23 +33,19 @@ class ASMMixinFactoryCharacterizationTest {
         assertEquals(
                 signatures(
                         "baseType()Ljava/lang/Class;",
-                        "construct(Ljava/util/BitSet;Lscala/collection/Seq;)Ljava/lang/Object;",
+                        "construct(Ljava/util/BitSet;[Ljava/lang/Object;)Ljava/lang/Object;",
                         "getId(Ljava/lang/String;)I",
                         "registerTrait(Ljava/lang/Class;)I",
                         "registerTrait(Ljava/lang/String;)I",
                         "onCompiled(Ljava/lang/Class;Ljava/util/BitSet;)V",
-                        "autoCompleteJavaTrait(Lorg/objectweb/asm/tree/ClassNode;)V",
-                        "codechicken$multipart$asm$ASMMixinFactory$$concreteParent$1"
-                                + "(Lcodechicken/multipart/asm/ASMMixinCompiler$ClassInfo;)"
-                                + "Lcodechicken/multipart/asm/ASMMixinCompiler$ClassInfo;",
-                        "codechicken$multipart$asm$ASMMixinFactory$$checkParent$1"
-                                + "(Lcodechicken/multipart/asm/ASMMixinCompiler$ClassInfo;Ljava/lang/String;)Z"),
+                        "autoCompleteJavaTrait(Lorg/objectweb/asm/tree/ClassNode;)V"),
                 publicMethods(ASMMixinFactory.class));
 
         assertEquals(1, ASMMixinFactory.class.getDeclaredConstructors().length);
         assertEquals(
-                "(Ljava/lang/Class;Lscala/collection/Seq;)V",
-                Type.getConstructorDescriptor(ASMMixinFactory.class.getDeclaredConstructor(Class.class, Seq.class)));
+                "(Ljava/lang/Class;[Ljava/lang/Class;)V",
+                Type.getConstructorDescriptor(
+                        ASMMixinFactory.class.getDeclaredConstructor(Class.class, Class[].class)));
 
         // MicroblockGenerator and MultipartMixinFactory extend this, and both override the two callbacks.
         for (String name : new String[] { "onCompiled", "autoCompleteJavaTrait" }) {
@@ -68,10 +61,10 @@ class ASMMixinFactoryCharacterizationTest {
     @Test
     void keepsTheSixFieldsThatHoldTheTraitAndClassCaches() throws Exception {
         assertField("baseType", Class.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField("paramTypes", Seq.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField("traitMap", scala.collection.mutable.Map.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField("traits", scala.collection.mutable.ArrayBuffer.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField("classMap", scala.collection.mutable.Map.class, Modifier.PRIVATE | Modifier.FINAL);
+        assertField("paramTypes", Class[].class, Modifier.PRIVATE | Modifier.FINAL);
+        assertField("traitMap", java.util.Map.class, Modifier.PRIVATE | Modifier.FINAL);
+        assertField("traits", java.util.List.class, Modifier.PRIVATE | Modifier.FINAL);
+        assertField("classMap", java.util.Map.class, Modifier.PRIVATE | Modifier.FINAL);
         assertField("ugenid", int.class, Modifier.PRIVATE);
         assertEquals(6, ASMMixinFactory.class.getDeclaredFields().length);
     }
@@ -110,7 +103,7 @@ class ASMMixinFactoryCharacterizationTest {
     }
 
     private static <T> ASMMixinFactory<T> factory(Class<T> baseType) {
-        return new ASMMixinFactory<>(baseType, Predef$.MODULE$.wrapRefArray(new Class<?>[0]));
+        return new ASMMixinFactory<>(baseType);
     }
 
     private static void assertField(String name, Class<?> type, int modifiers) throws Exception {

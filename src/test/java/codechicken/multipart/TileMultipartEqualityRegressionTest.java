@@ -10,9 +10,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
-
 /** Equality and callback semantics of the pre-port TileMultipart implementation. */
 class TileMultipartEqualityRegressionTest {
 
@@ -85,9 +82,9 @@ class TileMultipartEqualityRegressionTest {
                         new EqualPart("equal", "incoming", events)));
         assertEquals(Arrays.asList("survivor.occlusion:incoming", "incoming.occlusion:survivor"), events);
         assertFalse(tile.canReplacePart(first, new EqualPart("other", "duplicate", events)));
-        assertSame(first, tile.partList().apply(0));
-        assertSame(second, tile.partList().apply(1));
-        assertSame(survivor, tile.partList().apply(2));
+        assertSame(first, tile.jPartList().get(0));
+        assertSame(second, tile.jPartList().get(1));
+        assertSame(survivor, tile.jPartList().get(2));
     }
 
     @Test
@@ -98,12 +95,12 @@ class TileMultipartEqualityRegressionTest {
         EqualPart first = new EqualPart("equal", "first", events);
         EqualPart second = new EqualPart("equal", "second", events);
         add(tile, survivor, first, second);
-        Seq<TMultiPart> published = tile.partList();
+        List<TMultiPart> published = tile.jPartList();
 
         assertEquals(1, remove(tile, second));
         assertEquals(Arrays.asList("second.light", "second.pre", "tile.removed:second:1", "second.removed"), events);
-        assertEquals(1, tile.partList().size());
-        assertSame(survivor, tile.partList().head());
+        assertEquals(1, tile.jPartList().size());
+        assertSame(survivor, tile.jPartList().get(0));
         assertEquals(3, published.size());
         assertNull(second.tile());
         assertSame(tile, first.tile()); // The reference only detaches the requested instance.
@@ -118,16 +115,16 @@ class TileMultipartEqualityRegressionTest {
         EqualPart addedByLight = new EqualPart("light", "light", events);
         EqualPart addedByPre = new EqualPart("pre", "pre", events);
         add(tile, stale, victim);
-        victim.lightAction = () -> tile.partList_$eq(seq(victim, addedByLight));
+        victim.lightAction = () -> tile.setPartList(seq(victim, addedByLight));
         victim.preAction = () -> {
-            assertSame(addedByLight, tile.partList().apply(1));
-            tile.partList_$eq(seq(addedByPre, victim, addedByLight));
+            assertSame(addedByLight, tile.jPartList().get(1));
+            tile.setPartList(seq(addedByPre, victim, addedByLight));
         };
 
         assertEquals(1, remove(tile, victim));
-        assertEquals(2, tile.partList().size());
-        assertSame(addedByPre, tile.partList().apply(0));
-        assertSame(addedByLight, tile.partList().apply(1));
+        assertEquals(2, tile.jPartList().size());
+        assertSame(addedByPre, tile.jPartList().get(0));
+        assertSame(addedByLight, tile.jPartList().get(1));
         assertEquals(Arrays.asList("victim.light", "victim.pre", "tile.removed:victim:1", "victim.removed"), events);
     }
 
@@ -138,10 +135,10 @@ class TileMultipartEqualityRegressionTest {
         EqualPart victim = new EqualPart("victim", "victim", events);
         EqualPart replacement = new EqualPart("replacement", "replacement", events);
         add(tile, victim);
-        victim.removedAction = () -> tile.partList_$eq(seq(replacement));
+        victim.removedAction = () -> tile.setPartList(seq(replacement));
 
         assertEquals(0, remove(tile, victim));
-        assertSame(replacement, tile.partList().head());
+        assertSame(replacement, tile.jPartList().get(0));
         assertNull(victim.tile());
     }
 
@@ -152,12 +149,12 @@ class TileMultipartEqualityRegressionTest {
         EqualPart victim = new EqualPart("victim", "victim", events);
         EqualPart survivor = new EqualPart("other", "survivor", events);
         add(tile, victim, survivor);
-        Seq<TMultiPart> published = tile.partList();
+        List<TMultiPart> published = tile.jPartList();
         IllegalStateException failure = new IllegalStateException("light failed");
         victim.lightAction = () -> { throw failure; };
 
         assertSame(failure, assertThrows(IllegalStateException.class, () -> remove(tile, victim)));
-        assertSame(published, tile.partList());
+        assertSame(published, tile.jPartList());
         assertSame(tile, victim.tile());
         assertEquals(Arrays.asList("victim.light"), events);
     }
@@ -185,8 +182,8 @@ class TileMultipartEqualityRegressionTest {
         for (TMultiPart part : parts) tile.addPart_do(part);
     }
 
-    private static Seq<TMultiPart> seq(TMultiPart... parts) {
-        return JavaConversions.asScalaBuffer(Arrays.asList(parts)).toList();
+    private static List<TMultiPart> seq(TMultiPart... parts) {
+        return Arrays.asList(parts);
     }
 
     private static final class RecordingTile extends TileMultipart {

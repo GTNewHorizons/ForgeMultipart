@@ -8,17 +8,16 @@ import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.MethodNode;
 
 import codechicken.multipart.asm.ASMMixinCompiler.MixinInfo;
-import scala.Predef$;
-import scala.Tuple2;
 
-/** Descriptor and instruction helpers behind the retained compiler companion. */
+/** Descriptor and instruction helpers for the mixin compiler. */
 final class ASMBridgeEmitter {
 
     private ASMBridgeEmitter() {}
 
-    static Tuple2<String, String> seperateDesc(String nameDesc) {
+    /** Splits {@code name(desc)ret} into its name and descriptor. */
+    static String[] seperateDesc(String nameDesc) {
         int split = nameDesc.indexOf('(');
-        return new Tuple2<>(nameDesc.substring(0, split), nameDesc.substring(split));
+        return new String[] { nameDesc.substring(0, split), nameDesc.substring(split) };
     }
 
     static String staticDesc(String owner, String desc) {
@@ -43,8 +42,8 @@ final class ASMBridgeEmitter {
         mv.visitMethodInsn(opcode, owner, name, desc, opcode == INVOKEINTERFACE);
         mv.visitInsn(result.getOpcode(IRETURN));
         mv.visitMaxs(
-                Math.max(StackAnalyser.width(Predef$.MODULE$.wrapRefArray(args)) + 1, StackAnalyser.width(result)),
-                StackAnalyser.width(Predef$.MODULE$.wrapRefArray(args)) + 1);
+                Math.max(StackAnalyser.width(args) + 1, StackAnalyser.width(result)),
+                StackAnalyser.width(args) + 1);
     }
 
     static void writeBridge(MethodVisitor mv, String mvdesc, int opcode, String owner, String name, String desc) {

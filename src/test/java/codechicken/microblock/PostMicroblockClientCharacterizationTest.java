@@ -16,8 +16,6 @@ import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
-import scala.collection.Seq;
-import scala.collection.mutable.ArrayBuffer;
 
 class PostMicroblockClientCharacterizationTest {
 
@@ -204,23 +202,15 @@ class PostMicroblockClientCharacterizationTest {
     }
 
     @Test
-    void recalculationResetsThenDispatchesBothFacesAndTheCollectionsForeachInOrder() throws Exception {
+    void recalculationResetsThenDispatchesBothFacesAndEveryPartInOrder() throws Exception {
         Fixture f = new Fixture();
         Microblock equal = f.newPart("equal");
         Microblock other = f.newPart("other");
         f.set(equal, "forceEquality", boolean.class, true);
         f.set(equal, "equalityResult", boolean.class, true);
         f.set(f.part, "runShrinks", boolean.class, false);
-        ArrayBuffer<TMultiPart> parts = new ArrayBuffer<>();
-        for (TMultiPart p : Arrays.asList(null, new BarePart("bare"), f.part, equal, other)) parts.$plus$eq(p);
-        @SuppressWarnings("unchecked")
-        Seq<TMultiPart> sequence = (Seq<TMultiPart>) Proxy
-                .newProxyInstance(getClass().getClassLoader(), new Class<?>[] { Seq.class }, (proxy, method, args) -> {
-                    f.events.add(method.getName());
-                    return method.invoke(parts, args);
-                });
         TileMultipart tile = new TileMultipart();
-        tile.partList_$eq(sequence);
+        tile.setPartList(Arrays.asList(null, new BarePart("bare"), f.part, equal, other));
         f.part.bind(tile);
         f.client.renderBounds2_$eq(Cuboid6.full);
         f.clear();
@@ -234,7 +224,6 @@ class PostMicroblockClientCharacterizationTest {
                         "shape:self",
                         "face:1",
                         "tile:self",
-                        "foreach",
                         "equals:self",
                         "equals:equal",
                         "equals:other",

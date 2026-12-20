@@ -5,8 +5,10 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
@@ -21,11 +23,8 @@ import net.minecraftforge.common.DimensionManager;
 import codechicken.lib.vec.BlockCoord;
 import codechicken.lib.world.ChunkExtension;
 import codechicken.lib.world.WorldExtension;
+import codechicken.lib.world.WorldExtensionInstantiator;
 import codechicken.multipart.handler.MultipartProxy;
-import scala.collection.JavaConversions;
-import scala.collection.mutable.HashSet;
-import scala.collection.mutable.Set;
-import scala.runtime.AbstractFunction1;
 
 /**
  * Used for scheduling delayed callbacks to parts. Do not use this for redstone applications that require precise
@@ -76,7 +75,7 @@ public final class TickScheduler {
     static class WorldTickScheduler extends WorldExtension {
 
         private long schedTime = 0L;
-        private Set<ChunkTickScheduler> tickChunks = new HashSet<>();
+        private Set<ChunkTickScheduler> tickChunks = new LinkedHashSet<>();
         private boolean processing = false;
         private boolean processingChunks = false;
         private final List<PartTickEntry> pending = new ArrayList<>();
@@ -126,7 +125,7 @@ public final class TickScheduler {
             }
 
             List<PartTickEntry> moved = new ArrayList<>();
-            for (ChunkTickScheduler chunk : JavaConversions.seqAsJavaList(tickChunks.toList())) {
+            for (ChunkTickScheduler chunk : new ArrayList<>(tickChunks)) {
                 if (chunk != target && chunk.removeEntriesFor(tile, moved) && chunk.tickList.isEmpty()) {
                     tickChunks.remove(chunk);
                 }
@@ -146,15 +145,12 @@ public final class TickScheduler {
             if (!tickChunks.isEmpty()) {
                 processingChunks = true;
                 try {
-                    // Callbacks may unload chunks. Keep the reference's mutation-tolerant Scala traversal.
-                    tickChunks = (Set<ChunkTickScheduler>) tickChunks
-                            .filter(new AbstractFunction1<ChunkTickScheduler, Object>() {
-
-                                @Override
-                                public Object apply(ChunkTickScheduler chunk) {
-                                    return chunk.processTicks();
-                                }
-                            });
+                    // Callbacks may unload chunks, so walk a snapshot and skip chunks already removed.
+                    Set<ChunkTickScheduler> kept = new LinkedHashSet<>();
+                    for (ChunkTickScheduler chunk : new ArrayList<>(tickChunks)) {
+                        if (tickChunks.contains(chunk) && chunk.processTicks()) kept.add(chunk);
+                    }
+                    tickChunks = kept;
                 } finally {
                     processingChunks = false;
                 }
@@ -326,7 +322,7 @@ public final class TickScheduler {
                 if (part.tile() != null && !e.random()) {
                     NBTTagCompound tag = new NBTTagCompound();
                     tag.setShort("pos", (short) MultipartProxy.indexInChunk(new BlockCoord(part.tile())));
-                    tag.setByte("i", (byte) part.tile().partList().indexOf(part));
+                    tag.setByte("i", (byte) part.tile().jPartList().indexOf(part));
                     tag.setLong("time", e.time());
                     tagList.appendTag(tag);
                 }
@@ -382,8 +378,26 @@ public final class TickScheduler {
         return new ChunkTickScheduler(chunk, (WorldTickScheduler) world);
     }
 
+    private static final WorldExtensionInstantiator INSTANTIATOR = new WorldExtensionInstantiator() {
+
+        @Override
+        public WorldExtension createWorldExtension(World world) {
+            return TickScheduler.createWorldExtension(world);
+        }
+
+        @Override
+        public ChunkExtension createChunkExtension(Chunk chunk, WorldExtension world) {
+            return TickScheduler.createChunkExtension(chunk, world);
+        }
+    };
+
+    /** Internal: the instantiator FMP registers with {@code WorldExtensionManager}. */
+    public static WorldExtensionInstantiator instantiator() {
+        return INSTANTIATOR;
+    }
+
     public static WorldExtension getExtension(World world) {
-        return TickScheduler$.MODULE$.getExtension(world);
+        return INSTANTIATOR.getExtension(world);
     }
 
     /** Start random ticking for a part. Should be called from TMultiPart.onWorldJoin. */

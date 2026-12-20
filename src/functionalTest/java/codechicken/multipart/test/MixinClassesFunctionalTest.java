@@ -10,6 +10,8 @@ import java.lang.reflect.Modifier;
 import java.net.URL;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import net.minecraft.launchwrapper.LaunchClassLoader;
 
@@ -20,27 +22,23 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
 import codechicken.lib.asm.ASMHelper;
-import codechicken.multipart.asm.ASMMixinCompiler$;
+import codechicken.multipart.asm.ASMMixinCompiler;
 import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo;
 import codechicken.multipart.asm.ASMMixinCompiler.FieldMixin;
 import codechicken.multipart.asm.ASMMixinCompiler.MixinInfo;
-import codechicken.multipart.asm.DebugPrinter$;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
-import scala.collection.mutable.Map;
+import codechicken.multipart.asm.DebugPrinter;
 
 class MixinClassesFunctionalTest {
 
-    static final ASMMixinCompiler$ COMPILER = ASMMixinCompiler$.MODULE$;
     static final String PREFIX = "codechicken/multipart/test/composition/";
 
     @Test
     void emptyTraitsResolveTheBaseAndIgnoreTheGeneratedName() throws Exception {
         try (Scope scope = new Scope()) {
             Class<?> base = scope.define(base("EmptyBase"));
-            assertSame(base, COMPILER.mixinClasses(null, Type.getInternalName(base), seq()));
-            assertSame(base, COMPILER.mixinClasses("ignored", base.getName(), seq()));
-            assertFalse(scope.bytes.contains("ignored"));
+            assertSame(base, ASMMixinCompiler.mixinClasses(null, Type.getInternalName(base), seq()));
+            assertSame(base, ASMMixinCompiler.mixinClasses("ignored", base.getName(), seq()));
+            assertFalse(scope.bytes.containsKey("ignored"));
         }
     }
 
@@ -52,7 +50,7 @@ class MixinClassesFunctionalTest {
             MixinInfo parent = scope.trait("Parent", base.name, seq(), 1);
             MixinInfo left = scope.trait("Left", base.name, seq(parent), 10);
             MixinInfo right = scope.trait("Right", base.name, seq(parent), 100);
-            Object value = COMPILER.mixinClasses(PREFIX + "Diamond", base.name, seq(left.name(), right.name()))
+            Object value = ASMMixinCompiler.mixinClasses(PREFIX + "Diamond", base.name, seq(left.name(), right.name()))
                     .getConstructor(int.class).newInstance(7);
             assertEquals("BParentLeftRight", value.getClass().getField("trace").get(value));
             assertEquals(118, value.getClass().getMethod("score").invoke(value));
@@ -62,7 +60,8 @@ class MixinClassesFunctionalTest {
                     Arrays.asList(
                             value.getClass().getInterfaces()[0].getName(),
                             value.getClass().getInterfaces()[1].getName()));
-            Object reversed = COMPILER.mixinClasses(PREFIX + "Reversed", base.name, seq(right.name(), left.name()))
+            Object reversed = ASMMixinCompiler
+                    .mixinClasses(PREFIX + "Reversed", base.name, seq(right.name(), left.name()))
                     .getConstructor(int.class).newInstance(3);
             assertEquals("BParentRightLeft", reversed.getClass().getField("trace").get(reversed));
             assertEquals(114, reversed.getClass().getMethod("score").invoke(reversed));
@@ -76,7 +75,7 @@ class MixinClassesFunctionalTest {
             ClassNode base = base("ConstructorBase");
             scope.define(base);
             MixinInfo trait = scope.trait("ConstructorTrait", base.name, seq(), 2);
-            Class<?> result = COMPILER.mixinClasses(PREFIX + "Constructor", base.name, seq(trait.name()));
+            Class<?> result = ASMMixinCompiler.mixinClasses(PREFIX + "Constructor", base.name, seq(trait.name()));
             assertEquals(1, result.getDeclaredConstructors().length);
             assertArrayEquals(new Class<?>[0], result.getConstructor(int.class).getExceptionTypes());
             Object value = result.getConstructor(int.class).newInstance(41);
@@ -95,7 +94,7 @@ class MixinClassesFunctionalTest {
                     new FieldMixin("integer", "I", ACC_PRIVATE), new FieldMixin("real", "F", 0),
                     new FieldMixin("object", "Ljava/lang/Object;", 0), new FieldMixin("array", "[I", 0) };
             MixinInfo trait = scope.trait("FieldsTrait", base.name, seq(), 1, fields);
-            Class<?> result = COMPILER.mixinClasses(PREFIX + "Fields", base.name, seq(trait.name()));
+            Class<?> result = ASMMixinCompiler.mixinClasses(PREFIX + "Fields", base.name, seq(trait.name()));
             Object first = result.getConstructor(int.class).newInstance(0);
             Object second = result.getConstructor(int.class).newInstance(0);
             Object marker = new Object();
@@ -124,10 +123,11 @@ class MixinClassesFunctionalTest {
                 scope.define(base);
                 MixinInfo trait = scope
                         .trait("WideTrait" + descriptor, base.name, seq(), 1, new FieldMixin("wide", descriptor, 0));
-                Class<?> generated = COMPILER.mixinClasses(PREFIX + "Wide" + descriptor, base.name, seq(trait.name()));
+                Class<?> generated = ASMMixinCompiler
+                        .mixinClasses(PREFIX + "Wide" + descriptor, base.name, seq(trait.name()));
                 VerifyError failure = assertThrows(VerifyError.class, () -> generated.getConstructor(int.class));
                 assertTrue(failure.getMessage().contains("Operand stack overflow"));
-                ClassNode output = COMPILER.classNode(PREFIX + "Wide" + descriptor);
+                ClassNode output = ASMMixinCompiler.classNode(PREFIX + "Wide" + descriptor);
                 MethodNode getter = (MethodNode) output.methods.stream()
                         .filter(m -> ((MethodNode) m).name.equals("wide")).findFirst().get();
                 assertEquals(1, getter.maxStack);
@@ -150,7 +150,7 @@ class MixinClassesFunctionalTest {
             value.visitMaxs(1, 1);
             Class<?> baseClass = scope.define(base);
             MixinInfo trait = scope.trait("CovariantTrait", base.name, seq(), 1);
-            Class<?> result = COMPILER.mixinClasses(PREFIX + "Covariant", base.name, seq(trait.name()));
+            Class<?> result = ASMMixinCompiler.mixinClasses(PREFIX + "Covariant", base.name, seq(trait.name()));
             Object instance = result.getConstructor(int.class).newInstance(0);
             assertEquals("CovariantTrait", baseClass.getMethod("winner").invoke(instance));
             Method bridge = Arrays.stream(result.getDeclaredMethods()).filter(Method::isBridge).findFirst().get();
@@ -168,9 +168,9 @@ class MixinClassesFunctionalTest {
         try (Scope scope = new Scope()) {
             java.util.NoSuchElementException missing = assertThrows(
                     java.util.NoSuchElementException.class,
-                    () -> COMPILER.mixinClasses(PREFIX + "Missing", "missing/base", seq("missing/trait")));
+                    () -> ASMMixinCompiler.mixinClasses(PREFIX + "Missing", "missing/base", seq("missing/trait")));
             assertTrue(missing.getMessage().contains("missing/trait"));
-            assertFalse(scope.info.contains("missing/base"));
+            assertFalse(scope.info.containsKey("missing/base"));
             ClassNode base = base("NoConstructorBase");
             base.methods.clear();
             scope.define(base);
@@ -179,9 +179,9 @@ class MixinClassesFunctionalTest {
                     "None.get",
                     assertThrows(
                             java.util.NoSuchElementException.class,
-                            () -> COMPILER.mixinClasses(PREFIX + "NoConstructor", base.name, seq(trait.name())))
+                            () -> ASMMixinCompiler.mixinClasses(PREFIX + "NoConstructor", base.name, seq(trait.name())))
                                     .getMessage());
-            assertFalse(scope.bytes.contains(PREFIX + "NoConstructor"));
+            assertFalse(scope.bytes.containsKey(PREFIX + "NoConstructor"));
         }
     }
 
@@ -203,18 +203,19 @@ class MixinClassesFunctionalTest {
                     "None.get",
                     assertThrows(
                             java.util.NoSuchElementException.class,
-                            () -> COMPILER.mixinClasses(PREFIX + "MissingSuper", base.name, seq(trait.name())))
+                            () -> ASMMixinCompiler.mixinClasses(PREFIX + "MissingSuper", base.name, seq(trait.name())))
                                     .getMessage());
-            assertFalse(scope.bytes.contains(PREFIX + "MissingSuper"));
+            assertFalse(scope.bytes.containsKey(PREFIX + "MissingSuper"));
             scope.mixins.put(trait.name(), trait);
             InvocationTargetException failure = assertThrows(
                     InvocationTargetException.class,
-                    () -> COMPILER.mixinClasses(PREFIX + "Duplicate", base.name, seq(trait.name(), trait.name())));
+                    () -> ASMMixinCompiler
+                            .mixinClasses(PREFIX + "Duplicate", base.name, seq(trait.name(), trait.name())));
             assertInstanceOf(ClassFormatError.class, failure.getCause());
-            assertTrue(scope.bytes.contains(PREFIX + "Duplicate"));
+            assertTrue(scope.bytes.containsKey(PREFIX + "Duplicate"));
             assertEquals(
                     Arrays.asList(trait.name(), trait.name()),
-                    COMPILER.classNode(PREFIX + "Duplicate").interfaces);
+                    ASMMixinCompiler.classNode(PREFIX + "Duplicate").interfaces);
         }
     }
 
@@ -255,8 +256,8 @@ class MixinClassesFunctionalTest {
     }
 
     @SafeVarargs
-    static <T> Seq<T> seq(T... values) {
-        return JavaConversions.asScalaBuffer(Arrays.asList(values)).toList();
+    static <T> List<T> seq(T... values) {
+        return Arrays.asList(values);
     }
 
     static Field field(Class<?> owner, String name) throws Exception {
@@ -267,8 +268,8 @@ class MixinClassesFunctionalTest {
 
     static class Scope implements AutoCloseable {
 
-        final Field loaderField = field(ASMMixinCompiler$.class, "cl");
-        final Object previousLoader = loaderField.get(COMPILER);
+        final Field loaderField = field(ASMMixinCompiler.class, "cl");
+        final Object previousLoader = loaderField.get(null);
         final LaunchClassLoader loader = new LaunchClassLoader(new URL[0]) {
 
             @Override
@@ -280,27 +281,27 @@ class MixinClassesFunctionalTest {
         final Map<String, byte[]> bytes = cache("traitByteMap");
         final Map<String, ClassInfo> info = cache("infoCache");
         final Map<String, MixinInfo> mixins = cache("mixinMap");
-        final java.util.Map<String, byte[]> oldBytes = new HashMap<>(JavaConversions.mapAsJavaMap(bytes));
-        final java.util.Map<String, ClassInfo> oldInfo = new HashMap<>(JavaConversions.mapAsJavaMap(info));
-        final java.util.Map<String, MixinInfo> oldMixins = new HashMap<>(JavaConversions.mapAsJavaMap(mixins));
-        final Field debug = field(DebugPrinter$.class, "debug");
-        final boolean oldDebug = DebugPrinter$.MODULE$.debug();
-        final Field counter = field(DebugPrinter$.class, "permGenUsed");
-        final int oldCounter = counter.getInt(DebugPrinter$.MODULE$);
+        final Map<String, byte[]> oldBytes = new HashMap<>(bytes);
+        final Map<String, ClassInfo> oldInfo = new HashMap<>(info);
+        final Map<String, MixinInfo> oldMixins = new HashMap<>(mixins);
+        final Field debug = field(DebugPrinter.class, "debug");
+        final boolean oldDebug = DebugPrinter.debug();
+        final Field counter = field(DebugPrinter.class, "permGenUsed");
+        final int oldCounter = counter.getInt(null);
 
         Scope() throws Exception {
-            loaderField.set(COMPILER, loader);
-            debug.setBoolean(DebugPrinter$.MODULE$, true);
+            loaderField.set(null, loader);
+            debug.setBoolean(null, true);
         }
 
         Class<?> define(ClassNode node) {
-            return COMPILER.define(node.name, ASMHelper.createBytes(node, 0));
+            return ASMMixinCompiler.define(node.name, ASMHelper.createBytes(node, 0));
         }
 
-        MixinInfo trait(String suffix, String base, Seq<MixinInfo> parents, int increment, FieldMixin... fields) {
+        MixinInfo trait(String suffix, String base, List<MixinInfo> parents, int increment, FieldMixin... fields) {
             String name = PREFIX + suffix;
             ClassNode contract = node(name, "java/lang/Object", ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT);
-            for (MixinInfo parent : JavaConversions.seqAsJavaList(parents)) contract.interfaces.add(parent.name());
+            for (MixinInfo parent : parents) contract.interfaces.add(parent.name());
             MethodNode score = (MethodNode) contract.visitMethod(ACC_PUBLIC | ACC_ABSTRACT, "score", "()I", null, null);
             MethodNode winner = (MethodNode) contract.visitMethod(
                     ACC_PUBLIC | ACC_ABSTRACT,
@@ -356,14 +357,14 @@ class MixinClassesFunctionalTest {
 
         @SuppressWarnings("unchecked")
         private <T> Map<String, T> cache(String name) throws Exception {
-            return (Map<String, T>) field(ASMMixinCompiler$.class, name).get(COMPILER);
+            return (Map<String, T>) field(ASMMixinCompiler.class, name).get(null);
         }
 
         @Override
         public void close() throws Exception {
-            loaderField.set(COMPILER, previousLoader);
-            debug.setBoolean(DebugPrinter$.MODULE$, oldDebug);
-            counter.setInt(DebugPrinter$.MODULE$, oldCounter);
+            loaderField.set(null, previousLoader);
+            debug.setBoolean(null, oldDebug);
+            counter.setInt(null, oldCounter);
             bytes.clear();
             oldBytes.forEach(bytes::put);
             info.clear();

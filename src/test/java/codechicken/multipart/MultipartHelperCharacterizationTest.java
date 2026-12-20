@@ -2,13 +2,11 @@ package codechicken.multipart;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
@@ -125,21 +123,11 @@ class MultipartHelperCharacterizationTest {
         assertSame(TileMultipart.class, createPreviewTileFromNBT.getReturnType());
         assertPublicStatic(createPreviewTileFromNBT);
 
-        Class<?> companion = Class.forName("codechicken.multipart.MultipartHelper$");
-        Field module = companion.getField("MODULE$");
-        assertSame(companion, module.getType());
-        assertPublicStatic(module);
-        assertNotNull(module.get(null));
     }
 
     private static void assertPublicStatic(Method method) {
         assertTrue(Modifier.isPublic(method.getModifiers()), method + " must stay public");
         assertTrue(Modifier.isStatic(method.getModifiers()), method + " must stay static");
-    }
-
-    private static void assertPublicStatic(Field field) {
-        assertTrue(Modifier.isPublic(field.getModifiers()), field + " must stay public");
-        assertTrue(Modifier.isStatic(field.getModifiers()), field + " must stay static");
     }
 
     private static List<TMultiPart> drain(Iterable<TMultiPart> parts) {

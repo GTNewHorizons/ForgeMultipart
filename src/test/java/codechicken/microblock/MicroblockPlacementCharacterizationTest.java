@@ -52,7 +52,7 @@ class MicroblockPlacementCharacterizationTest {
             "externalPlacement(I)Lcodechicken/microblock/ExecutablePlacement;",
             "externalPlacement(Lcodechicken/microblock/Microblock;)Lcodechicken/microblock/ExecutablePlacement;",
             "getHitDepth(Lcodechicken/lib/vec/Vector3;I)D",
-            "gtile()Lscala/Tuple2;",
+            "gtile()Lcodechicken/multipart/TileConversionResult;",
             "hit()Lnet/minecraft/util/MovingObjectPosition;",
             "htile()Lcodechicken/multipart/TileMultipart;",
             "internal()Z",
@@ -124,7 +124,7 @@ class MicroblockPlacementCharacterizationTest {
         assertPrivateFinalField(MicroblockPlacement.class, "mcrClass", MicroblockClass.class);
         assertPrivateFinalField(MicroblockPlacement.class, "pos", BlockCoord.class);
         assertPrivateFinalField(MicroblockPlacement.class, "vhit", codechicken.lib.vec.Vector3.class);
-        assertPrivateFinalField(MicroblockPlacement.class, "gtile", scala.Tuple2.class);
+        assertPrivateFinalField(MicroblockPlacement.class, "gtile", codechicken.multipart.TileConversionResult.class);
         assertPrivateFinalField(MicroblockPlacement.class, "htile", codechicken.multipart.TileMultipart.class);
         assertPrivateFinalField(MicroblockPlacement.class, "slot", int.class);
         assertPrivateFinalField(MicroblockPlacement.class, "oslot", int.class);

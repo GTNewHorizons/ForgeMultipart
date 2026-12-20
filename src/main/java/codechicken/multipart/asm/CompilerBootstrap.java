@@ -6,10 +6,7 @@ import java.lang.reflect.Method;
 
 import net.minecraft.launchwrapper.LaunchClassLoader;
 
-import scala.collection.mutable.HashMap;
-import scala.collection.mutable.Map;
-
-/** Reflection and storage initialization for the retained compiler singleton. */
+/** Reflection and storage initialization for the mixin compiler. */
 final class CompilerBootstrap {
 
     private CompilerBootstrap() {}
@@ -34,11 +31,7 @@ final class CompilerBootstrap {
         for (AccessibleObject member : members) member.setAccessible(true);
     }
 
-    static <K, V> Map<K, V> mutableMap() {
-        return new HashMap<>();
-    }
-
     static void warmupSanityChecker() {
-        ASMMixinCompiler$.MODULE$.getBytes("cpw/mods/fml/common/asm/FMLSanityChecker");
+        ASMMixinCompiler.getBytes("cpw/mods/fml/common/asm/FMLSanityChecker");
     }
 }

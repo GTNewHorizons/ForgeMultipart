@@ -10,6 +10,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -19,8 +20,6 @@ import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.JPartialOcclusion;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
 
 class TPartialOcclusionTileCharacterizationTest {
 
@@ -42,8 +41,8 @@ class TPartialOcclusionTileCharacterizationTest {
         assertEquals(
                 new TreeSet<>(
                         Arrays.asList(
-                                "occlusionTest(scala.collection.Seq,codechicken.multipart.TMultiPart)boolean",
-                                "partialOcclusionTest(scala.collection.Seq)boolean")),
+                                "occlusionTest(java.util.List,codechicken.multipart.TMultiPart)boolean",
+                                "partialOcclusionTest(java.util.List)boolean")),
                 publicSignatures(type));
     }
 
@@ -108,8 +107,8 @@ class TPartialOcclusionTileCharacterizationTest {
         return out.append(')').append(method.getReturnType().getName()).toString();
     }
 
-    private static Seq<TMultiPart> parts(TMultiPart... parts) {
-        return JavaConversions.asScalaBuffer(Arrays.asList(parts)).toSeq();
+    private static List<TMultiPart> parts(TMultiPart... parts) {
+        return Arrays.asList(parts);
     }
 
     private static int calls(TestPart part) {

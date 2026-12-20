@@ -13,8 +13,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import codechicken.lib.vec.Cuboid6;
-import scala.collection.Traversable;
-import scala.collection.mutable.ArrayBuffer;
 
 class NormalOcclusionCharacterizationTest {
 
@@ -22,9 +20,9 @@ class NormalOcclusionCharacterizationTest {
     void emptyInputsAreCompatible() {
         Cuboid6 box = box(0, 0, 0, 1, 1, 1);
 
-        assertTrue(NormalOcclusionTest.apply(scalaBoxes(), scalaBoxes()));
-        assertTrue(NormalOcclusionTest.apply(scalaBoxes(box), scalaBoxes()));
-        assertTrue(NormalOcclusionTest.apply(scalaBoxes(), scalaBoxes(box)));
+        assertTrue(NormalOcclusionTest.testBoxes(boxes(), boxes()));
+        assertTrue(NormalOcclusionTest.testBoxes(boxes(box), boxes()));
+        assertTrue(NormalOcclusionTest.testBoxes(boxes(), boxes(box)));
     }
 
     @Test
@@ -59,13 +57,13 @@ class NormalOcclusionCharacterizationTest {
 
     @Test
     void everyBoxPairMustBeCompatible() {
-        Traversable<Cuboid6> existing = scalaBoxes(box(0, 0, 0, 0.2, 0.2, 0.2), box(0.8, 0.8, 0.8, 1, 1, 1));
+        List<Cuboid6> existing = boxes(box(0, 0, 0, 0.2, 0.2, 0.2), box(0.8, 0.8, 0.8, 1, 1, 1));
 
-        assertTrue(NormalOcclusionTest.apply(existing, scalaBoxes(box(0.3, 0.3, 0.3, 0.4, 0.4, 0.4))));
+        assertTrue(NormalOcclusionTest.testBoxes(existing, boxes(box(0.3, 0.3, 0.3, 0.4, 0.4, 0.4))));
         assertFalse(
-                NormalOcclusionTest.apply(
+                NormalOcclusionTest.testBoxes(
                         existing,
-                        scalaBoxes(box(0.3, 0.3, 0.3, 0.4, 0.4, 0.4), box(0.9, 0.9, 0.9, 0.95, 0.95, 0.95))));
+                        boxes(box(0.3, 0.3, 0.3, 0.4, 0.4, 0.4), box(0.9, 0.9, 0.9, 0.95, 0.95, 0.95))));
     }
 
     @Test
@@ -105,24 +103,6 @@ class NormalOcclusionCharacterizationTest {
     }
 
     @Test
-    void singletonAndStaticForwardersAgree() {
-        Traversable<Cuboid6> left = scalaBoxes(box(0, 0, 0, 0.5, 1, 1));
-        Traversable<Cuboid6> fits = scalaBoxes(box(0.5, 0, 0, 1, 1, 1));
-        Traversable<Cuboid6> overlaps = scalaBoxes(box(0.25, 0, 0, 1, 1, 1));
-
-        assertTrue(NormalOcclusionTest$.MODULE$.apply(left, fits));
-        assertFalse(NormalOcclusionTest$.MODULE$.apply(left, overlaps));
-
-        NormallyOccludedPart part = new NormallyOccludedPart(box(0, 0, 0, 0.5, 1, 1));
-        NormallyOccludedPart neighbour = new NormallyOccludedPart(box(0.5, 0, 0, 1, 1, 1));
-        assertEquals(NormalOcclusionTest.apply(part, neighbour), NormalOcclusionTest$.MODULE$.apply(part, neighbour));
-    }
-
-    /**
-     * The super accessor is ACC_SYNTHETIC in the reference, so javac hides it and only reflection can reach it. The
-     * bridge calls it through invokeinterface, so its name and descriptor are part of the supported ABI.
-     */
-    @Test
     void singleBoxConstructorMatchesTheIterableConstructor() {
         Cuboid6 bound = box(0, 0, 0, 0.5, 1, 1);
         NormallyOccludedPart single = new NormallyOccludedPart(bound);
@@ -139,15 +119,11 @@ class NormalOcclusionCharacterizationTest {
     }
 
     private static boolean compatible(Cuboid6 first, Cuboid6 second) {
-        return NormalOcclusionTest.apply(scalaBoxes(first), scalaBoxes(second));
+        return NormalOcclusionTest.testBoxes(boxes(first), boxes(second));
     }
 
-    private static Traversable<Cuboid6> scalaBoxes(Cuboid6... boxes) {
-        ArrayBuffer<Cuboid6> result = new ArrayBuffer<>();
-        for (Cuboid6 box : boxes) {
-            result.$plus$eq(box);
-        }
-        return result;
+    private static List<Cuboid6> boxes(Cuboid6... boxes) {
+        return Arrays.asList(boxes);
     }
 
     private static Cuboid6 box(double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {

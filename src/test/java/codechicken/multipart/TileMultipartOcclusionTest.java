@@ -18,8 +18,6 @@ import org.junit.jupiter.api.Test;
 
 import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.examples.OcclusionExample;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
 
 /** Pair ordering, failures and the tile-level override hook behind collection occlusion queries. */
 class TileMultipartOcclusionTest {
@@ -69,13 +67,13 @@ class TileMultipartOcclusionTest {
     }
 
     @Test
-    void replacementChecksKeepTheLegacyTileOverrideAndExcludeTheOutgoingPart() {
+    void replacementChecksUseTheTileOverrideAndExcludeTheOutgoingPart() {
         List<String> calls = new ArrayList<>();
-        List<Seq<TMultiPart>> inputs = new ArrayList<>();
+        List<List<TMultiPart>> inputs = new ArrayList<>();
         TileMultipart tile = new TileMultipart() {
 
             @Override
-            public boolean occlusionTest(Seq<TMultiPart> parts, TMultiPart candidate) {
+            public boolean occlusionTest(List<TMultiPart> parts, TMultiPart candidate) {
                 inputs.add(parts);
                 return false;
             }
@@ -83,7 +81,7 @@ class TileMultipartOcclusionTest {
         Part outgoing = new Part("outgoing", calls);
         Part retained = new Part("retained", calls);
         Part candidate = new Part("candidate", calls);
-        tile.partList_$eq(seq(outgoing, retained));
+        tile.setPartList(seq(outgoing, retained));
         assertFalse(tile.canReplacePart(outgoing, candidate));
         assertEquals(Arrays.asList(seq(retained)), inputs);
         assertTrue(calls.isEmpty(), "The override can reject without invoking pair callbacks");
@@ -123,14 +121,14 @@ class TileMultipartOcclusionTest {
     }
 
     @Test
-    void javaQueryPreservesTheLegacyOverrideAndDoesNotReplaceTheInternalHook() {
+    void javaQueryReachesTheInternalHookOverride() {
         List<String> calls = new ArrayList<>();
-        List<Seq<TMultiPart>> inputs = new ArrayList<>();
+        List<List<TMultiPart>> inputs = new ArrayList<>();
         TileMultipart tile = new TileMultipart() {
 
             @Override
-            public boolean occlusionTest(Seq<TMultiPart> parts, TMultiPart candidate) {
-                calls.add("legacy");
+            public boolean occlusionTest(List<TMultiPart> parts, TMultiPart candidate) {
+                calls.add("hook");
                 inputs.add(parts);
                 return false;
             }
@@ -147,7 +145,7 @@ class TileMultipartOcclusionTest {
         assertFalse(tile.testOcclusion(new LinkedHashSet<>(Arrays.asList(first, second)), candidate));
         tile.setPartList(Arrays.asList(first, second));
         assertFalse(tile.canReplacePart(first, candidate));
-        assertEquals(Arrays.asList("java", "legacy", "legacy"), calls);
+        assertEquals(Arrays.asList("java", "hook", "hook"), calls);
         assertEquals(Arrays.asList(seq(first, second), seq(second)), inputs);
     }
 
@@ -189,8 +187,8 @@ class TileMultipartOcclusionTest {
         assertNull(existing.tile());
     }
 
-    private static Seq<TMultiPart> seq(TMultiPart... parts) {
-        return JavaConversions.asScalaBuffer(Arrays.asList(parts)).toList();
+    private static List<TMultiPart> seq(TMultiPart... parts) {
+        return Arrays.asList(parts);
     }
 
     private static class Part extends TMultiPart {

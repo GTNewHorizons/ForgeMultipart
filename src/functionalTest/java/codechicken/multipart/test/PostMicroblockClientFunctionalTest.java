@@ -15,7 +15,6 @@ import codechicken.microblock.PostMicroClass$;
 import codechicken.microblock.PostMicroblockClient;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
-import scala.collection.mutable.ArrayBuffer;
 
 class PostMicroblockClientFunctionalTest {
 
@@ -38,12 +37,7 @@ class PostMicroblockClientFunctionalTest {
             SlotTile tile = new SlotTile();
             tile.slots[axis * 2] = low;
             tile.slots[axis * 2 + 1] = high;
-            ArrayBuffer<TMultiPart> parts = new ArrayBuffer<>();
-            parts.$plus$eq(micro);
-            parts.$plus$eq(low);
-            parts.$plus$eq(high);
-            parts.$plus$eq(crossing);
-            tile.partList_$eq(parts);
+            tile.setPartList(java.util.Arrays.asList(micro, low, high, crossing));
             micro.bind(tile);
             Cuboid6 physical = micro.getBounds().copy();
             part.onAdded();
@@ -53,7 +47,7 @@ class PostMicroblockClientFunctionalTest {
             // The second segment is copied from physical bounds, after face clipping of only the first segment.
             assertEquals(1, coordinate(part.renderBounds2().max, longAxes[axis]), 1e-12);
             assertBounds(physical, micro.getBounds());
-            parts.remove(3);
+            tile.setPartList(java.util.Arrays.asList(micro, low, high));
             part.onPartChanged(crossing);
             assertNull(part.renderBounds2());
             assertEquals(0.125, coordinate(part.renderBounds1().min, longAxes[axis]), 1e-12);

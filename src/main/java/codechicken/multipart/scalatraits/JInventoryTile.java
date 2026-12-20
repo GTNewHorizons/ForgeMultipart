@@ -11,15 +11,13 @@ import net.minecraft.item.ItemStack;
 
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
-import scala.Tuple2;
 
 /** Registered Java trait input that distributes inventory access among multipart inventories. */
 public class JInventoryTile extends TileMultipart implements TIInventoryTile {
 
     private LinkedList<IInventory> invList = new LinkedList<>();
 
-    @SuppressWarnings("unchecked")
-    private Tuple2<IInventory, Object>[] slotMap = (Tuple2<IInventory, Object>[]) new Tuple2[0];
+    private InventorySlot[] slotMap = new InventorySlot[0];
 
     @Override
     public LinkedList<IInventory> invList() {
@@ -27,43 +25,8 @@ public class JInventoryTile extends TileMultipart implements TIInventoryTile {
     }
 
     @Override
-    public void invList_$eq(LinkedList<IInventory> inventories) {
-        invList = inventories;
-    }
-
-    @Override
-    public Tuple2<IInventory, Object>[] slotMap() {
-        return slotMap;
-    }
-
-    @Override
-    public void slotMap_$eq(Tuple2<IInventory, Object>[] slots) {
-        slotMap = slots;
-    }
-
-    @Override
-    public void codechicken$multipart$scalatraits$TIInventoryTile$$super$copyFrom(TileMultipart that) {
-        super.copyFrom(that);
-    }
-
-    @Override
-    public void codechicken$multipart$scalatraits$TIInventoryTile$$super$bindPart(TMultiPart part) {
-        super.bindPart(part);
-    }
-
-    @Override
-    public void codechicken$multipart$scalatraits$TIInventoryTile$$super$partRemoved(TMultiPart part, int position) {
-        super.partRemoved(part, position);
-    }
-
-    @Override
-    public void codechicken$multipart$scalatraits$TIInventoryTile$$super$clearParts() {
-        super.clearParts();
-    }
-
-    @Override
     public void copyFrom(TileMultipart that) {
-        codechicken$multipart$scalatraits$TIInventoryTile$$super$copyFrom(that);
+        super.copyFrom(that);
         if (that instanceof TIInventoryTile) {
             invList = ((TIInventoryTile) that).invList();
             rebuildSlotMap();
@@ -72,7 +35,7 @@ public class JInventoryTile extends TileMultipart implements TIInventoryTile {
 
     @Override
     public void bindPart(TMultiPart part) {
-        codechicken$multipart$scalatraits$TIInventoryTile$$super$bindPart(part);
+        super.bindPart(part);
         if (part instanceof IInventory) {
             invList.add((IInventory) part);
             rebuildSlotMap();
@@ -81,7 +44,7 @@ public class JInventoryTile extends TileMultipart implements TIInventoryTile {
 
     @Override
     public void partRemoved(TMultiPart part, int position) {
-        codechicken$multipart$scalatraits$TIInventoryTile$$super$partRemoved(part, position);
+        super.partRemoved(part, position);
         if (part instanceof IInventory) {
             invList.remove(part);
             rebuildSlotMap();
@@ -89,11 +52,10 @@ public class JInventoryTile extends TileMultipart implements TIInventoryTile {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public void clearParts() {
-        codechicken$multipart$scalatraits$TIInventoryTile$$super$clearParts();
+        super.clearParts();
         invList.clear();
-        slotMap = (Tuple2<IInventory, Object>[]) new Tuple2[0];
+        slotMap = new InventorySlot[0];
     }
 
     @Override
@@ -102,19 +64,18 @@ public class JInventoryTile extends TileMultipart implements TIInventoryTile {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public void rebuildSlotMap() {
         int totalSlots = 0;
         for (IInventory inventory : invList) {
             totalSlots += inventory.getSizeInventory();
         }
 
-        Tuple2<IInventory, Object>[] rebuilt = (Tuple2<IInventory, Object>[]) new Tuple2[totalSlots];
+        InventorySlot[] rebuilt = new InventorySlot[totalSlots];
         int index = 0;
         for (IInventory inventory : invList) {
             int size = inventory.getSizeInventory();
             for (int slot = 0; slot < size; slot++) {
-                rebuilt[index++] = new Tuple2<IInventory, Object>(inventory, Integer.valueOf(slot));
+                rebuilt[index++] = new InventorySlot(inventory, slot);
             }
         }
         slotMap = rebuilt;
@@ -127,26 +88,26 @@ public class JInventoryTile extends TileMultipart implements TIInventoryTile {
 
     @Override
     public ItemStack getStackInSlot(int slot) {
-        Tuple2<IInventory, Object> entry = slotMap[slot];
-        return entry._1().getStackInSlot(((Number) entry._2()).intValue());
+        InventorySlot entry = slotMap[slot];
+        return entry.inventory().getStackInSlot(entry.slot());
     }
 
     @Override
     public ItemStack decrStackSize(int slot, int amount) {
-        Tuple2<IInventory, Object> entry = slotMap[slot];
-        return entry._1().decrStackSize(((Number) entry._2()).intValue(), amount);
+        InventorySlot entry = slotMap[slot];
+        return entry.inventory().decrStackSize(entry.slot(), amount);
     }
 
     @Override
     public ItemStack getStackInSlotOnClosing(int slot) {
-        Tuple2<IInventory, Object> entry = slotMap[slot];
-        return entry._1().getStackInSlotOnClosing(((Number) entry._2()).intValue());
+        InventorySlot entry = slotMap[slot];
+        return entry.inventory().getStackInSlotOnClosing(entry.slot());
     }
 
     @Override
     public void setInventorySlotContents(int slot, ItemStack stack) {
-        Tuple2<IInventory, Object> entry = slotMap[slot];
-        entry._1().setInventorySlotContents(((Number) entry._2()).intValue(), stack);
+        InventorySlot entry = slotMap[slot];
+        entry.inventory().setInventorySlotContents(entry.slot(), stack);
     }
 
     @Override
@@ -177,8 +138,8 @@ public class JInventoryTile extends TileMultipart implements TIInventoryTile {
 
     @Override
     public boolean isItemValidForSlot(int slot, ItemStack stack) {
-        Tuple2<IInventory, Object> entry = slotMap[slot];
-        return entry._1().isItemValidForSlot(((Number) entry._2()).intValue(), stack);
+        InventorySlot entry = slotMap[slot];
+        return entry.inventory().isItemValidForSlot(entry.slot(), stack);
     }
 
     @Override
@@ -204,18 +165,38 @@ public class JInventoryTile extends TileMultipart implements TIInventoryTile {
 
     @Override
     public boolean canInsertItem(int slot, ItemStack stack, int side) {
-        Tuple2<IInventory, Object> entry = slotMap[slot];
-        IInventory inventory = entry._1();
+        InventorySlot entry = slotMap[slot];
+        IInventory inventory = entry.inventory();
         return !(inventory instanceof ISidedInventory)
-                || ((ISidedInventory) inventory).canInsertItem(((Number) entry._2()).intValue(), stack, side);
+                || ((ISidedInventory) inventory).canInsertItem(entry.slot(), stack, side);
     }
 
     @Override
     public boolean canExtractItem(int slot, ItemStack stack, int side) {
-        Tuple2<IInventory, Object> entry = slotMap[slot];
-        IInventory inventory = entry._1();
+        InventorySlot entry = slotMap[slot];
+        IInventory inventory = entry.inventory();
         return !(inventory instanceof ISidedInventory)
-                || ((ISidedInventory) inventory).canExtractItem(((Number) entry._2()).intValue(), stack, side);
+                || ((ISidedInventory) inventory).canExtractItem(entry.slot(), stack, side);
+    }
+}
+
+/** One flattened slot: the part inventory and its local slot index. */
+final class InventorySlot {
+
+    private final IInventory inventory;
+    private final int slot;
+
+    InventorySlot(IInventory inventory, int slot) {
+        this.inventory = inventory;
+        this.slot = slot;
+    }
+
+    IInventory inventory() {
+        return inventory;
+    }
+
+    int slot() {
+        return slot;
     }
 }
 

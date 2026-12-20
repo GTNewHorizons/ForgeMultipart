@@ -31,6 +31,7 @@ import codechicken.microblock.MicroblockClass;
 import codechicken.microblock.MicroblockGenerator;
 import codechicken.microblock.PostMicroClass$;
 import codechicken.multipart.TileMultipart;
+import codechicken.multipart.asm.ASMMixinCompiler;
 import codechicken.multipart.examples.IlluminatedMicroMaterial;
 import codechicken.multipart.examples.IlluminatedMicroblockExample;
 import codechicken.multipart.examples.IlluminatedMicroblockTrait;
@@ -167,8 +168,8 @@ class IlluminatedMicroblockFunctionalTest {
                     .filter(m -> m.name.equals("renderDynamic")).findFirst().get();
             assertTrue(render.visibleAnnotations.stream().anyMatch(a -> a.desc.endsWith("/SideOnly;")));
             render.visibleAnnotations.clear(); // Keep just this body for the headless compiler probe.
-            MixinClassesFunctionalTest.COMPILER.registerJavaTrait(input);
-            Class<?> composite = MixinClassesFunctionalTest.COMPILER.mixinClasses(
+            ASMMixinCompiler.registerJavaTrait(input);
+            Class<?> composite = ASMMixinCompiler.mixinClasses(
                     "codechicken/multipart/test/IlluminatedClientComposite",
                     "codechicken/microblock/Microblock",
                     MixinClassesFunctionalTest.seq("codechicken/microblock/FaceMicroblockTrait", input.name));

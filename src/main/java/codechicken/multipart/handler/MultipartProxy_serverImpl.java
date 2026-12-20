@@ -14,7 +14,7 @@ import codechicken.lib.world.TileChunkLoadHook;
 import codechicken.lib.world.WorldExtensionManager;
 import codechicken.multipart.BlockMultipart;
 import codechicken.multipart.MultipartGenerator;
-import codechicken.multipart.TickScheduler$;
+import codechicken.multipart.TickScheduler;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.registry.GameRegistry;
@@ -93,7 +93,7 @@ public class MultipartProxy_serverImpl {
         PacketCustom.assignHandler(MultipartSPH$.MODULE$.channel(), MultipartSPH$.MODULE$);
         PacketCustom.assignHandshakeHandler(MultipartSPH$.MODULE$.registryChannel(), MultipartSPH$.MODULE$);
 
-        WorldExtensionManager.registerWorldExtension(TickScheduler$.MODULE$);
+        WorldExtensionManager.registerWorldExtension(TickScheduler.instantiator());
         TileChunkLoadHook.init();
 
         MultipartCompatiblity.load();

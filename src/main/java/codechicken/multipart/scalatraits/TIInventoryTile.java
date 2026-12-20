@@ -9,26 +9,11 @@ import net.minecraft.item.ItemStack;
 
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
-import scala.Tuple2;
 
 /** Consumer-facing inventory contract implemented by the generated multipart tile. */
 public interface TIInventoryTile extends ISidedInventory {
 
-    void codechicken$multipart$scalatraits$TIInventoryTile$$super$copyFrom(TileMultipart that);
-
-    void codechicken$multipart$scalatraits$TIInventoryTile$$super$bindPart(TMultiPart part);
-
-    void codechicken$multipart$scalatraits$TIInventoryTile$$super$partRemoved(TMultiPart part, int position);
-
-    void codechicken$multipart$scalatraits$TIInventoryTile$$super$clearParts();
-
     LinkedList<IInventory> invList();
-
-    void invList_$eq(LinkedList<IInventory> inventories);
-
-    Tuple2<IInventory, Object>[] slotMap();
-
-    void slotMap_$eq(Tuple2<IInventory, Object>[] slots);
 
     void copyFrom(TileMultipart that);
 

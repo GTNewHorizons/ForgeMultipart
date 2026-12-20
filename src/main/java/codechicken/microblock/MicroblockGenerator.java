@@ -2,7 +2,9 @@ package codechicken.microblock;
 
 import java.util.BitSet;
 
-import scala.collection.Seq;
+import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
+import codechicken.multipart.asm.ASMMixinFactory;
+import codechicken.multipart.asm.ScratchBitSet;
 
 public final class MicroblockGenerator {
 
@@ -21,27 +23,29 @@ public final class MicroblockGenerator {
         void addTraits(BitSet traits, MicroblockClass microClass, boolean client);
     }
 
+    private static final ASMMixinFactory<Microblock> FACTORY = new ASMMixinFactory<>(Microblock.class, Integer.TYPE);
+    private static final ScratchBitSet SCRATCH = new ScratchBitSet();
+
     private MicroblockGenerator() {}
 
     public static Class<Microblock> baseType() {
-        return MicroblockGenerator$.MODULE$.baseType();
+        return FACTORY.baseType();
     }
 
-    @SuppressWarnings("rawtypes")
-    public static Object construct(BitSet traits, Seq arguments) {
-        return MicroblockGenerator$.MODULE$.construct(traits, arguments);
+    public static Microblock construct(BitSet traits, Object... arguments) {
+        return FACTORY.construct(traits, arguments);
     }
 
     public static int getId(String trait) {
-        return MicroblockGenerator$.MODULE$.getId(trait);
+        return FACTORY.getId(trait);
     }
 
     /**
-     * Registers an already loadable trait, including retained Scala trait interfaces. For a Java source trait that FMP
-     * must rewrite into an interface, use {@link #registerTrait(String)} before its class is loaded instead.
+     * Registers an already loadable trait. For a Java source trait that FMP must rewrite into an interface, use
+     * {@link #registerTrait(String)} before its class is loaded instead.
      */
     public static int registerTrait(Class<?> trait) {
-        return MicroblockGenerator$.MODULE$.registerTrait(trait);
+        return FACTORY.registerTrait(trait);
     }
 
     /**
@@ -59,18 +63,18 @@ public final class MicroblockGenerator {
      * a Java class. Use stable Microblock methods or a separately declared capability interface for consumer dispatch.
      *
      * The material's {@link IGeneratedMaterial#addTraits(BitSet, MicroblockClass, boolean)} callback adds this ID to
-     * each requested shape/side. Registration does not register a material or remove the retained Scala trait path.
+     * each requested shape/side. Registration does not register a material.
      */
     public static int registerTrait(String trait) {
-        return MicroblockGenerator$.MODULE$.registerTrait(trait);
+        return FACTORY.registerTrait(trait);
     }
 
     public static BitSet getBitSet() {
-        return MicroblockGenerator$.MODULE$.getBitSet();
+        return SCRATCH.getBitSet();
     }
 
     public static BitSet freshBitSet() {
-        return MicroblockGenerator$.MODULE$.freshBitSet();
+        return SCRATCH.freshBitSet();
     }
 
     /**
@@ -95,6 +99,14 @@ public final class MicroblockGenerator {
      * @param client     true for client traits, false for server traits
      */
     public static Microblock create(MicroblockClass microClass, int material, boolean client) {
-        return MicroblockGenerator$.MODULE$.create(microClass, material, client);
+        BitSet traits = freshBitSet();
+        traits.set(microClass.baseTraitId());
+        if (client) traits.set(microClass.clientTraitId());
+
+        IMicroMaterial resolved = MicroMaterialRegistry.getMaterial(material);
+        if (resolved instanceof IGeneratedMaterial)
+            ((IGeneratedMaterial) resolved).addTraits(traits, microClass, client);
+
+        return construct(traits, Integer.valueOf(material));
     }
 }

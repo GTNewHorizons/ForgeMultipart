@@ -30,7 +30,7 @@ import org.objectweb.asm.tree.MethodNode;
 
 import codechicken.lib.asm.ASMHelper;
 import codechicken.lib.config.ConfigTag;
-import codechicken.multipart.asm.DebugPrinter$;
+import codechicken.multipart.asm.DebugPrinter;
 import codechicken.multipart.handler.MultipartProxy;
 
 class DebugPrinterFunctionalTest {
@@ -83,7 +83,7 @@ class DebugPrinterFunctionalTest {
     void logsOnlyOnCumulativeThresholdCrossingsEvenWhenDumpingIsDisabled(@TempDir Path root) throws Exception {
         for (boolean enabled : new boolean[] { false, true }) {
             Object printer = printer(root.resolve(Boolean.toString(enabled)), enabled);
-            Logger logger = (Logger) printer.getClass().getMethod("logger").invoke(printer);
+            Logger logger = (Logger) ((Class<?>) printer).getMethod("logger").invoke(printer);
             assertEquals("Multipart ASM", logger.getName());
             Level previousLevel = logger.getLevel();
             boolean previousAdditive = logger.isAdditive();
@@ -93,7 +93,7 @@ class DebugPrinterFunctionalTest {
             try {
                 logger.setLevel(Level.DEBUG);
                 logger.setAdditive(false);
-                Method defined = printer.getClass().getMethod("defined", String.class, byte[].class);
+                Method defined = ((Class<?>) printer).getMethod("defined", String.class, byte[].class);
                 defined.invoke(printer, "first", new byte[15999]);
                 assertTrue(appender.messages.isEmpty());
                 defined.invoke(printer, "boundary", new byte[1]);
@@ -119,7 +119,7 @@ class DebugPrinterFunctionalTest {
     }
 
     private static void dump(Object printer, String name) throws Exception {
-        printer.getClass().getMethod("dump", String.class, byte[].class).invoke(printer, name, classBytes());
+        ((Class<?>) printer).getMethod("dump", String.class, byte[].class).invoke(printer, name, classBytes());
     }
 
     private static byte[] classBytes() {
@@ -132,13 +132,13 @@ class DebugPrinterFunctionalTest {
     private static Object printer(Path directory, boolean enabled) throws Exception {
         // Redirect only the hard-coded path; execute the real constructor and methods in an isolated loader.
         ClassNode node = new ClassNode();
-        try (InputStream input = DebugPrinter$.class.getResourceAsStream("DebugPrinter$.class")) {
+        try (InputStream input = DebugPrinter.class.getResourceAsStream("DebugPrinter.class")) {
             assertNotNull(input);
             new ClassReader(input).accept(node, 0);
         }
         int paths = 0;
         for (MethodNode method : node.methods) {
-            if (!method.name.equals("<init>")) continue;
+            if (!method.name.equals("<clinit>")) continue;
             for (AbstractInsnNode instruction : method.instructions.toArray()) {
                 if (instruction instanceof LdcInsnNode && "asm/multipart".equals(((LdcInsnNode) instruction).cst)) {
                     ((LdcInsnNode) instruction).cst = directory.toAbsolutePath().toString();
@@ -149,16 +149,16 @@ class DebugPrinterFunctionalTest {
         assertEquals(1, paths, "Never initialize a test copy with the live dev dump path");
         ClassWriter writer = new ClassWriter(0);
         node.accept(writer);
-        Class<?> type = new FixtureClassLoader(DebugPrinter$.class.getClassLoader()).define(writer.toByteArray());
+        Class<?> type = new FixtureClassLoader(DebugPrinter.class.getClassLoader()).define(writer.toByteArray());
         ConfigTag tag = MultipartProxy.config().getTag("debug_asm");
         String previous = tag.value;
         try {
             // In-memory override only: do not save or rewrite the development config file.
             tag.value = Boolean.toString(enabled);
-            Object printer = type.getField("MODULE$").get(null);
-            assertEquals(enabled, type.getMethod("debug").invoke(printer));
-            assertEquals(directory.toAbsolutePath().toFile(), type.getMethod("dir").invoke(printer));
-            return printer;
+            // The first static call runs the copy's initializer, and with it the startup cleanup.
+            assertEquals(enabled, type.getMethod("debug").invoke(null));
+            assertEquals(directory.toAbsolutePath().toFile(), type.getMethod("dir").invoke(null));
+            return type;
         } finally {
             tag.value = previous;
         }

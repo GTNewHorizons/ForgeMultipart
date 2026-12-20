@@ -1,6 +1,5 @@
 package codechicken.multipart;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,69 +34,51 @@ class MultipartGeneratorCharacterizationTest {
             "silentAddTile(Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;Lnet/minecraft/tileentity/TileEntity;)V");
 
     @Test
-    void keepsExactFacadeCompanionAndScalaMapSurfaceWithoutInitializingForge() throws Exception {
+    void keepsExactStaticSurfaceWithoutInitializingForge() throws Exception {
         Set<String> facade = new TreeSet<>(FACADE);
-        facade.add(
-                "generateCompositeTile(Lnet/minecraft/tileentity/TileEntity;Ljava/lang/Iterable;Z)"
-                        + "Lcodechicken/multipart/TileMultipart;");
-        assertEquals(facade, publicMethods(MultipartGenerator.class));
-        Set<String> companion = new TreeSet<>(FACADE);
-        companion.removeAll(signatures("freshBitSet()Ljava/util/BitSet;", "getBitSet()Ljava/util/BitSet;"));
-        companion.addAll(
+        facade.addAll(
                 signatures(
-                        "bitSets()Ljava/lang/ThreadLocal;",
-                        "codechicken$multipart$MultipartGenerator$$interfaceTraitMap(Z)Lscala/collection/mutable/Map;",
-                        "codechicken$multipart$MultipartGenerator$$traitsForPart(Lcodechicken/multipart/TMultiPart;Z)Ljava/util/BitSet;",
-                        "addPart(Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;Lcodechicken/multipart/TMultiPart;)"
+                        "generateCompositeTile(Lnet/minecraft/tileentity/TileEntity;Ljava/lang/Iterable;Z)"
                                 + "Lcodechicken/multipart/TileMultipart;",
-                        "generateCompositeTile(Lnet/minecraft/tileentity/TileEntity;Lscala/collection/Iterable;Z)"
-                                + "Lcodechicken/multipart/TileMultipart;",
-                        "partRemoved(Lcodechicken/multipart/TileMultipart;)Lcodechicken/multipart/TileMultipart;",
                         "registerTileClass(Ljava/lang/Class;Ljava/util/BitSet;)V"));
-        assertEquals(companion, publicMethods(MultipartGenerator$.class));
-        for (Class<?> type : new Class<?>[] { MultipartGenerator.class, MultipartGenerator$.class }) {
-            assertTrue(Modifier.isPublic(type.getModifiers()));
-            assertTrue(Modifier.isFinal(type.getModifiers()));
-            assertSame(Object.class, type.getSuperclass());
-        }
-        assertArrayEquals(new Class<?>[] { ScratchBitSet.class }, MultipartGenerator$.class.getInterfaces());
-        assertEquals(0, MultipartGenerator.class.getDeclaredFields().length);
-        assertEquals(8, MultipartGenerator$.class.getDeclaredFields().length);
+        assertEquals(facade, publicMethods(MultipartGenerator.class));
+        assertTrue(Modifier.isPublic(MultipartGenerator.class.getModifiers()));
+        assertTrue(Modifier.isFinal(MultipartGenerator.class.getModifiers()));
+        assertSame(Object.class, MultipartGenerator.class.getSuperclass());
+        assertEquals(0, MultipartGenerator.class.getInterfaces().length);
         for (String name : new String[] { "tileTraitMap", "interfaceTraitMap_c", "interfaceTraitMap_s",
                 "partTraitMap_c", "partTraitMap_s" }) {
-            Field field = MultipartGenerator$.class.getDeclaredField(name);
-            assertSame(scala.collection.mutable.Map.class, field.getType());
-            assertEquals(Modifier.PRIVATE | Modifier.FINAL, field.getModifiers());
+            Field field = MultipartGenerator.class.getDeclaredField(name);
+            assertSame(java.util.Map.class, field.getType());
+            assertEquals(Modifier.PRIVATE | Modifier.STATIC | Modifier.FINAL, field.getModifiers());
         }
-        Field module = MultipartGenerator$.class.getDeclaredField("MODULE$");
-        assertSame(MultipartGenerator$.class, module.getType());
-        assertEquals(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL, module.getModifiers());
-        assertTrue(Modifier.isPrivate(MultipartGenerator$.class.getDeclaredConstructor().getModifiers()));
+        assertSame(ScratchBitSet.class, MultipartGenerator.class.getDeclaredField("SCRATCH").getType());
+        assertTrue(Modifier.isPrivate(MultipartGenerator.class.getDeclaredConstructor().getModifiers()));
     }
 
     @Test
-    void keepsSideSafeProxyCallbackAndCompanionOnlyGenerationCall() throws Exception {
+    void keepsSideSafeProxyCallbackAndGenerationCalls() throws Exception {
         assertCall(
-                MultipartGenerator$.class,
+                MultipartGenerator.class,
                 "registerTileClass",
                 Opcodes.INVOKEVIRTUAL,
                 "codechicken/multipart/handler/MultipartProxy$",
                 "onTileClassBuilt",
                 "(Ljava/lang/Class;)V");
         assertCall(
-                codechicken.multipart.asm.MultipartMixinFactory$.class,
+                Class.forName("codechicken.multipart.asm.MultipartMixinFactory$1"),
                 "onCompiled",
-                Opcodes.INVOKEVIRTUAL,
-                "codechicken/multipart/MultipartGenerator$",
+                Opcodes.INVOKESTATIC,
+                "codechicken/multipart/MultipartGenerator",
                 "registerTileClass",
                 "(Ljava/lang/Class;Ljava/util/BitSet;)V");
         assertCall(
                 MultipartHelper.class,
                 "createTileFromParts",
-                Opcodes.INVOKEVIRTUAL,
-                "codechicken/multipart/MultipartGenerator$",
+                Opcodes.INVOKESTATIC,
+                "codechicken/multipart/MultipartGenerator",
                 "generateCompositeTile",
-                "(Lnet/minecraft/tileentity/TileEntity;Lscala/collection/Iterable;Z)Lcodechicken/multipart/TileMultipart;");
+                "(Lnet/minecraft/tileentity/TileEntity;Ljava/lang/Iterable;Z)Lcodechicken/multipart/TileMultipart;");
     }
 
     private static Set<String> publicMethods(Class<?> type) {

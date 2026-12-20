@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Consumer;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -22,17 +21,11 @@ import org.junit.jupiter.api.Test;
 
 import codechicken.lib.raytracer.ExtendedMOP;
 import codechicken.multipart.examples.PartTraversalExample;
-import scala.Function1;
-import scala.Tuple2;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
-import scala.runtime.AbstractFunction1;
-import scala.runtime.BoxedUnit;
 
 /**
- * Covers the part of TileMultipart that does not need a world: list storage, the operate guard, and the pure predicates
- * built on top of them. Anything touching worldObj, the registry or packets is exercised by the Forge server suite
- * instead, because it cannot run headless.
+ * Covers the part of TileMultipart that does not need a world: list storage, the traversal guard, and the pure
+ * predicates built on top of them. Anything touching worldObj, the registry or packets is exercised by the Forge server
+ * suite instead, because it cannot run headless.
  */
 class TileMultipartCharacterizationTest {
 
@@ -42,7 +35,7 @@ class TileMultipartCharacterizationTest {
     void aFreshTileHoldsNoPartsAndDoesNotTick() {
         TileMultipart tile = new TileMultipart();
 
-        assertEquals(0, tile.partList().size());
+        assertEquals(0, tile.jPartList().size());
         assertTrue(tile.jPartList().isEmpty());
         assertFalse(tile.canUpdate());
         assertNull(tile.partMap(0));
@@ -65,13 +58,13 @@ class TileMultipartCharacterizationTest {
     @Test
     void thePartListIsReplacedRatherThanMutated() {
         TileMultipart tile = new TileMultipart();
-        Seq<TMultiPart> before = tile.partList();
+        List<TMultiPart> before = tile.jPartList();
 
         tile.addPart_do(new CountingPart("a"));
 
-        assertNotSame(before, tile.partList(), "Each mutation must publish a new immutable Seq");
-        assertEquals(0, before.size(), "The previously published Seq must not change under a caller");
-        assertEquals(1, tile.partList().size());
+        assertNotSame(before, tile.jPartList(), "Each mutation must publish a new list");
+        assertEquals(0, before.size(), "The previously published list must not change under a caller");
+        assertEquals(1, tile.jPartList().size());
     }
 
     @Test
@@ -82,7 +75,6 @@ class TileMultipartCharacterizationTest {
 
         assertEquals(1, tile.jPartList().size());
         assertSame(part, tile.jPartList().get(0));
-        assertSame(part, tile.partList().apply(0));
     }
 
     @Test
@@ -103,123 +95,18 @@ class TileMultipartCharacterizationTest {
     }
 
     @Test
-    void readQueriesAndPublishedViewsAcceptAMutableSeq() {
-        TileMultipart tile = new TileMultipart();
-        List<TMultiPart> backing = new ArrayList<>();
-        backing.add(new LightPart(4));
-        tile.partList_$eq(JavaConversions.asScalaBuffer(backing));
-        List<TMultiPart> publishedView = tile.jPartList();
-
-        assertEquals(4, tile.getLightValue());
-        assertFalse(tile.canPlaceTorchOnTop());
-
-        TorchSupportingPart support = new TorchSupportingPart();
-        backing.add(new LightPart(11));
-        backing.add(support);
-
-        assertEquals(3, publishedView.size(), "The Java ABI exposes a live view of the supplied Seq");
-        assertSame(support, tile.partList().apply(2));
-        assertEquals(11, tile.getLightValue());
-        assertTrue(tile.canPlaceTorchOnTop());
-    }
-
-    @Test
     void clearPartsEmptiesTheList() {
         TileMultipart tile = new TileMultipart();
         tile.addPart_do(new CountingPart("a"));
 
         tile.clearParts();
 
-        assertEquals(0, tile.partList().size());
+        assertEquals(0, tile.jPartList().size());
         assertTrue(tile.jPartList().isEmpty());
     }
 
     @Test
-    void overriddenPartListDrivesQueriesAndCallbacks() {
-        AccessorTile tile = new AccessorTile();
-        CountingPart first = new CountingPart("first");
-        RayTracingPart hit = new RayTracingPart("hit", 1d);
-        tile.parts = seq(first, new LightPart(13), new TorchSupportingPart(), hit);
-        tile.loadFrom(new TileMultipart());
-
-        assertEquals(4, tile.jPartList().size());
-        assertSame(tile, first.tile());
-        assertEquals(13, tile.getLightValue());
-        assertTrue(tile.canPlaceTorchOnTop());
-        assertFalse(tile.canReplacePart(first, hit));
-        tile.onChunkLoad();
-        assertEquals(1, first.chunkLoads);
-        tile.parts = seq(new RayTracingPart("missing", null), hit);
-        assertEquals(1, index(tile.collisionRayTrace(ORIGIN, ORIGIN)));
-        tile.harvestPart(1, null, null);
-        assertEquals(1, hit.harvests);
-    }
-
-    @Test
-    void overriddenPartListReceivesMutationsAndCopies() {
-        AccessorTile source = new AccessorTile();
-        CountingPart first = new CountingPart("first");
-        Seq<TMultiPart> before = source.parts;
-        source.addPart_do(first);
-        assertEquals(1, source.writes);
-        assertEquals(seq(first), source.parts);
-        assertTrue(before.isEmpty());
-
-        AccessorTile target = new AccessorTile();
-        target.copyFrom(source);
-        assertEquals(1, target.writes);
-        assertSame(source.parts, target.parts);
-        target.loadFrom(source);
-        assertSame(target, first.tile());
-        target.clearParts();
-        assertEquals(2, target.writes);
-        assertTrue(target.parts.isEmpty());
-        assertEquals(seq(first), source.parts);
-    }
-
-    @Test
-    void overriddenPartListKeepsTheCapturedTraversalAndDetachedPartGuard() {
-        AccessorTile tile = new AccessorTile();
-        CountingPart first = new CountingPart("first");
-        CountingPart removed = new CountingPart("removed");
-        CountingPart last = new CountingPart("last");
-        CountingPart added = new CountingPart("added");
-        tile.parts = seq(first, removed, last);
-        tile.loadFrom(new TileMultipart());
-        List<String> visited = new ArrayList<>();
-
-        tile.operate(action(part -> {
-            visited.add(part.getType());
-            if (part == first) {
-                tile.partList_$eq(seq(first, last, added));
-                removed.tile_$eq(null);
-                added.bind(tile);
-            }
-        }));
-
-        assertEquals(Arrays.asList("first", "last"), visited);
-        assertEquals(seq(first, last, added), tile.parts);
-    }
-
-    @Test
-    void overriddenPartListKeepsLightAndResistanceLookupOrder() {
-        int[] reads = { 0 };
-        TileMultipart tile = new TileMultipart() {
-
-            @Override
-            public Seq<TMultiPart> partList() {
-                return ++reads[0] == 1 ? seq(new ResistancePart(9f)) : seq(new LightPart(13));
-            }
-        };
-        assertEquals(13, tile.getLightValue());
-        assertEquals(2, reads[0]);
-        reads[0] = 0;
-        assertEquals(9f, tile.getExplosionResistance(null));
-        assertEquals(1, reads[0]);
-    }
-
-    @Test
-    void operateSkipsPartsWhoseTileHasBeenCleared() {
+    void forEachPartSkipsPartsWhoseTileHasBeenCleared() {
         TileMultipart tile = new TileMultipart();
         CountingPart kept = new CountingPart("a");
         CountingPart detached = new CountingPart("b");
@@ -234,7 +121,7 @@ class TileMultipartCharacterizationTest {
     }
 
     @Test
-    void operateDoesNotVisitPartsAddedByItsCallback() {
+    void forEachPartDoesNotVisitPartsAddedByItsCallback() {
         TileMultipart tile = new TileMultipart();
         CountingPart first = new CountingPart("first");
         CountingPart second = new CountingPart("second");
@@ -243,19 +130,19 @@ class TileMultipartCharacterizationTest {
         tile.addPart_do(first);
         tile.addPart_do(second);
 
-        tile.operate(action(part -> {
+        tile.forEachPart(part -> {
             visited.add(part.getType());
             if (part == first) {
                 tile.addPart_do(added);
             }
-        }));
+        });
 
         assertEquals(Arrays.asList("first", "second"), visited);
         assertEquals(Arrays.asList(first, second, added), tile.jPartList());
     }
 
     @Test
-    void operateSkipsAPartDetachedByAnEarlierCallback() {
+    void forEachPartSkipsAPartDetachedByAnEarlierCallback() {
         TileMultipart tile = new TileMultipart();
         CountingPart first = new CountingPart("first");
         CountingPart detached = new CountingPart("detached");
@@ -265,31 +152,16 @@ class TileMultipartCharacterizationTest {
         tile.addPart_do(detached);
         tile.addPart_do(last);
 
-        tile.operate(action(part -> {
+        tile.forEachPart(part -> {
             visited.add(part.getType());
             if (part == first) {
-                tile.partList_$eq(seq(first, last));
+                tile.setPartList(seq(first, last));
                 detached.tile_$eq(null);
             }
-        }));
+        });
 
         assertEquals(Arrays.asList("first", "last"), visited);
         assertEquals(Arrays.asList(first, last), tile.jPartList());
-    }
-
-    @Test
-    void operateAcceptsAMutableSeqThroughThePublishedSetter() {
-        TileMultipart tile = new TileMultipart();
-        CountingPart first = new CountingPart("first");
-        CountingPart second = new CountingPart("second");
-        tile.addPart_do(first);
-        tile.addPart_do(second);
-        tile.partList_$eq(JavaConversions.asScalaBuffer(new ArrayList<>(tile.jPartList())));
-
-        tile.onChunkLoad();
-
-        assertEquals(1, first.chunkLoads);
-        assertEquals(1, second.chunkLoads);
     }
 
     @Test
@@ -299,7 +171,7 @@ class TileMultipartCharacterizationTest {
             CountingPart part = new CountingPart("transferred");
             oldTile.addPart_do(part);
             if (mutable) {
-                oldTile.partList_$eq(JavaConversions.asScalaBuffer(new ArrayList<>(oldTile.jPartList())));
+                oldTile.setPartList(new ArrayList<>(oldTile.jPartList()));
             }
             TileMultipart replacement = new TileMultipart();
             replacement.from(oldTile);
@@ -313,27 +185,7 @@ class TileMultipartCharacterizationTest {
     }
 
     @Test
-    void lifecycleCallbacksStillDispatchThroughAnOperateOverride() {
-        List<String> calls = new ArrayList<>();
-        TileMultipart tile = new TileMultipart() {
-
-            @Override
-            public void operate(Function1<TMultiPart, BoxedUnit> f) {
-                calls.add("operate");
-                super.operate(f);
-            }
-        };
-        CountingPart part = new CountingPart("part");
-        tile.addPart_do(part);
-
-        tile.onChunkLoad();
-        tile.onNeighborBlockChange();
-        assertEquals(Arrays.asList("operate", "operate"), calls);
-        assertEquals(1, part.chunkLoads);
-    }
-
-    @Test
-    void operateChecksOwnershipAndStopsAtTheOriginalCallbackFailure() {
+    void forEachPartChecksOwnershipAndStopsAtTheOriginalCallbackFailure() {
         TileMultipart tile = new TileMultipart();
         CountingPart detached = new CountingPart("detached");
         CountingPart rebound = new CountingPart("rebound");
@@ -346,21 +198,21 @@ class TileMultipartCharacterizationTest {
         List<String> visited = new ArrayList<>();
         IllegalStateException failure = new IllegalStateException("callback failed");
 
-        assertSame(failure, assertThrows(IllegalStateException.class, () -> tile.operate(action(part -> {
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> tile.forEachPart(part -> {
             visited.add(part.getType());
             throw failure;
-        }))));
+        })));
         assertEquals(Arrays.asList("last"), visited);
     }
 
     @Test
-    void javaTraversalKeepsAccessorDispatchAndCallbackMutationSemantics() {
-        AccessorTile tile = new AccessorTile();
+    void javaTraversalKeepsCallbackMutationSemantics() {
+        TileMultipart tile = new TileMultipart();
         CountingPart first = new CountingPart("first");
         CountingPart removed = new CountingPart("removed");
         CountingPart rebound = new CountingPart("rebound");
         CountingPart added = new CountingPart("added");
-        tile.parts = seq(first, removed, rebound);
+        tile.setPartList(seq(first, removed, rebound));
         tile.loadFrom(new TileMultipart());
         List<String> visited = new ArrayList<>();
         List<String> nested = new ArrayList<>();
@@ -368,7 +220,7 @@ class TileMultipartCharacterizationTest {
         tile.forEachPart(part -> {
             visited.add(part.getType());
             if (part == first) {
-                tile.partList_$eq(seq(first, rebound, added));
+                tile.setPartList(seq(first, rebound, added));
                 removed.bind(null);
                 rebound.bind(new TileMultipart());
                 added.bind(tile);
@@ -381,45 +233,18 @@ class TileMultipartCharacterizationTest {
     }
 
     @Test
-    void javaTraversalUsesTheLegacyOverrideAndDoesNotReplaceItsLifecycleHook() {
-        CountingPart supplied = new CountingPart("supplied");
-        List<String> calls = new ArrayList<>();
-        TileMultipart tile = new TileMultipart() {
-
-            @Override
-            public void operate(Function1<TMultiPart, BoxedUnit> f) {
-                calls.add("operate");
-                f.apply(supplied);
-            }
-
-            @Override
-            public void forEachPart(Consumer<TMultiPart> consumer) {
-                calls.add("forEachPart");
-                super.forEachPart(consumer);
-            }
-        };
-        List<TMultiPart> visited = new ArrayList<>();
-        tile.forEachPart(visited::add);
-        tile.onChunkLoad();
-
-        assertEquals(Arrays.asList("forEachPart", "operate", "operate"), calls);
-        assertEquals(Arrays.asList(supplied), visited);
-        assertEquals(1, supplied.chunkLoads);
-    }
-
-    @Test
     void javaTraversalRetainsMutableSequenceAndCallbackFailureBehavior() {
         TileMultipart tile = new TileMultipart();
         tile.forEachPart(null);
         CountingPart detached = new CountingPart("detached");
-        tile.partList_$eq(seq(detached));
+        tile.setPartList(seq(detached));
         tile.forEachPart(null);
         detached.bind(tile);
         assertThrows(NullPointerException.class, () -> tile.forEachPart(null));
 
         CountingPart last = new CountingPart("last");
         last.bind(tile);
-        tile.partList_$eq(JavaConversions.asScalaBuffer(new ArrayList<>(Arrays.asList(detached, last))));
+        tile.setPartList(new ArrayList<>(Arrays.asList(detached, last)));
         List<TMultiPart> visited = new ArrayList<>();
         tile.forEachPart(visited::add);
         assertEquals(Arrays.asList(detached, last), visited);
@@ -546,7 +371,7 @@ class TileMultipartCharacterizationTest {
 
         // The round trip every click, activate, harvest and pick block depends on.
         for (ExtendedMOP hit : hits(tile)) {
-            TMultiPart part = tile.partList().apply(index(hit));
+            TMultiPart part = tile.jPartList().get(index(hit));
             assertSame(hit, ((RayTracingPart) part).produced);
         }
     }
@@ -560,7 +385,7 @@ class TileMultipartCharacterizationTest {
 
         ExtendedMOP hit = hits(tile).get(0);
 
-        assertEquals("subhit", ExtendedMOP.<Tuple2<Object, Object>>getData(hit)._2());
+        assertEquals("subhit", ((PartHitData) hit.data).data);
         assertEquals(-1, hit.subHit, "data is assigned directly, so subHit keeps its default");
     }
 
@@ -611,40 +436,11 @@ class TileMultipartCharacterizationTest {
     }
 
     private static int index(ExtendedMOP hit) {
-        return (Integer) ExtendedMOP.<Tuple2<Object, Object>>getData(hit)._1();
+        return BlockMultipart.hitPartIndex(hit);
     }
 
-    private static Seq<TMultiPart> seq(TMultiPart... parts) {
-        List<TMultiPart> list = new ArrayList<>(Arrays.asList(parts));
-        return JavaConversions.asScalaBuffer(list).toList();
-    }
-
-    private static AbstractFunction1<TMultiPart, BoxedUnit> action(Consumer<TMultiPart> action) {
-        return new AbstractFunction1<TMultiPart, BoxedUnit>() {
-
-            @Override
-            public BoxedUnit apply(TMultiPart part) {
-                action.accept(part);
-                return BoxedUnit.UNIT;
-            }
-        };
-    }
-
-    private static final class AccessorTile extends TileMultipart {
-
-        private Seq<TMultiPart> parts = seq();
-        private int writes;
-
-        @Override
-        public Seq<TMultiPart> partList() {
-            return parts;
-        }
-
-        @Override
-        public void partList_$eq(Seq<TMultiPart> value) {
-            writes++;
-            parts = value;
-        }
+    private static List<TMultiPart> seq(TMultiPart... parts) {
+        return Arrays.asList(parts);
     }
 
     private static class CountingPart extends TMultiPart {

@@ -1,5 +1,9 @@
 package codechicken.multipart.asm;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import org.objectweb.asm.Type;
@@ -9,11 +13,6 @@ import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TryCatchBlockNode;
-
-import scala.collection.Iterable;
-import scala.collection.mutable.HashMap;
-import scala.collection.mutable.ListBuffer;
-import scala.collection.mutable.Map;
 
 /** Symbolic operand stack and locals of one method, driven instruction by instruction. */
 public class StackAnalyser {
@@ -26,10 +25,9 @@ public class StackAnalyser {
         return width(Type.getType(s));
     }
 
-    public static int width(Iterable<Type> types) {
+    public static int width(Type... types) {
         int sum = 0;
-        scala.collection.Iterator<Type> it = types.iterator();
-        while (it.hasNext()) sum += width(it.next());
+        for (Type type : types) sum += width(type);
         return sum;
     }
 
@@ -791,8 +789,8 @@ public class StackAnalyser {
 
     private final Type owner;
     private final MethodNode m;
-    private final ListBuffer<StackEntry> stack = new ListBuffer<>();
-    private final ListBuffer<LocalEntry> locals = new ListBuffer<>();
+    private final List<StackEntry> stack = new ArrayList<>();
+    private final List<LocalEntry> locals = new ArrayList<>();
     private final Map<LabelNode, TryCatchBlockNode> catchHandlers = new HashMap<>();
 
     public StackAnalyser(Type owner, MethodNode m) {
@@ -809,16 +807,15 @@ public class StackAnalyser {
         return m;
     }
 
-    public ListBuffer<StackEntry> stack() {
+    public List<StackEntry> stack() {
         return stack;
     }
 
-    public ListBuffer<LocalEntry> locals() {
+    public List<LocalEntry> locals() {
         return locals;
     }
 
-    // Name kept from the Scala original, which characterization tests and overrides still use.
-    public Map<LabelNode, TryCatchBlockNode> codechicken$multipart$asm$StackAnalyser$$catchHandlers() {
+    public Map<LabelNode, TryCatchBlockNode> catchHandlers() {
         return catchHandlers;
     }
 
@@ -838,24 +835,20 @@ public class StackAnalyser {
         return stack.remove(stack.size() - i - 1);
     }
 
-    public int _pop$default$1() {
-        return 0;
-    }
-
     public StackEntry pop(int i) {
         return StackAnalyserLogic.pop(this, i);
     }
 
-    public int pop$default$1() {
-        return 0;
-    }
-
     public StackEntry peek(int i) {
-        return stack.apply(stack.size() - i - 1);
+        return stack.get(stack.size() - i - 1);
     }
 
-    public int peek$default$1() {
-        return 0;
+    public StackEntry pop() {
+        return pop(0);
+    }
+
+    public StackEntry peek() {
+        return peek(0);
     }
 
     public void insert(int i, StackEntry entry) {

@@ -41,13 +41,8 @@ import codechicken.multipart.asm.StackAnalyser.StackEntry;
 import codechicken.multipart.asm.StackAnalyser.Store;
 import codechicken.multipart.asm.StackAnalyser.This;
 import codechicken.multipart.asm.StackAnalyser.UnaryOp;
-import scala.MatchError;
-import scala.None$;
-import scala.Option;
-import scala.Predef;
-import scala.Some;
 
-/** Analyser control flow behind the retained Scala model and default-argument API. */
+/** Instruction semantics for {@link StackAnalyser}. */
 final class StackAnalyserLogic {
 
     private StackAnalyserLogic() {}
@@ -72,14 +67,13 @@ final class StackAnalyserLogic {
         if ((method.access & ACC_STATIC) == 0) a.pushL(new This(owner));
         Type[] parameters = getArgumentTypes(method.desc);
         for (int i = 0; i < parameters.length; i++) a.pushL(new Param(i, parameters[i]));
-        for (TryCatchBlockNode block : method.tryCatchBlocks)
-            a.codechicken$multipart$asm$StackAnalyser$$catchHandlers().put(block.handler, block);
+        for (TryCatchBlockNode block : method.tryCatchBlocks) a.catchHandlers().put(block.handler, block);
     }
 
     static void setL(StackAnalyser a, int i, LocalEntry entry) {
-        while (i + entry.getType().getSize() > a.locals().size()) a.locals().$plus$eq(null);
-        a.locals().update(i, entry);
-        if (entry.getType().getSize() == 2) a.locals().update(i + 1, entry);
+        while (i + entry.getType().getSize() > a.locals().size()) a.locals().add(null);
+        a.locals().set(i, entry);
+        if (entry.getType().getSize() == 2) a.locals().set(i + 1, entry);
     }
 
     static StackEntry pop(StackAnalyser a, int i) {
@@ -96,9 +90,9 @@ final class StackAnalyserLogic {
 
     static void insert(StackAnalyser a, int i, StackEntry entry) {
         if (entry.getType().getSize() == 0) return;
-        a.stack().insert(a.stack().size() - i, Predef.wrapRefArray(new StackEntry[] { entry }));
+        a.stack().add(a.stack().size() - i, entry);
         if (entry.getType().getSize() == 2) {
-            a.stack().insert(a.stack().size() - i, Predef.wrapRefArray(new StackEntry[] { entry }));
+            a.stack().add(a.stack().size() - i, entry);
         }
     }
 
@@ -108,17 +102,16 @@ final class StackAnalyserLogic {
         return args;
     }
 
-    // These calls must retain virtual dispatch through Scala's default-argument getters.
     private static StackEntry pop(StackAnalyser a) {
-        return a.pop(a.pop$default$1());
+        return a.pop(0);
     }
 
     private static StackEntry peek(StackAnalyser a) {
-        return a.peek(a.peek$default$1());
+        return a.peek(0);
     }
 
     private static void rawPop(StackAnalyser a) {
-        a._pop(a._pop$default$1());
+        a._pop(0);
     }
 
     static void visitInsn(StackAnalyser a, AbstractInsnNode insn) {
@@ -264,31 +257,31 @@ final class StackAnalyserLogic {
                     a.push(new Const((short) intInsn.operand, insn));
                     break;
                 default:
-                    throw new MatchError(insn.getOpcode());
+                    throw unhandled(insn.getOpcode());
             }
         } else if (insn instanceof LdcInsnNode) {
-            if (insn.getOpcode() != LDC) throw new MatchError(insn.getOpcode());
+            if (insn.getOpcode() != LDC) throw unhandled(insn.getOpcode());
             a.push(new Const(((LdcInsnNode) insn).cst, insn));
         } else if (insn instanceof VarInsnNode) {
             VarInsnNode varInsn = (VarInsnNode) insn;
             int op = insn.getOpcode();
             if (op >= ILOAD && op <= ALOAD) {
-                a.push(new Load(a.locals().apply(varInsn.var), insn));
+                a.push(new Load(a.locals().get(varInsn.var), insn));
             } else if (op >= ISTORE && op <= ASTORE) {
                 a.setL(varInsn.var, new Store(pop(a), insn));
             } else {
-                throw new MatchError(op);
+                throw unhandled(op);
             }
         } else if (insn instanceof IincInsnNode) {
             IincInsnNode incInsn = (IincInsnNode) insn;
-            if (insn.getOpcode() != IINC) throw new MatchError(insn.getOpcode());
+            if (insn.getOpcode() != IINC) throw unhandled(insn.getOpcode());
             a.setL(
                     incInsn.var,
                     new Store(
                             new BinaryOp(
                                     IINC,
                                     new Const(incInsn.incr, insn),
-                                    new Load(a.locals().apply(incInsn.var), insn),
+                                    new Load(a.locals().get(incInsn.var), insn),
                                     insn),
                             insn));
         } else if (insn instanceof JumpInsnNode) {
@@ -301,7 +294,7 @@ final class StackAnalyserLogic {
             } else if (op == JSR) {
                 a.push(new ReturnAddress(insn));
             } else if (op != GOTO) {
-                throw new MatchError(op);
+                throw unhandled(op);
             }
         } else if (insn instanceof TableSwitchInsnNode || insn instanceof LookupSwitchInsnNode) {
             pop(a);
@@ -322,7 +315,7 @@ final class StackAnalyserLogic {
                     pop(a);
                     break;
                 default:
-                    throw new MatchError(insn.getOpcode());
+                    throw unhandled(insn.getOpcode());
             }
         } else if (insn instanceof MethodInsnNode) {
             MethodInsnNode method = (MethodInsnNode) insn;
@@ -336,7 +329,7 @@ final class StackAnalyserLogic {
                     a.push(new Invoke(insn.getOpcode(), a.popArgs(method.desc), null, method, insn));
                     break;
                 default:
-                    throw new MatchError(insn.getOpcode());
+                    throw unhandled(insn.getOpcode());
             }
         } else if (insn instanceof TypeInsnNode) {
             TypeInsnNode typeInsn = (TypeInsnNode) insn;
@@ -357,7 +350,7 @@ final class StackAnalyserLogic {
                     a.push(new UnaryOp(INSTANCEOF, pop(a), insn));
                     break;
                 default:
-                    throw new MatchError(insn.getOpcode());
+                    throw unhandled(insn.getOpcode());
             }
         } else if (insn instanceof MultiANewArrayInsnNode) {
             MultiANewArrayInsnNode multi = (MultiANewArrayInsnNode) insn;
@@ -365,13 +358,12 @@ final class StackAnalyserLogic {
             for (int i = 0; i < sizes.length; i++) sizes[i] = pop(a);
             a.push(new NewMultiArray(sizes, getType(multi.desc), insn));
         } else if (insn instanceof LabelNode) {
-            Option<TryCatchBlockNode> handler = a.codechicken$multipart$asm$StackAnalyser$$catchHandlers()
-                    .get((LabelNode) insn);
-            if (handler instanceof Some) {
-                a.push(new CaughtException(Type.getType(((Some<TryCatchBlockNode>) handler).x().type), insn));
-            } else if (!None$.MODULE$.equals(handler)) {
-                throw new MatchError(handler);
-            }
+            TryCatchBlockNode handler = a.catchHandlers().get(insn);
+            if (handler != null) a.push(new CaughtException(Type.getType(handler.type), insn));
         }
+    }
+
+    private static IllegalArgumentException unhandled(Object value) {
+        return new IllegalArgumentException("Unhandled instruction or entry: " + value);
     }
 }

@@ -30,61 +30,38 @@ class MultipartMixinFactoryCharacterizationTest {
     void keepsExactFacadeSurface() throws Exception {
         assertEquals(Modifier.PUBLIC | Modifier.FINAL, MultipartMixinFactory.class.getModifiers());
         assertSame(Object.class, MultipartMixinFactory.class.getSuperclass());
-        // onCompiled, autoCompleteJavaTrait and both mangled helpers are the ledger's additive forwarders.
         assertEquals(
                 signatures(
                         "baseType()Ljava/lang/Class;",
-                        "construct(Ljava/util/BitSet;Lscala/collection/Seq;)Ljava/lang/Object;",
+                        "construct(Ljava/util/BitSet;)Lcodechicken/multipart/TileMultipart;",
                         "getId(Ljava/lang/String;)I",
                         "registerTrait(Ljava/lang/Class;)I",
                         "registerTrait(Ljava/lang/String;)I",
-                        "onCompiled(Ljava/lang/Class;Ljava/util/BitSet;)V",
-                        "autoCompleteJavaTrait(Lorg/objectweb/asm/tree/ClassNode;)V",
-                        "generatePassThroughTrait(Ljava/lang/String;)Ljava/lang/String;",
-                        "codechicken$multipart$asm$ASMMixinFactory$$concreteParent$1"
-                                + "(Lcodechicken/multipart/asm/ASMMixinCompiler$ClassInfo;)"
-                                + "Lcodechicken/multipart/asm/ASMMixinCompiler$ClassInfo;",
-                        "codechicken$multipart$asm$ASMMixinFactory$$checkParent$1"
-                                + "(Lcodechicken/multipart/asm/ASMMixinCompiler$ClassInfo;Ljava/lang/String;)Z"),
+                        "generatePassThroughTrait(Ljava/lang/String;)Ljava/lang/String;"),
                 publicMethods(MultipartMixinFactory.class));
         for (Method method : MultipartMixinFactory.class.getDeclaredMethods()) {
             assertTrue(Modifier.isStatic(method.getModifiers()));
         }
-        assertEquals(0, MultipartMixinFactory.class.getDeclaredFields().length);
+        Field factory = MultipartMixinFactory.class.getDeclaredField("FACTORY");
+        assertEquals(Modifier.PRIVATE | Modifier.STATIC | Modifier.FINAL, factory.getModifiers());
+        assertSame(ASMMixinFactory.class, factory.getType());
         assertTrue(Modifier.isPrivate(MultipartMixinFactory.class.getDeclaredConstructor().getModifiers()));
     }
 
     @Test
-    void keepsTheCompanionAsATileMultipartFactory() throws Exception {
-        assertEquals(Modifier.PUBLIC | Modifier.FINAL, MultipartMixinFactory$.class.getModifiers());
-        assertSame(ASMMixinFactory.class, MultipartMixinFactory$.class.getSuperclass());
-        assertEquals(
-                signatures(
-                        "onCompiled(Ljava/lang/Class;Ljava/util/BitSet;)V",
-                        "autoCompleteJavaTrait(Lorg/objectweb/asm/tree/ClassNode;)V",
-                        "generatePassThroughTrait(Ljava/lang/String;)Ljava/lang/String;",
-                        "codechicken$multipart$asm$MultipartMixinFactory$$methods$1"
-                                + "(Lorg/objectweb/asm/tree/ClassNode;)Lscala/collection/immutable/Map;",
-                        "codechicken$multipart$asm$MultipartMixinFactory$$generatePassThroughMethod$1"
-                                + "(Lorg/objectweb/asm/tree/MethodNode;Ljava/lang/String;Ljava/lang/String;"
-                                + "Ljava/lang/String;Ljava/lang/String;Lcodechicken/lib/asm/CC_ClassWriter;"
-                                + "Lscala/runtime/ObjectRef;)V"),
-                publicMethods(MultipartMixinFactory$.class));
-
-        Field module = MultipartMixinFactory$.class.getDeclaredField("MODULE$");
-        assertEquals(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL, module.getModifiers());
-        assertSame(MultipartMixinFactory$.class, module.getType());
-        assertEquals(1, MultipartMixinFactory$.class.getDeclaredFields().length);
-        assertTrue(Modifier.isPrivate(MultipartMixinFactory$.class.getDeclaredConstructor().getModifiers()));
-
-        ClassNode node = companion();
-        assertTrue(typeConstants(node, "<init>").contains("codechicken/multipart/TileMultipart"));
-        assertCall(node, "onCompiled", "codechicken/multipart/MultipartGenerator$", "registerTileClass");
+    void factoryRegistersCompiledTilesAndCompletesJavaTraits() throws Exception {
+        ClassNode node = node(MultipartMixinFactory.class.getName() + "$1");
+        assertEquals("codechicken/multipart/asm/ASMMixinFactory", node.superName);
+        assertCall(node, "onCompiled", "codechicken/multipart/MultipartGenerator", "registerTileClass");
+        assertCall(node, "autoCompleteJavaTrait", "codechicken/multipart/asm/MultipartMixinFactory", "addCopyFrom");
+        assertTrue(
+                typeConstants(node(MultipartMixinFactory.class.getName()), "<clinit>")
+                        .contains("codechicken/multipart/TileMultipart"));
     }
 
     @Test
     void namesAndFillsThePassThroughTrait() throws Exception {
-        ClassNode node = companion();
+        ClassNode node = node(MultipartMixinFactory.class.getName());
         Set<String> constants = constants(node, "generatePassThroughTrait");
         for (String constant : new String[] { "T", "$$PassThrough", "impl", "L", ";", "bindPart",
                 "(Lcodechicken/multipart/TMultiPart;)V", "partRemoved", "(Lcodechicken/multipart/TMultiPart;I)V",
@@ -93,23 +70,15 @@ class MultipartMixinFactoryCharacterizationTest {
                 " class not found.", " is not an interface." }) {
             assertTrue(constants.contains(constant), "missing constant " + constant);
         }
-        assertCall(node, "generatePassThroughTrait", "codechicken/multipart/asm/ASMMixinCompiler$", "classNode");
-        assertCall(node, "generatePassThroughTrait", "codechicken/multipart/asm/ASMMixinCompiler$", "internalDefine");
-        assertCall(
-                node,
-                "generatePassThroughTrait",
-                "codechicken/multipart/asm/MultipartMixinFactory$",
-                "registerTrait");
-        assertCall(
-                node,
-                "codechicken$multipart$asm$MultipartMixinFactory$$generatePassThroughMethod$1",
-                "codechicken/multipart/asm/ASMMixinCompiler$",
-                "finishBridgeCall");
+        assertCall(node, "generatePassThroughTrait", "codechicken/multipart/asm/ASMMixinCompiler", "classNode");
+        assertCall(node, "generatePassThroughTrait", "codechicken/multipart/asm/ASMMixinCompiler", "internalDefine");
+        assertCall(node, "generatePassThroughTrait", "codechicken/multipart/asm/ASMMixinFactory", "registerTrait");
+        assertCall(node, "generatePassThroughTrait", "codechicken/multipart/asm/ASMMixinCompiler", "finishBridgeCall");
     }
 
-    private static ClassNode companion() throws Exception {
+    private static ClassNode node(String name) throws Exception {
         ClassNode node = new ClassNode();
-        new ClassReader(MultipartMixinFactory$.class.getName()).accept(node, 0);
+        new ClassReader(name).accept(node, 0);
         return node;
     }
 

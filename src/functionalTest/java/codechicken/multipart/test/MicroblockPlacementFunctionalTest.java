@@ -42,7 +42,6 @@ import codechicken.microblock.PostMicroClass$;
 import codechicken.microblock.PostMicroblock;
 import codechicken.multipart.ControlKeyModifer;
 import codechicken.multipart.TileMultipart;
-import scala.Tuple2;
 
 class MicroblockPlacementFunctionalTest {
 
@@ -278,7 +277,18 @@ class MicroblockPlacementFunctionalTest {
                 pos.z,
                 1,
                 Vec3.createVectorHelper(pos.x + 0.5, pos.y + relativeY, pos.z + 0.5),
-                new Tuple2<Object, Object>(index, null));
+                partHitData(index));
+    }
+
+    private static Object partHitData(int index) {
+        try {
+            java.lang.reflect.Constructor<?> constructor = Class.forName("codechicken.multipart.PartHitData")
+                    .getDeclaredConstructor(int.class, Object.class);
+            constructor.setAccessible(true);
+            return constructor.newInstance(index, null);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 
     private void clearPositions() {

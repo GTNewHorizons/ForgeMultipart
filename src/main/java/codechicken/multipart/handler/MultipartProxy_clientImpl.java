@@ -4,7 +4,7 @@ import net.minecraft.tileentity.TileEntity;
 
 import codechicken.lib.packet.PacketCustom;
 import codechicken.multipart.ControlKeyHandler;
-import codechicken.multipart.MultipartRenderer$;
+import codechicken.multipart.MultipartRenderer;
 import cpw.mods.fml.client.registry.ClientRegistry;
 import cpw.mods.fml.client.registry.RenderingRegistry;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -17,7 +17,7 @@ public class MultipartProxy_clientImpl extends MultipartProxy_serverImpl {
     @SideOnly(Side.CLIENT)
     public void postInit() {
         super.postInit();
-        RenderingRegistry.registerBlockHandler(MultipartRenderer$.MODULE$);
+        RenderingRegistry.registerBlockHandler(MultipartRenderer.instance());
         PacketCustom.assignHandler(MultipartCPH$.MODULE$.channel(), MultipartCPH$.MODULE$);
         PacketCustom.assignHandler(MultipartCPH$.MODULE$.registryChannel(), MultipartCPH$.MODULE$);
 
@@ -29,6 +29,6 @@ public class MultipartProxy_clientImpl extends MultipartProxy_serverImpl {
     @SideOnly(Side.CLIENT)
     public void onTileClassBuilt(Class<? extends TileEntity> type) {
         super.onTileClassBuilt(type);
-        ClientRegistry.bindTileEntitySpecialRenderer(type, MultipartRenderer$.MODULE$);
+        ClientRegistry.bindTileEntitySpecialRenderer(type, MultipartRenderer.instance());
     }
 }

@@ -30,36 +30,30 @@ class DebugPrinterCharacterizationTest {
             "defined(Ljava/lang/String;[B)V");
 
     @Test
-    void keepsExactFacadeAndCompanionSurface() throws Exception {
-        for (Class<?> type : new Class<?>[] { DebugPrinter.class, DebugPrinter$.class }) {
-            assertEquals(Modifier.PUBLIC | Modifier.FINAL, type.getModifiers());
-            assertSame(Object.class, type.getSuperclass());
-            assertEquals(0, type.getInterfaces().length);
-            assertEquals(METHODS, publicMethods(type));
-        }
+    void keepsExactStaticSurface() {
+        assertEquals(Modifier.PUBLIC | Modifier.FINAL, DebugPrinter.class.getModifiers());
+        assertSame(Object.class, DebugPrinter.class.getSuperclass());
+        assertEquals(0, DebugPrinter.class.getInterfaces().length);
+        assertEquals(METHODS, publicMethods(DebugPrinter.class));
         for (Method method : DebugPrinter.class.getDeclaredMethods()) {
             assertTrue(Modifier.isStatic(method.getModifiers()));
         }
-        assertEquals(0, DebugPrinter.class.getDeclaredFields().length);
     }
 
     @Test
-    void keepsTheCompanionStateThatSurvivesBetweenDumps() throws Exception {
-        Field module = DebugPrinter$.class.getDeclaredField("MODULE$");
-        assertEquals(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL, module.getModifiers());
-        assertSame(DebugPrinter$.class, module.getType());
-        assertTrue(Modifier.isPrivate(DebugPrinter$.class.getDeclaredConstructor().getModifiers()));
+    void keepsTheStateThatSurvivesBetweenDumps() throws Exception {
+        assertTrue(Modifier.isPrivate(DebugPrinter.class.getDeclaredConstructor().getModifiers()));
 
-        assertField("debug", boolean.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField("logger", Logger.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField("dir", File.class, Modifier.PRIVATE | Modifier.FINAL);
-        // The running permGen total is the only mutable field.
-        assertField("permGenUsed", int.class, Modifier.PRIVATE);
-        assertEquals(5, DebugPrinter$.class.getDeclaredFields().length);
+        int constant = Modifier.PRIVATE | Modifier.STATIC | Modifier.FINAL;
+        assertField("debug", boolean.class, Modifier.PRIVATE | Modifier.STATIC);
+        assertField("logger", Logger.class, Modifier.PRIVATE | Modifier.STATIC);
+        assertField("dir", File.class, constant);
+        assertField("permGenUsed", int.class, Modifier.PRIVATE | Modifier.STATIC);
+        assertEquals(4, DebugPrinter.class.getDeclaredFields().length);
     }
 
     private static void assertField(String name, Class<?> type, int modifiers) throws Exception {
-        Field field = DebugPrinter$.class.getDeclaredField(name);
+        Field field = DebugPrinter.class.getDeclaredField(name);
         assertSame(type, field.getType());
         assertEquals(modifiers, field.getModifiers());
     }

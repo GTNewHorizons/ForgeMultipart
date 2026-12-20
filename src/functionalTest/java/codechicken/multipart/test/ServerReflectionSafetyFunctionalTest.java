@@ -3,7 +3,7 @@ package codechicken.multipart.test;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
-import java.lang.reflect.Method;
+import java.lang.reflect.Field;
 import java.net.URI;
 import java.net.URL;
 import java.nio.file.Files;
@@ -94,10 +94,10 @@ class ServerReflectionSafetyFunctionalTest {
     @Test
     void generatedServerTilesSurviveMemberReflection() throws Exception {
         Assumptions.assumeTrue(FMLLaunchHandler.side().isServer());
-        Method backing = MultiPartRegistry.class.getDeclaredMethod("typeMapBacking");
-        backing.setAccessible(true);
+        Field typeMap = MultiPartRegistry.class.getDeclaredField("typeMap");
+        typeMap.setAccessible(true);
         Set<String> partTypes = new TreeSet<>(
-                ((Map<?, ?>) backing.invoke(null)).keySet().stream().map(String::valueOf).collect(Collectors.toList()));
+                ((Map<?, ?>) typeMap.get(null)).keySet().stream().map(String::valueOf).collect(Collectors.toList()));
         assertTrue(partTypes.contains("mc_torch"), "registered part types not found: " + partTypes);
 
         ClassLoader loader = TileMultipart.class.getClassLoader();

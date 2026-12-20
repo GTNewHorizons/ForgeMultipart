@@ -5,7 +5,9 @@ import static org.objectweb.asm.Opcodes.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
@@ -16,8 +18,6 @@ import org.objectweb.asm.tree.TryCatchBlockNode;
 import codechicken.multipart.asm.StackAnalyser.LocalEntry;
 import codechicken.multipart.asm.StackAnalyser.Param;
 import codechicken.multipart.asm.StackAnalyser.This;
-import scala.collection.mutable.HashMap;
-import scala.collection.mutable.Map;
 
 class StackAnalyserInitializationTest {
 
@@ -43,7 +43,7 @@ class StackAnalyserInitializationTest {
             @Override
             public void pushL(LocalEntry entry) {
                 assertTrue(stack().isEmpty());
-                assertTrue(codechicken$multipart$asm$StackAnalyser$$catchHandlers().isEmpty());
+                assertTrue(catchHandlers().isEmpty());
                 calls.add("push:" + entry.getType().getDescriptor());
                 if (entry instanceof This) {
                     assertSame(OWNER, ((This) entry).owner());
@@ -74,9 +74,9 @@ class StackAnalyserInitializationTest {
                         "set:5"),
                 calls);
         assertEquals(6, analyser.locals().size());
-        assertSame(analyser.locals().apply(1), analyser.locals().apply(2));
-        assertSame(analyser.locals().apply(3), analyser.locals().apply(4));
-        assertSame(handler, analyser.codechicken$multipart$asm$StackAnalyser$$catchHandlers().apply(handler.handler));
+        assertSame(analyser.locals().get(1), analyser.locals().get(2));
+        assertSame(analyser.locals().get(3), analyser.locals().get(4));
+        assertSame(handler, analyser.catchHandlers().get(handler.handler));
     }
 
     @Test
@@ -86,12 +86,12 @@ class StackAnalyserInitializationTest {
         int[] slots = { 0, 2, 4, 5 };
         Type[] types = { Type.LONG_TYPE, Type.DOUBLE_TYPE, Type.INT_TYPE, Type.getType("[[J") };
         for (int i = 0; i < slots.length; i++) {
-            Param parameter = (Param) analyser.locals().apply(slots[i]);
+            Param parameter = (Param) analyser.locals().get(slots[i]);
             assertEquals(i, parameter.i());
             assertEquals(types[i], parameter.t());
         }
-        assertSame(analyser.locals().apply(0), analyser.locals().apply(1));
-        assertSame(analyser.locals().apply(2), analyser.locals().apply(3));
+        assertSame(analyser.locals().get(0), analyser.locals().get(1));
+        assertSame(analyser.locals().get(2), analyser.locals().get(3));
         assertNull(analyser.owner());
     }
 
@@ -117,7 +117,7 @@ class StackAnalyserInitializationTest {
                 assertEquals(access == 0 ? 1 : 0, receivers.size());
                 if (access == 0) {
                     assertEquals(1, receivers.get(0).locals().size());
-                    assertTrue(receivers.get(0).codechicken$multipart$asm$StackAnalyser$$catchHandlers().isEmpty());
+                    assertTrue(receivers.get(0).catchHandlers().isEmpty());
                 }
             }
         }
@@ -139,7 +139,7 @@ class StackAnalyserInitializationTest {
         assertEquals(1, receivers.size());
         assertEquals(1, receivers.get(0).locals().size());
         assertTrue(receivers.get(0).stack().isEmpty());
-        assertTrue(receivers.get(0).codechicken$multipart$asm$StackAnalyser$$catchHandlers().isEmpty());
+        assertTrue(receivers.get(0).catchHandlers().isEmpty());
     }
 
     @Test
@@ -161,8 +161,8 @@ class StackAnalyserInitializationTest {
         }));
         StackAnalyser analyser = captured.get(0);
         assertEquals(3, analyser.locals().size());
-        assertSame(analyser.locals().apply(1), analyser.locals().apply(2));
-        assertTrue(analyser.codechicken$multipart$asm$StackAnalyser$$catchHandlers().isEmpty());
+        assertSame(analyser.locals().get(1), analyser.locals().get(2));
+        assertTrue(analyser.catchHandlers().isEmpty());
     }
 
     @Test
@@ -173,16 +173,16 @@ class StackAnalyserInitializationTest {
         MethodNode method = method(ACC_STATIC, "()V");
         method.tryCatchBlocks = new ArrayList<>(Arrays.asList(first, nullFirst, last, nullLast));
         StackAnalyser analyser = new StackAnalyser(OWNER, method);
-        Map<LabelNode, TryCatchBlockNode> handlers = analyser.codechicken$multipart$asm$StackAnalyser$$catchHandlers();
+        Map<LabelNode, TryCatchBlockNode> handlers = analyser.catchHandlers();
         assertEquals(2, handlers.size());
-        assertSame(last, handlers.apply(label));
-        assertSame(nullLast, handlers.apply(null));
+        assertSame(last, handlers.get(label));
+        assertSame(nullLast, handlers.get(null));
         last.handler = new LabelNode();
         last.type = "changed";
         method.tryCatchBlocks.clear();
-        assertSame(last, handlers.apply(label));
-        assertEquals("changed", handlers.apply(label).type);
-        assertFalse(handlers.contains(last.handler));
+        assertSame(last, handlers.get(label));
+        assertEquals("changed", handlers.get(label).type);
+        assertFalse(handlers.containsKey(last.handler));
     }
 
     @Test
@@ -195,7 +195,7 @@ class StackAnalyserInitializationTest {
         assertThrows(NullPointerException.class, () -> new StackAnalyser(OWNER, method) {
 
             @Override
-            public Map<LabelNode, TryCatchBlockNode> codechicken$multipart$asm$StackAnalyser$$catchHandlers() {
+            public Map<LabelNode, TryCatchBlockNode> catchHandlers() {
                 reads.add(reads.size());
                 return reads.size() == 1 ? firstMap : secondMap;
             }
@@ -203,8 +203,8 @@ class StackAnalyserInitializationTest {
         assertEquals(Arrays.asList(0, 1, 2), reads);
         assertEquals(1, firstMap.size());
         assertEquals(1, secondMap.size());
-        assertSame(first, firstMap.apply(first.handler));
-        assertSame(second, secondMap.apply(second.handler));
+        assertSame(first, firstMap.get(first.handler));
+        assertSame(second, secondMap.get(second.handler));
     }
 
     @Test
@@ -223,7 +223,7 @@ class StackAnalyserInitializationTest {
         assertEquals(2, captured.size());
         assertSame(captured.get(0), captured.get(1));
         assertEquals(3, captured.get(0).locals().size());
-        assertTrue(captured.get(0).codechicken$multipart$asm$StackAnalyser$$catchHandlers().isEmpty());
+        assertTrue(captured.get(0).catchHandlers().isEmpty());
     }
 
     private static MethodNode method(int access, String descriptor) {

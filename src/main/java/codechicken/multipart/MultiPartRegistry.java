@@ -20,8 +20,6 @@ import codechicken.lib.vec.BlockCoord;
 import codechicken.multipart.handler.MultipartProxy;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.ModContainer;
-import scala.Tuple2;
-import scala.collection.JavaConversions;
 
 /** This class handles the registration and internal ID mapping of all multipart classes. */
 public final class MultiPartRegistry {
@@ -112,7 +110,9 @@ public final class MultiPartRegistry {
 
     private static final Map<String, IPartFactory2> typeMap = new HashMap<>();
     private static final Map<String, Integer> nameMap = new HashMap<>();
-    private static Tuple2<String, IPartFactory2>[] idMap;
+    // Network ID map: index -> type name and its factory. A name this client lacks leaves both entries null.
+    private static String[] idNames = new String[0];
+    private static IPartFactory2[] idFactories = new IPartFactory2[0];
     private static final IDWriter idWriter = new IDWriter();
     private static final ArrayListMultimap<Block, IPartConverter> converters = ArrayListMultimap.create();
     private static final Map<String, ModContainer> containers = new HashMap<>();
@@ -121,10 +121,6 @@ public final class MultiPartRegistry {
     private static int state = 0;
 
     private MultiPartRegistry() {}
-
-    static Map<String, IPartFactory2> typeMapBacking() {
-        return typeMap;
-    }
 
     /**
      * Register a part factory with an array of types it is capable of instantiating. Must be called before postInit.
@@ -153,47 +149,8 @@ public final class MultiPartRegistry {
     }
 
     /**
-     * Scala function version of registerParts.
-     *
-     * @deprecated Implement {@link IPartFactory2} and use {@link #registerPartFactory(IPartFactory2, String...)}.
-     */
-    @Deprecated
-    public static void registerParts(scala.Function2<String, Object, TMultiPart> partFactory,
-            scala.collection.Seq<String> types) {
-        registerParts(new IPartFactory2() {
-
-            @Override
-            public TMultiPart createPart(String name, MCDataInput packet) {
-                return partFactory.apply(name, Boolean.TRUE);
-            }
-
-            @Override
-            public TMultiPart createPart(String name, NBTTagCompound nbt) {
-                return partFactory.apply(name, Boolean.FALSE);
-            }
-
-            @Override
-            public TMultiPart createPartForClientPreview(String name, NBTTagCompound nbt) {
-                return partFactory.apply(name, Boolean.TRUE);
-            }
-        }, types);
-    }
-
-    /**
-     * Scala va-args version of registerParts.
-     *
-     * @deprecated Use {@link #registerPartFactory(IPartFactory2, String...)} with Java strings/arrays. Retained for
-     *             existing Scala callers; sequence conversion still precedes registry-state checks.
-     */
-    @Deprecated
-    public static void registerParts(IPartFactory2 partFactory, scala.collection.Seq<String> types) {
-        registerParts(partFactory, JavaConversions.seqAsJavaList(types).toArray(new String[0]));
-    }
-
-    /**
      * Register a part factory with an array of types it is capable of instantiating. Must be called before postInit.
-     * Prefer {@link #registerPartFactory(IPartFactory2, String...)} in Java sources compiled without Scala: this legacy
-     * overload family contains Scala parameter types that javac may require during overload resolution.
+     * Prefer {@link #registerPartFactory(IPartFactory2, String...)}.
      */
     public static void registerParts(IPartFactory2 partFactory, String... types) {
         if (loaded()) {
@@ -251,36 +208,33 @@ public final class MultiPartRegistry {
         }
     }
 
-    @SuppressWarnings("unchecked")
     public static void beforeServerStart() {
         List<Map.Entry<String, IPartFactory2>> entries = new ArrayList<>(typeMap.entrySet());
         entries.sort(Comparator.comparing(Map.Entry::getKey));
 
-        idMap = new Tuple2[entries.size()];
+        idNames = new String[entries.size()];
+        idFactories = new IPartFactory2[entries.size()];
         for (int i = 0; i < entries.size(); i++) {
-            idMap[i] = new Tuple2<>(entries.get(i).getKey(), entries.get(i).getValue());
+            idNames[i] = entries.get(i).getKey();
+            idFactories[i] = entries.get(i).getValue();
         }
 
-        idWriter.setMax(idMap.length);
+        idWriter.setMax(idNames.length);
         nameMap.clear();
-        for (int i = 0; i < idMap.length; i++) {
-            nameMap.put(idMap[i]._1(), i);
-        }
+        for (int i = 0; i < idNames.length; i++) nameMap.put(idNames[i], i);
     }
 
     public static void writeIDMap(PacketCustom packet) {
-        packet.writeInt(idMap.length);
-        for (Tuple2<String, IPartFactory2> entry : idMap) {
-            packet.writeString(entry._1());
-        }
+        packet.writeInt(idNames.length);
+        for (String name : idNames) packet.writeString(name);
     }
 
     /** Reads the server's id map, returning the names this client has no factory for. */
-    @SuppressWarnings("unchecked")
     public static List<String> readIDMap(PacketCustom packet) {
         int k = packet.readInt();
         idWriter.setMax(k);
-        idMap = new Tuple2[k];
+        idNames = new String[k];
+        idFactories = new IPartFactory2[k];
         nameMap.clear();
         List<String> missing = new ArrayList<>();
         for (int i = 0; i < k; i++) {
@@ -289,7 +243,8 @@ public final class MultiPartRegistry {
             if (v == null) {
                 missing.add(s);
             } else {
-                idMap[i] = new Tuple2<>(s, v);
+                idNames[i] = s;
+                idFactories[i] = v;
                 nameMap.put(s, i);
             }
         }
@@ -321,8 +276,8 @@ public final class MultiPartRegistry {
 
     /** Uses instantiators to create a new part from the id read from data. */
     public static TMultiPart readPart(MCDataInput data) {
-        Tuple2<String, IPartFactory2> e = idMap[idWriter.read(data)];
-        return e._2().createPart(e._1(), data);
+        int id = idWriter.read(data);
+        return idFactories[id].createPart(idNames[id], data);
     }
 
     /**

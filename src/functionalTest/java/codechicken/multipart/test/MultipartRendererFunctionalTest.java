@@ -30,8 +30,6 @@ import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.TileMultipartClient;
 import codechicken.multipart.asm.MultipartMixinFactory;
-import scala.collection.JavaConversions;
-import scala.collection.immutable.Nil$;
 
 /** Executes the shipped renderer method against real generated client tiles, replacing only its GL/pass services. */
 class MultipartRendererFunctionalTest {
@@ -102,7 +100,7 @@ class MultipartRendererFunctionalTest {
                 "Exercise the transformed runtime type, not the Java input");
         BitSet traits = new BitSet();
         traits.set(MultipartMixinFactory.getId(TileMultipartClient.class.getName().replace('.', '/')));
-        TileMultipart generated = (TileMultipart) MultipartMixinFactory.construct(traits, Nil$.MODULE$);
+        TileMultipart generated = (TileMultipart) MultipartMixinFactory.construct(traits);
         // Keep the real generated interface/flag getter. Drawing is recorded because Forge strips the actual
         // TMultiPart.renderDynamic method on this dedicated server.
         ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
@@ -130,7 +128,7 @@ class MultipartRendererFunctionalTest {
     }
 
     private static void setParts(TileMultipart tile, TMultiPart... parts) {
-        tile.partList_$eq(JavaConversions.asScalaBuffer(Arrays.asList(parts)).toList());
+        tile.setPartList(Arrays.asList(parts));
     }
 
     private static void setField(TileMultipart tile, String name, Object value) throws Exception {
@@ -162,7 +160,7 @@ class MultipartRendererFunctionalTest {
                 // changing any tile casts, field accesses or invocation opcodes; only rendering services are replaced.
                 ClassNode source = new ClassNode();
                 try (InputStream input = MultipartRendererFunctionalTest.class
-                        .getResourceAsStream("/codechicken/multipart/MultipartRenderer$.class")) {
+                        .getResourceAsStream("/codechicken/multipart/MultipartRenderer$Handler.class")) {
                     assertNotNull(input);
                     new ClassReader(input).accept(source, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
                 }

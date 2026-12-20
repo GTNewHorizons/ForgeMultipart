@@ -25,7 +25,6 @@ import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.asm.MultipartMixinFactory;
 import codechicken.multipart.scalatraits.TFluidHandlerTile;
-import scala.collection.immutable.Nil$;
 
 /** Consumer-visible state and behavior of the generated fluid-handler trait. */
 class TFluidHandlerTileFunctionalTest {
@@ -187,7 +186,7 @@ class TFluidHandlerTileFunctionalTest {
         int traitId = MultipartMixinFactory.getId(TFluidHandlerTile.class.getName().replace('.', '/'));
         BitSet traits = new BitSet();
         traits.set(traitId);
-        return (TileMultipart) MultipartMixinFactory.construct(traits, Nil$.MODULE$);
+        return (TileMultipart) MultipartMixinFactory.construct(traits);
     }
 
     private static IFluidHandler fluid(TileMultipart tile) {

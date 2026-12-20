@@ -26,8 +26,6 @@ import codechicken.lib.render.TextureUtils;
 import codechicken.lib.vec.Cuboid6;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import scala.Tuple2;
-import scala.collection.Iterator;
 
 /** Block class for all multiparts, should be internal use only. */
 public class BlockMultipart extends Block {
@@ -38,7 +36,7 @@ public class BlockMultipart extends Block {
 
     public static TileMultipart getTile(IBlockAccess world, int x, int y, int z) {
         net.minecraft.tileentity.TileEntity t = world.getTileEntity(x, y, z);
-        if (t instanceof TileMultipart && !((TileMultipart) t).partList().isEmpty()) {
+        if (t instanceof TileMultipart && !((TileMultipart) t).jPartList().isEmpty()) {
             return (TileMultipart) t;
         }
         return null;
@@ -46,7 +44,7 @@ public class BlockMultipart extends Block {
 
     public static TileMultipartClient getClientTile(IBlockAccess world, int x, int y, int z) {
         net.minecraft.tileentity.TileEntity t = world.getTileEntity(x, y, z);
-        if (t instanceof TileMultipartClient && !((TileMultipart) t).partList().isEmpty()) {
+        if (t instanceof TileMultipartClient && !((TileMultipart) t).jPartList().isEmpty()) {
             return (TileMultipartClient) t;
         }
         return null;
@@ -57,31 +55,27 @@ public class BlockMultipart extends Block {
      *
      * <p>
      * The index is the struck part's position in {@link TileMultipart#jPartList()} when the trace ran, as recorded by
-     * {@link TileMultipart#rayTraceAll}. It is the same value as {@code reduceMOP(hit)._1()}, without Scala types or a
-     * rebased hit. It goes stale if parts are added or removed after the trace. This method does not check the hit's
-     * coordinates or look up a tile; callers should bounds-check the index against the tile they retrieve.
+     * {@link TileMultipart#rayTraceAll}. It goes stale if parts are added or removed after the trace. This method does
+     * not check the hit's coordinates or look up a tile; callers should bounds-check the index against the tile they
+     * retrieve.
      *
      * @param hit a hit from {@link TileMultipart#collisionRayTrace} or a block ray trace through a multipart block
      */
     public static int hitPartIndex(MovingObjectPosition hit) {
-        if (hit instanceof ExtendedMOP && ((ExtendedMOP) hit).data instanceof Tuple2) {
-            Object index = ((Tuple2<?, ?>) ((ExtendedMOP) hit).data)._1();
-            if (index instanceof Integer) {
-                return (Integer) index;
-            }
-        }
+        if (hit instanceof ExtendedMOP && ((ExtendedMOP) hit).data instanceof PartHitData)
+            return ((PartHitData) ((ExtendedMOP) hit).data).index;
         return -1;
     }
 
-    /**
-     * Splits a hit into the index of the part it struck and a MOP rebased onto that part's own data. The index is a
-     * boxed {@link Integer}; GT5U casts {@code _1()} to it. Java callers that need only the index should use
-     * {@link #hitPartIndex(MovingObjectPosition)}.
-     */
-    public static Tuple2<Object, ExtendedMOP> reduceMOP(MovingObjectPosition hit) {
+    /** The hit rebased onto the struck part's own data, as the part produced it. */
+    private static ExtendedMOP partHit(MovingObjectPosition hit) {
         ExtendedMOP ehit = (ExtendedMOP) hit;
-        Tuple2<Object, Object> data = ExtendedMOP.getData(hit);
-        return new Tuple2<>(data._1(), new ExtendedMOP(ehit, data._2(), ehit.dist));
+        PartHitData data = (PartHitData) ehit.data;
+        return new ExtendedMOP(ehit, data.data, ehit.dist);
+    }
+
+    private static TMultiPart hitPart(TileMultipart tile, MovingObjectPosition hit) {
+        return tile.jPartList().get(((PartHitData) ((ExtendedMOP) hit).data).index);
     }
 
     public static boolean drawHighlight(World world, EntityPlayer player, MovingObjectPosition hit, float frame) {
@@ -90,13 +84,12 @@ public class BlockMultipart extends Block {
             return false;
         }
 
-        Tuple2<Object, ExtendedMOP> reduced = reduceMOP(hit);
-        int index = (Integer) reduced._1();
-        if (tile.partList().apply(index).drawHighlight(reduced._2(), player, frame)) {
+        TMultiPart part = hitPart(tile, hit);
+        if (part.drawHighlight(partHit(hit), player, frame)) {
             return true;
         }
 
-        tile.partList().apply(index).collisionRayTrace(RayTracer.getStartVec(player), RayTracer.getEndVec(player));
+        part.collisionRayTrace(RayTracer.getStartVec(player), RayTracer.getEndVec(player));
         return false;
     }
 
@@ -151,14 +144,14 @@ public class BlockMultipart extends Block {
             return true;
         }
 
-        Tuple2<Object, ExtendedMOP> reduced = reduceMOP(hit);
-        int index = (Integer) reduced._1();
+        int index = hitPartIndex(hit);
+        ExtendedMOP reduced = partHit(hit);
         if (world.isRemote) {
-            tile.partList().apply(index).addDestroyEffects(reduced._2(), Minecraft.getMinecraft().effectRenderer);
+            tile.jPartList().get(index).addDestroyEffects(reduced, Minecraft.getMinecraft().effectRenderer);
             return true;
         }
 
-        tile.harvestPart(index, reduced._2(), player);
+        tile.harvestPart(index, reduced, player);
         return world.getTileEntity(x, y, z) == null;
     }
 
@@ -185,9 +178,7 @@ public class BlockMultipart extends Block {
 
         TileMultipart tile = getTile(world, x, y, z);
         if (tile != null) {
-            Iterator<TMultiPart> iterator = tile.partList().iterator();
-            while (iterator.hasNext()) {
-                TMultiPart part = iterator.next();
+            for (TMultiPart part : tile.jPartList()) {
                 for (ItemStack item : part.getDrops()) {
                     ai.add(item);
                 }
@@ -204,9 +195,7 @@ public class BlockMultipart extends Block {
         List<AxisAlignedBB> list = list$;
         TileMultipart tile = getTile(world, x, y, z);
         if (tile != null) {
-            Iterator<TMultiPart> iterator = tile.partList().iterator();
-            while (iterator.hasNext()) {
-                TMultiPart part = iterator.next();
+            for (TMultiPart part : tile.jPartList()) {
                 for (Cuboid6 c : part.getCollisionBoxes()) {
                     AxisAlignedBB aabb = c.toAABB().offset(x, y, z);
                     if (aabb.intersectsWith(ebb)) {
@@ -225,10 +214,9 @@ public class BlockMultipart extends Block {
             // The mixin transformer turns TileMultipartClient into an interface at runtime, so retain the cast in
             // bytecode even though the Java source model extends TileMultipart.
             TileMultipart parts = TileMultipart.class.cast(tile);
-            Tuple2<Object, ExtendedMOP> reduced = reduceMOP(hit);
-            int index = (Integer) reduced._1();
-            if (index < parts.partList().size()) {
-                parts.partList().apply(index).addHitEffects(reduced._2(), effectRenderer);
+            int index = hitPartIndex(hit);
+            if (index < parts.jPartList().size()) {
+                parts.jPartList().get(index).addHitEffects(partHit(hit), effectRenderer);
             }
         }
 
@@ -253,13 +241,13 @@ public class BlockMultipart extends Block {
 
     @Override
     public int getRenderType() {
-        return TileMultipart.renderID();
+        return TileMultipart.getRenderID();
     }
 
     @Override
     public boolean isAir(IBlockAccess world, int x, int y, int z) {
         TileMultipart tile = getTile(world, x, y, z);
-        return tile == null || tile.partList().isEmpty();
+        return tile == null || tile.jPartList().isEmpty();
     }
 
     @Override
@@ -284,8 +272,7 @@ public class BlockMultipart extends Block {
             if (!(hit instanceof ExtendedMOP)) {
                 return null;
             }
-            Tuple2<Object, ExtendedMOP> reduced = reduceMOP(hit);
-            return tile.partList().apply((Integer) reduced._1()).pickItem(reduced._2());
+            return hitPart(tile, hit).pickItem(partHit(hit));
         }
         return null;
     }
@@ -295,8 +282,7 @@ public class BlockMultipart extends Block {
         MovingObjectPosition hit = RayTracer.retraceBlock(world, player, x, y, z);
         TileMultipart tile = getTile(world, x, y, z);
         if (hit != null && tile != null) {
-            Tuple2<Object, ExtendedMOP> reduced = reduceMOP(hit);
-            return tile.partList().apply((Integer) reduced._1()).getStrength(reduced._2(), player) / 30f;
+            return hitPart(tile, hit).getStrength(partHit(hit), player) / 30f;
         }
 
         return 1 / 100f;
@@ -338,8 +324,7 @@ public class BlockMultipart extends Block {
             return false;
         }
 
-        Tuple2<Object, ExtendedMOP> reduced = reduceMOP(hit);
-        return tile.partList().apply((Integer) reduced._1()).activate(player, reduced._2(), player.getHeldItem());
+        return hitPart(tile, hit).activate(player, partHit(hit), player.getHeldItem());
     }
 
     @Override
@@ -354,8 +339,7 @@ public class BlockMultipart extends Block {
             return;
         }
 
-        Tuple2<Object, ExtendedMOP> reduced = reduceMOP(hit);
-        tile.partList().apply((Integer) reduced._1()).click(player, reduced._2(), player.getHeldItem());
+        hitPart(tile, hit).click(player, partHit(hit), player.getHeldItem());
     }
 
     @Override

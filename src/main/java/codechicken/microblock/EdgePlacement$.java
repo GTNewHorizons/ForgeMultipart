@@ -2,10 +2,9 @@ package codechicken.microblock;
 
 import java.util.Objects;
 
-import codechicken.lib.raytracer.ExtendedMOP;
+import codechicken.multipart.BlockMultipart;
 import codechicken.multipart.PartMap;
 import codechicken.multipart.TMultiPart;
-import scala.Tuple2;
 
 public final class EdgePlacement$ extends PlacementProperties {
 
@@ -37,8 +36,7 @@ public final class EdgePlacement$ extends PlacementProperties {
         Microblock part = PostMicroClass.create(placement.world().isRemote, placement.material());
         part.setShape(placement.size(), placement.hit().sideHit >> 1);
         if (placement.doExpand()) {
-            Tuple2<Object, Object> data = ExtendedMOP.getData(placement.hit());
-            TMultiPart hitPart = placement.htile().partList().apply((Integer) data._1());
+            TMultiPart hitPart = placement.htile().jPartList().get(BlockMultipart.hitPartIndex(placement.hit()));
             if (Objects.equals(hitPart.getType(), PostMicroClass.getName())) {
                 Microblock microPart = (Microblock) hitPart;
                 if (microPart.material() == placement.material() && microPart.getSize() + placement.size() < 8) {

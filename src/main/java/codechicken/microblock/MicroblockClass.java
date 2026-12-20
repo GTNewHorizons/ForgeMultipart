@@ -18,7 +18,7 @@ public abstract class MicroblockClass implements IPartFactory2 {
     private volatile boolean bitmap$0;
 
     public MicroblockClass() {
-        baseTraitId = MicroblockGenerator$.MODULE$.registerTrait(baseTrait());
+        baseTraitId = MicroblockGenerator.registerTrait(baseTrait());
     }
 
     public abstract String getName();
@@ -42,7 +42,7 @@ public abstract class MicroblockClass implements IPartFactory2 {
     private int clientTraitId$lzycompute() {
         synchronized (this) {
             if (!bitmap$0) {
-                clientTraitId = MicroblockGenerator$.MODULE$.registerTrait(clientTrait());
+                clientTraitId = MicroblockGenerator.registerTrait(clientTrait());
                 bitmap$0 = true;
             }
             return clientTraitId;
@@ -54,7 +54,7 @@ public abstract class MicroblockClass implements IPartFactory2 {
     }
 
     public Microblock create(boolean client, int material) {
-        return MicroblockGenerator$.MODULE$.create(this, material, client);
+        return MicroblockGenerator.create(this, material, client);
     }
 
     @Override

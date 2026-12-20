@@ -17,29 +17,8 @@ import org.junit.jupiter.api.Test;
 
 import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.examples.BoxOcclusionExample;
-import scala.collection.JavaConversions;
-import scala.collection.Traversable;
 
 class NormalOcclusionBoxTest {
-
-    private static final List<BiFunction<Iterable<Cuboid6>, Iterable<Cuboid6>, Boolean>> LEGACY = Arrays.asList(
-            (left, right) -> NormalOcclusionTest.apply(scala(left), scala(right)),
-            (left, right) -> NormalOcclusionTest$.MODULE$.apply(scala(left), scala(right)));
-
-    @Test
-    void legacyEntriesSnapshotBothInputsBeforeOrderedShortCircuiting() {
-        LEGACY.forEach(NormalOcclusionBoxTest::assertSnapshotAndOrder);
-    }
-
-    @Test
-    void legacyEntriesPropagateInputFailuresBeforeTestingGeometry() {
-        LEGACY.forEach(NormalOcclusionBoxTest::assertInputFailures);
-    }
-
-    @Test
-    void legacyEntriesKeepLazyNullBoxesAndOriginalGeometryFailures() {
-        LEGACY.forEach(NormalOcclusionBoxTest::assertNullsAndGeometryFailures);
-    }
 
     @Test
     void javaEntrySnapshotsSinglePassInputsBeforeOrderedShortCircuiting() {
@@ -169,12 +148,5 @@ class NormalOcclusionBoxTest {
             calls.add(name);
             return boxes.iterator();
         };
-    }
-
-    private static Traversable<Cuboid6> scala(Iterable<Cuboid6> boxes) {
-        if (boxes == null) {
-            return null;
-        }
-        return JavaConversions.iterableAsScalaIterable(boxes);
     }
 }
