@@ -139,7 +139,7 @@ class AbiResolutionTest {
             for (String method : entry.getValue()) lines.add(entry.getKey() + " " + method);
         }
         Files.createDirectories(ABSTRACT_OUTPUT.getParent());
-        Files.write(ABSTRACT_OUTPUT, lines, StandardCharsets.UTF_8);
+        Files.write(ABSTRACT_OUTPUT, (String.join("\n", lines) + "\n").getBytes(StandardCharsets.UTF_8));
 
         assertTrue(
                 Files.exists(ABSTRACT_BASELINE),
