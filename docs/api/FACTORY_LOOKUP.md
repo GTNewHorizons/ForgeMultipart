@@ -20,9 +20,9 @@ removal or enumeration operation. An earlier lookup result does not update itsel
 
 ## Choose the construction path
 
-Most consumers should continue using `loadPart(name, nbt)` or `readPart(input)`. Those choose the registered factory's
-NBT/server or packet/client method. Their caller still invokes `part.load(nbt)` or `part.readDesc(input)`, respectively,
-and later binds/places the part. See [factory and payload contracts](PART_REGISTRATION.md).
+Most code should use `loadPart(name, nbt)` or `readPart(input)`. Those choose the registered factory's NBT/server or
+packet/client method. Their caller still invokes `part.load(nbt)` or `part.readDesc(input)`, respectively, and later
+binds/places the part. See [factory and payload contracts](PART_REGISTRATION.md).
 
 Factory lookup is useful when a supported factory subtype provides a specialized construction method. For example,
 look up a `MicroblockClass` and call `create(client, materialId)` before loading the saved microblock NBT. Calling
@@ -39,8 +39,8 @@ factory selection and construction, not a complete schematic loader. It returns 
 
 ## Replacing the private registry map
 
-2.1.0 removed the private Scala map `MultiPartRegistry$.codechicken$multipart$MultiPartRegistry$$typeMap` that Schematica
-up to `1.13.4-GTNH` reads by reflection. Call `getPartFactory(partID)`, or use the
-[client preview helper](CLIENT_PREVIEW.md), which replaces Schematica's complete reconstruction path.
+2.1.0 removed the private Scala map `MultiPartRegistry$.codechicken$multipart$MultiPartRegistry$$typeMap` that some mods
+read by reflection. Call `getPartFactory(partID)`, or use the [client preview helper](CLIENT_PREVIEW.md) if the goal is
+a preview.
 
 Client microblock creation only works on a physical client: a dedicated server strips `clientTrait()`.

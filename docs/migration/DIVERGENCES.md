@@ -6,15 +6,11 @@ This is a compatibility ledger, not a port diary.
 
 **The binary surface sections below describe 2.0.x.** 2.1.0 went further and removed the rest of the Scala-shaped API,
 including bridges that a row here still calls retained: the [release notes](../RELEASE_NOTES.md) list what went and what
-replaces it. The runtime and error behavior rows apply to both, except where 2.1.0 is named.
-An unchanged implementation needs no entry. Track remaining work in [migration status](README.md), client gaps in
-[manual release checks](MANUAL_CHECKS.md), and use the [performance protocol](MAINTAINERS.md#performance-validation)
-for measurements. Superseded decisions and per-port narratives remain in git history.
+replaces it. The runtime and error behavior rows apply to both, except where 2.1.0 is named. An unchanged implementation
+needs no entry. Client gaps belong in the [manual release checks](MANUAL_CHECKS.md). Superseded decisions and per-port
+narratives remain in git history.
 
-“No audited consumer” means the frozen GTNH binary inventory and consumer-source audit, not every possible
-third-party mod. Removed members can still break unaudited consumers. Check
-`docs/migration/COMPATIBILITY.md`, which holds both the binary inventory and the consumer-source
-audit, before extending this list.
+“No audited consumer” means that no mod in the scanned GTNH packs used the member. Other mods still might.
 
 ## Runtime and error behavior
 
@@ -26,14 +22,14 @@ of the later upstream rename, not a divergence from the `1.7.12` reference.
 | Area | Difference and consequence |
 | --- | --- |
 | Raw microblock recipe material lookup | Skips `MissingMicroMaterial`, whose recovery item is stone, so sawing stone selects the real stone material. Existing missing-material microblocks retain their recovery behavior. This fixes a pre-existing Scala bug, also fixed upstream in PR #61. |
-| `BlockMicroMaterial.icont()` after a texture stitch | `loadIcons` still builds icons eagerly, then marks them stale; the first `icont()` read after the stitch re-reads the block's icons once. Icons that another mod finishes in a later `TextureStitchEvent.Post` handler (Chisel's CTMLib `-v4` submaps) are picked up instead of rendering as missing or previous-stitch textures. Icons assigned through `icont_$eq` are kept. Upstream PR #63 targets the same bug by lowering the stitch handler to `EventPriority.LOW`; this port does not need that ordering. |
+| `BlockMicroMaterial.icont()` after a texture stitch | `loadIcons` still builds icons eagerly, then marks them stale; the first `icont()` read after the stitch re-reads the block's icons once. Icons that another mod finishes in a later `TextureStitchEvent.Post` handler (connected-texture submaps, for example) are picked up instead of rendering as missing or previous-stitch textures. Icons assigned through `icont_$eq` are kept. Upstream PR #63 targets the same bug by lowering the stitch handler to `EventPriority.LOW`; this port does not need that ordering. |
 | Client part additions | Reuses an existing multipart tile or creates one without converting the stale client block. Conversion and its outgoing packets remain server-side, avoiding duplicate parts and client disconnects. Matches upstream PR #62. |
 | `BlockMicroMaterial.createAndRegister(Block, Seq, String)` (removed in 2.1.0) | Registers every supplied metadata value instead of only zero, including dark-oak logs and leaves and their legacy-name remaps. This fixes a pre-existing Scala bug; material IDs are rebuilt through the existing registry mapping. |
 | Chunk scheduled-tick restoration | Reactivates chunks with restored scheduled ticks so their callbacks resume at the saved deadlines. The Scala implementation restored entries without activating their chunk. NBT layout and duplicate-scheduling behavior are unchanged. |
 | Scheduled ticks of moved tiles | `TileMultipart.onMoved` hands its parts' pending scheduled and random ticks to the chunk that now contains the tile, keeping their deadlines; moves requested from a tick callback apply after that tick's processing. The Scala implementation left them in the source chunk, so they were lost if it unloaded first, and were saved at the wrong position. Same-world moves only. This fixes a pre-existing Scala bug. |
 | World scheduler clock loading | Retains successfully loaded `schedTime` instead of overwriting it with total world time. Missing or unreadable files still fall back to world time. This fixes a pre-existing Scala bug and preserves the clock used by saved absolute tick deadlines; the file format is unchanged. |
 | Converted tile loading | Copies the source tile coordinates to a replacement produced by `MultipartSaveLoad.loadTiles` before assigning its world and validating it. The Scala implementation left converted replacements at their default coordinates. |
-| Maximum saw strength | ForgeMicroblock recalculates `MicroMaterialRegistry.getMaxCuttingStrength()` on `FMLLoadCompleteEvent` as well as in its post-init. Saws added or re-tiered in a later post-init (Iguana's `after:*`) now count, so `MicroRecipe.canCut`'s cut-anything exemption goes to the actual strongest saw instead of a stale maximum (with Iguana: the Manyullyn Saw, not the Iron Saw). This fixes a pre-existing Scala bug; `canCut` is the only reader and runs only when crafting. |
+| Maximum saw strength | ForgeMicroblock recalculates `MicroMaterialRegistry.getMaxCuttingStrength()` on `FMLLoadCompleteEvent` as well as in its post-init. Saws added or re-tiered in a later post-init now count, so `MicroRecipe.canCut`'s cut-anything exemption goes to the actual strongest saw instead of a stale maximum. This fixes a pre-existing Scala bug; `canCut` is the only reader and runs only when crafting. |
 | Placement-modifier player lifecycle | Removes cached control-key state when a player logs out and transfers it from the old player object to its replacement on clone. The Scala implementation retained entries until server shutdown. |
 | `IDWriter` before `setMax` | `read`/`write` throw `IllegalStateException` instead of `NullPointerException`. Uninitialized use is unsupported. |
 | `PacketScheduler` invalid `maskWidth` | Throws `IllegalArgumentException` instead of `scala.MatchError`. Valid widths remain 1, 2, 4 and 8. |
@@ -67,7 +63,7 @@ authorize removing other members of the same type.
 | --- | --- |
 | `IDWriter` | Removed `write()`, `write_$eq(Function2)`, `read()` and `read_$eq(Function1)`. Use the Java methods listed below. |
 | Both registries | `MicroMaterialRegistry.readIDMap` and `MultiPartRegistry$.readIDMap` return `java.util.List<String>` instead of `scala.collection.Seq<String>`; the return descriptor changes. |
-| Registry compiler accessors | Removed `MicroMaterialRegistry`'s public mangled `$$idMap()`, `$$typeMap()` and `$$nameMap()` accessors, and the five `codechicken$multipart$MultiPartRegistry$$...()` accessors. Schematica's separate private `MultiPartRegistry$.$$typeMap` **field is retained** as a live Scala-map view; it is not one of the removed methods. |
+| Registry compiler accessors | Removed `MicroMaterialRegistry`'s public mangled `$$idMap()`, `$$typeMap()` and `$$nameMap()` accessors, and the five `codechicken$multipart$MultiPartRegistry$$...()` accessors. The separate private `MultiPartRegistry$.$$typeMap` field stayed until 2.1.0. |
 | `NormallyOccludedPart` | Removed the inferred `getType(): scala.runtime.Null$` overload; the `String` method remains. |
 | `MissingMicroMaterial` | Removed static `canRenderInPass(int)` and `isSolid()` forwarders. The companion no longer declares these methods but inherits the interface defaults. |
 | `TileMultipart` | Removed compiler accessor `protected$worldObj(TileMultipart)`. |
@@ -181,7 +177,7 @@ These are accepted once for the migration, not repeated for every otherwise equi
 - The private scratch `ThreadLocal` fields on `MicroblockGenerator$` and `MultipartGenerator$` lose `ACC_FINAL` so
   their public Scala-trait setters can still replace storage.
 - The private `ItemSaw.harvestLevel` field loses `ACC_FINAL` so `setHarvestLevel(int)` can update the same storage as
-  the retained getter and old Iguana reflection. Its name, type and visibility remain unchanged.
+  the retained getter and existing reflection. Its name, type and visibility remain unchanged.
 - TickScheduler's private Scala scheduler types become package-private static nested Java classes, retaining their
   binary names.
 

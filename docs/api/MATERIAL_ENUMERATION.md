@@ -27,9 +27,9 @@ The example's list is an independent copy; editing it does not change the regist
 
 ## Timing, order and identity
 
-- Enumerate after ForgeMicroblock has built its ID map during post-initialization. A consumer's own post-init handler
-  needs suitable mod ordering if it enumerates there; later lifecycle/game callbacks can use the initialized map.
-  Consumers must not call `setupIDMap()` themselves to force readiness.
+- Enumerate after ForgeMicroblock has built its ID map during post-initialization. Another mod's post-init handler needs
+  suitable mod ordering if it enumerates there; later lifecycle/game callbacks can use the initialized map. Do not call
+  `setupIDMap()` yourself to force readiness.
 - On a multiplayer client, enumeration of the connected server's IDs requires a completed, successful FMP handshake.
   FMP also rebuilds the local map before server startup. Reacquire IDs after map replacement.
 - Use the game/lifecycle thread. The calls are live lookups, not an atomic snapshot: do not rebuild the map or perform
@@ -44,7 +44,7 @@ The example's list is an independent copy; editing it does not change the regist
 - The existing indexed lookups throw `ArrayIndexOutOfBoundsException` outside the active ID range and
   `NullPointerException` before map initialization.
 
-## Migrating existing consumers
+## Replacing `getIdMap()`
 
 | Legacy expression | Java API |
 | --- | --- |
@@ -52,8 +52,6 @@ The example's list is an independent copy; editing it does not change the regist
 | `getIdMap()[id]._1()` | `materialName(id)` |
 | `getIdMap()[id]._2()` | `getMaterial(id)` |
 | Loop over the tuple array | Loop over IDs from zero to `materialCount()`, exclusive |
-
-Preserve the consumer's recipe/item ordering, filters and material-name NBT.
 
 `getIdMap()` is deprecated and remains only for Extra Utilities. It returns a copy: writing to the array does not change
 the registry.

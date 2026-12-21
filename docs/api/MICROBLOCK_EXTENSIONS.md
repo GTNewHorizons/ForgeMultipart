@@ -6,7 +6,7 @@ Use `MicroblockGenerator.registerTrait(String)` with a Java source trait, then a
 `IGeneratedMaterial.addTraits` callback. Since 2.1.0 a Scala trait is rejected with an
 `IllegalArgumentException`.
 
-This example follows ProjectRed's illuminated microblock contract. It comprises three compiling Java files:
+The example adds illuminated microblocks: they give light and draw a halo. It has three compiling Java files:
 
 - [IlluminatedMicroblockTrait](../../src/functionalTest/java/codechicken/multipart/examples/IlluminatedMicroblockTrait.java):
   the generated extension's dynamic-render flag, light value and client render callback.
@@ -15,18 +15,18 @@ This example follows ProjectRed's illuminated microblock contract. It comprises 
 - [IlluminatedMicroblockExample](../../src/functionalTest/java/codechicken/multipart/examples/IlluminatedMicroblockExample.java):
   registration, ordinary Java implementation, configuration supplier and halo-renderer adapter.
 
-Copy/adapt these into the consumer's own package; update the literal registration name accordingly. They are example
-sources in FMP's functional-test source set, not production classes shipped for consumers to depend on.
+Copy and adapt these into your mod's own package, and update the literal registration name. They are in FMP's
+functional-test source set and are not shipped in the jar.
 
 ## Registration and compilation
 
-1. Register the consumer's lamp block first. During mod initialization, call `registerMaterials(lamp)` once, on both
+1. Register your lamp block first. During mod initialization, call `registerMaterials(lamp)` once, on both
    physical sides and before FMP creates the material-ID map. The helper registers the trait before materials.
-2. Wire `dimLampParts` to a supplier of the consumer's current configuration. On the physical client, set
-   `haloRenderer` to its halo queue before rendering; ProjectRed can forward to `RenderHalo.addLight(x, y, z, colour, box)`.
+2. Wire `dimLampParts` to a supplier of your mod's current configuration. On the physical client, set
+   `haloRenderer` to your halo renderer before rendering.
    Keep renderer-only dependencies out of common initialization. The helper supplies no renderer fallback.
-3. Retain the consumer's existing material names, metadata 16 through 31, configuration defaults and block identity.
-   The test fixture uses its own lamp block; ProjectRed uses its registered lamp.
+3. The example lights metadata 16 through 31 of the lamp block. If your mod already shipped such microblocks, keep
+   their material names and metadata.
 4. Create parts through the [public microblock creation API](MICROBLOCK_CREATION.md). The material adds the same
    extension ID for every shape and both sides, without clearing the borrowed bit set. The generator also selects
    the shape's built-in traits and client trait where applicable. Repeated construction reuses the generated class,
@@ -67,5 +67,3 @@ This forces the required runtime cast and keeps loops, allocation and callbacks 
 
 `@SideOnly(CLIENT)` belongs on the trait's render override. The common light flag/value remain present on the server.
 The helper uses common geometry types, allowing headless verification; only the supplied halo renderer needs a client.
-
-ProjectRed 4.13.6 ships its own Java version of this trait.

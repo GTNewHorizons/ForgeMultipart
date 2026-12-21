@@ -1,8 +1,18 @@
 # ForgeMultipart maintainer constraints
 
-These constraints explain the build and runtime machinery. What the pack's mods rely on is in the
-[compatibility audit](COMPATIBILITY.md); release checks are in [MANUAL_CHECKS.md](MANUAL_CHECKS.md). Keep this guide
-about current mechanisms, not port history.
+These constraints explain the build and runtime machinery. The supported API is in the [Java API index](../API.md),
+differences from the Scala version are in [DIVERGENCES.md](DIVERGENCES.md), and release checks are in
+[MANUAL_CHECKS.md](MANUAL_CHECKS.md). Keep this guide about current mechanisms, not port history.
+
+## Remaining work
+
+1. **Validate 2.1.0 in game.** The automated suites run headless. Rendering, client startup, old worlds and multiplayer
+   need the [manual checks](MANUAL_CHECKS.md) on a client and a dedicated server.
+2. **Remove the Extra Utilities bridges** once Extra Utilities 1.2.12 leaves the pack: delete
+   `TileMultipart.partList()` and `MicroMaterialRegistry.getIdMap()`, empty the expected set in `ScalaReferenceTest`, and
+   list their rows in the `REMOVED` allowlist of `AbiResolutionTest`. `MaterialRenderHelper$` can be folded into
+   `MaterialRenderHelper`, and the deprecated `registerParts(IPartFactory, ...)` removed, at the same time.
+3. **Measure performance** with the [protocol below](#performance-validation).
 
 ## Build and runtime boundaries
 
@@ -28,12 +38,31 @@ about current mechanisms, not port history.
   `CommonMicroblockClientTrait` ← `FaceMicroblockClientTrait`.
 - Register traits by name. A class literal can load the untransformed input before FMP rewrites it. This is why
   `MicroblockClass.baseTrait()` and `clientTrait()` return names.
-- FMP's microblock traits implement same-name interfaces (`FaceMicroblock`, `CommonMicroblockClient`, ...). Consumers
+- FMP's microblock traits implement same-name interfaces (`FaceMicroblock`, `CommonMicroblockClient`, ...). Other mods
   link the interfaces, so keep their names and descriptors; the `*Trait` classes are internal.
 - Metadata keys distinguish dotted/slashed names; byte-cache publication normalizes and invalidates only that key.
   Parse failures retain bytes, null results are cached, load failures retry, and dump failures follow publication.
   Ordinary duplicate `define` errors remain reflection-wrapped; direct LinkageError handling is case-sensitive and
   its null-message behavior is characterized. Do not silently alter these.
+
+## Contracts to preserve
+
+Other mods link, reflect on or store all of the following. Changing one is a breaking change.
+
+- **Linked members.** Every row of the pack scan in `src/test/fixtures/abi/` keeps resolving, and each owner stays a class
+  or an interface as it is now. `AbiResolutionTest` checks this on every build.
+- **Names used by reflection.** `TileMultipart`, `BlockMultipart` and `ButtonPart` are looked up by class name.
+  `MicroMaterialRegistry.registerMaterial` is found by name alone, so keep exactly one public method with that name.
+  `ConsumerReflectionCompatibilityTest` pins it and a few fields that older releases of other mods write.
+- **Saved data.** The tile's `parts` list, each part's `id`, the built-in part type strings, and the microblock
+  `material` and `shape` fields. Material names are the persistent identity; keep the remaps for renamed ones.
+- **Material IDs.** Numeric IDs belong to one run and are agreed at login. `writeMaterialID`/`readMaterialID` and
+  `materialName`/`materialID` must round-trip.
+- **Part order.** The part list, NBT, descriptions, binding and ray-trace hit indices all use one order.
+- **Moving a tile.** A live tile can be removed, given new coordinates and reinserted. Parts get `onWorldSeparate`, then
+  `onMoved` and `onWorldJoin`, without a new tile object.
+- **Placement checks.** `canAddPart` and `canReplacePart` call `occlusionTest(List, TMultiPart)`, which generated tiles
+  override. Lifecycle callbacks go through `forEachPart`.
 
 ## Trait and dispatch rules
 
@@ -46,7 +75,7 @@ about current mechanisms, not port history.
 - Linked static and instance rows with the same signature force some facades (`FaceMicroClass`, `FacePlacementGrid`,
   `MicroRecipe`) to be static-only classes that hold an `INSTANCE` of a private nested class. Check
   `AbiResolutionTest` before merging the two.
-- Keep names that consumers look up by string, including the `_$eq` setters on `Microblock` and the material classes.
+- Keep the `_$eq` setters on `Microblock` and the material classes. They are linked API despite their Scala names.
 - Registered Java trait classes become interfaces at runtime. Consumer calls must use stable base/capability
   types, not raw class/field opcodes. See [tile access](../api/TILE_TRAIT_ACCESS.md) and
   [custom trait authoring](../api/CUSTOM_TILE_TRAITS.md).
@@ -100,10 +129,9 @@ Profile typical, busy and explicitly labeled stress scenes: mixed ticking/redsto
 chunk transitions and previews, frame moves, client microblocks/halos, multiplayer packets, startup and first-use
 class generation. Historical focused results do not establish current whole-pack gains.
 
-Record world/snapshot, pack and consumer/FMP revisions, hardware, JVM/flags/heap, graphics/view distance, part/trait
-counts and repeatable actions. Restore equivalent state. Compare baseline versus changed FMP with consumers fixed,
-then old versus migrated consumer calls on the same FMP artifact.
-Keep runtime/configuration fixed and separate cold startup from warmed play, CPU-bound from GPU-bound scenes.
+Record world/snapshot, pack and FMP revisions, hardware, JVM/flags/heap, graphics/view distance, part/trait counts and
+repeatable actions. Restore equivalent state. Compare baseline versus changed FMP with all other mods fixed. Keep
+runtime/configuration fixed and separate cold startup from warmed play, CPU-bound from GPU-bound scenes.
 
 Start with five independent runs per variant, alternate order, match warm-up/measurement/profiling overhead, and
 extend noisy runs. Report medians and variability, absolute units and relative differences; derive p95/p99 from
@@ -111,8 +139,8 @@ sufficient within-run samples. Include allocation, GC, retained/peak heap, cold 
 Confirm timing without profiling if overhead matters. A helper ratio is not an FPS/TPS claim.
 
 Before editing, define the hypothesis, measured site and benefit above noise. Keep raw baselines and record commands,
-commits, correctness checks, controls, regressions and acceptance decisions. Validate representative pack scenes after
-consumer adoption. Below-noise results are valid; no fixed speedup target or speculative optimization is required.
+commits, correctness checks, controls, regressions and acceptance decisions. Validate representative pack scenes.
+Below-noise results are valid; no fixed speedup target or speculative optimization is required.
 
 The existing focused harness runs with an accepted local server EULA:
 

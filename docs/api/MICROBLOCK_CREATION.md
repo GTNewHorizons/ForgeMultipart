@@ -48,23 +48,23 @@ To write such a trait, see the [illuminated microblock extension](MICROBLOCK_EXT
 ## Promoting a part to its client variant
 
 Preview reconstruction should use the complete [client preview helper](CLIENT_PREVIEW.md). The direct generator is for
-code that specifically needs to create or transform one unbound microblock, as GuideNH does. 2.1.0 removed the
+code that specifically needs to create or transform one unbound microblock. 2.1.0 removed the
 `MicroblockGenerator$` companion; the static method has the same parameters.
 
-GuideNH's promotion recreates the source family and material on the client, then copies the encoded shape byte.
-The [compiling Java example](../../src/functionalTest/java/codechicken/multipart/examples/MicroblockCreationExample.java)
-implements that core-data policy by copying the raw byte with `shape_$eq(source.shape())`, preserving all eight
-shape bits for every microblock family. `shape()` returns the complete byte; `getSize()` is its high nibble and
-`getShape()` the stored low nibble. The example leaves source bindings untouched and returns an unbound replacement.
-It is not a clone of arbitrary custom-part state or a shape-validity check.
+To promote a part, create the same family and material on the client, then copy the encoded shape byte. The [compiling
+Java example](../../src/functionalTest/java/codechicken/multipart/examples/MicroblockCreationExample.java) does this by
+copying the raw byte with `shape_$eq(source.shape())`, preserving all eight shape bits for every microblock family.
+`shape()` returns the complete byte; `getSize()` is its high nibble and `getShape()` the stored low nibble. The example
+leaves source bindings untouched and returns an unbound replacement. It is not a clone of arbitrary custom-part state or
+a shape-validity check.
 
 Do not copy a shape with `setShape(getSize(), getShape())`. Its `slot` argument is the absolute `PartMap` slot (the value
 `getSlot()` returns), not the stored nibble. Corner and edge microblocks (nooks and strips) override `setShape` to
 subtract their slot offset (7 and 15), so that round trip corrupts them. Faces, hollow covers and posts use the base
 encoding (posts store an axis index, not a `PartMap` slot), which hides the mistake.
 
-The example captures factory, material and shape before construction. GuideNH reads the source shape after creation;
-material callbacks can have side effects, so that ordering can copy a callback-modified value.
+The example reads the factory, material and shape before construction, because a material callback during construction
+could change the source part.
 
 `shape_$eq` is the public virtual shape setter. Do not copy the source tile binding to the new part.
 

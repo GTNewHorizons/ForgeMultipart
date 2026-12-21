@@ -18,7 +18,7 @@ with Schematica replaced by a build of its merged Java API migration (#38), whic
 sections that older scans lack: implemented interfaces and members called through an `InterfaceMethodref`.
 `AbiResolutionTest` resolves every row against the compiled classes and checks that each owner stays a class or an
 interface as its callers expect. Rows dropped on purpose go in the test's `REMOVED` allowlist with a reason.
-Make a new scan with `tools/AbiScan.java`; see `docs/migration/COMPATIBILITY.md` for the analysis.
+Make a new scan with `tools/AbiScan.java`; see the verification section of `docs/migration/MAINTAINERS.md`.
 
 `inherited-abstract-methods.txt` lists, for every type inherited downstream, the abstract methods an implementer must
 provide, as of FMP 2.0.1. `AbiResolutionTest` writes the current set to `build/abi/` and fails on any addition.

@@ -48,13 +48,13 @@ notifies parts and neighbors and updates lighting; a client world also triggers 
 subsequent installation, tile/render notifications and synchronization. Do not add them blindly to a worldless preview.
 
 For ordinary world placement use `TileMultipart.canPlacePart` / `addPart`. For immediate server construction and
-loading, the existing `MultipartHelper.createTileFromParts` remains supported. It is not a substitute for consumers
-that must set state between generation and loading.
+loading, the existing `MultipartHelper.createTileFromParts` remains supported. It is not a substitute for code that must
+set state between generation and loading.
 
 ## Client previews
 
 For saved-NBT client previews, prefer the complete [client preview helper](CLIENT_PREVIEW.md). It owns client part
 construction, generation, loading and local render preparation. Use this lower-level generator for reconstruction
-flows that need to prepare or reuse a candidate tile themselves, as GuideNH does.
+flows that need to prepare or reuse a candidate tile themselves.
 
 2.1.0 removed the `MultipartGenerator$` companion and its Scala `Iterable` entry.

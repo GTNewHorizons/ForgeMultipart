@@ -23,5 +23,4 @@ and only uses the Java 8 library.
 ```
 
 Use `gradlew.bat` on Windows. The [maintainer guide](docs/migration/MAINTAINERS.md) covers the build boundaries,
-the Forge functional tests and the full verification sequence. Remaining work after the port from Scala is in the
-[migration status](docs/migration/README.md).
+the Forge functional tests, the full verification sequence and the remaining work.

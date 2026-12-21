@@ -6,7 +6,7 @@
 occupies. It updates the metadata-to-face and face-to-metadata lookups together, so placement, face slots, support
 checks and strong redstone output continue to agree.
 
-Et Futurum Requiem enables its floor and ceiling button metadata this way during common initialization:
+To add floor and ceiling buttons, for example, call this during common initialization:
 
 ```java
 ButtonPart.setOrientation(0, ForgeDirection.UP);
@@ -52,5 +52,5 @@ int metadata = ButtonPart.metaForSide(clickedSide ^ 1);
 
 ## Mapping arrays
 
-The public mutable `metaSideMap` and `sideMetaMap` fields stay for older Et Futurum releases. Do not read, replace or
-mutate them directly.
+The public mutable `metaSideMap` and `sideMetaMap` fields stay only for older releases of other mods. Do not read,
+replace or mutate them directly.

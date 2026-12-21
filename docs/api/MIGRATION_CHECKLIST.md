@@ -1,4 +1,4 @@
-# Consumer migration checklist
+# Migration checklist
 
 [API index](../API.md) · [Release notes](../RELEASE_NOTES.md)
 
@@ -34,7 +34,7 @@ method-specific guides linked from the API index.
 - [ ] Treat `generateCompositeTile`, `setPartList` and `loadPartList` as reconstruction operations. Follow their state,
   binding, installation and notification responsibilities instead of substituting them for ordinary placement.
 
-## Verify the rebuilt consumer
+## Verify the rebuilt mod
 
 - [ ] Compile against the same FMP artifact required at runtime, then inspect the rebuilt bytecode for references to raw
   transformed trait classes, removed Scala-shaped entry points and private fields.
@@ -44,8 +44,3 @@ method-specific guides linked from the API index.
   every changed part or integration. Verify NBT and packet state, generated capabilities and callback order.
 - [ ] Run the rebuilt jar in the target pack with the actual interacting mods. Record manual limits instead of treating
   source inspection or isolated tests as full-pack proof.
-
-## Release
-
-The migration is done when the rebuilt jar passes the checks above, a release contains it, and the target pack ships
-that release with a compatible FMP. FMP 2.1.0 no longer has the Scala bridges to fall back on.

@@ -59,12 +59,12 @@ Use the game thread. The default `forEachPart` traversal:
   reaches it. Empty lists, or lists of only detached/transferred parts, invoke nothing.
 
 `tile.jPartList().forEach(action)` visits every entry, including detached parts. It is not equivalent to
-`tile.forEachPart(action)`. Preserve the consumer's original filtering and callback behavior when migrating.
+`tile.forEachPart(action)`. Keep the original filtering when migrating.
 
 ## Overrides
 
 `forEachPart` is also FMP's own dispatch for ticks, chunk callbacks, part changes and other lifecycle events. Overriding
-it in a tile trait affects both those and consumer calls.
+it in a tile trait affects both those and calls from other mods.
 
 ## Migrating from the Scala API
 

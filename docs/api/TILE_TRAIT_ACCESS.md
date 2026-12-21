@@ -8,7 +8,7 @@ before generating a concrete tile. A Java signature that compiles against those 
 
 ## Why raw trait calls fail
 
-These consumer expressions compile against the dev jar but are unsafe:
+These expressions compile against the dev jar but are unsafe:
 
 ```java
 ((TRedstoneTile) tile).openConnections(side); // javac emits invokevirtual for a class
@@ -19,7 +19,7 @@ At runtime `TRedstoneTile` is an interface, so the first call throws `Incompatib
 has generated accessor methods instead of that field, so the second throws `NoSuchFieldError`. A cast or an
 `instanceof` check alone can still succeed; that does not make subsequent class-method/field bytecode valid.
 
-Do not instantiate or subclass raw trait inputs in consumer code, or call their generated `$class` helpers.
+Do not instantiate or subclass raw trait inputs, or call their generated `$class` helpers.
 
 ## Stable entry points
 
@@ -32,7 +32,7 @@ Do not instantiate or subclass raw trait inputs in consumer code, or call their 
 | Inventory or sided inventory | Minecraft `IInventory` / `ISidedInventory` | Use the interface implemented by the tile, rather than raw `JInventoryTile` or its internal caches |
 | Inventory slots after a part's size changes | `TileMultipart` | `refreshInventorySlots()`; see [refreshing inventory slots](#refreshing-inventory-slots) |
 | Fluid operations | Forge `IFluidHandler` | Use the interface rather than raw `TFluidHandlerTile` or `tankList` |
-| A consumer-owned pass-through capability | The original ordinary Java interface | Register with `MultipartGenerator.registerPassThroughInterface`; generated calls forward to the implementing part |
+| Your own pass-through capability | The original ordinary Java interface | Register with `MultipartGenerator.registerPassThroughInterface`; generated calls forward to the implementing part |
 
 Test the capability when it is optional. Keep using the tile returned by placement/removal because adding or removing
 capabilities can replace the tile instance. These interfaces do not give a snapshot, reserve a tile, or add thread
@@ -62,7 +62,7 @@ tile.asInstanceOf[IRedstoneTile].openConnections(absDir)
 ## Refreshing a changed slot mask
 
 Use `TileMultipart.refreshPartSlots(part)` after an already stored part validates and applies a new
-`TSlottedPart.getSlotMask()`. OpenComputers' prints, for example:
+`TSlottedPart.getSlotMask()`. From the part:
 
 ```java
 tile.refreshPartSlots(this);
@@ -85,8 +85,8 @@ replacement/occlusion check.
 
 A tile without the slotted capability does nothing. The method does not check that the part is stored, bound to this
 tile or slotted, and it does not validate placement, send notifications, mark dirty/render state or schedule updates.
-Call it on the owning world thread only after the new shape passes the consumer's existing `canReplacePart` logic.
-Keep the tile/part's existing notification, sound, packet and scheduling sequence afterward.
+Call it on the owning world thread only after the new shape passes the part's own `canReplacePart` check. Keep the
+tile/part's existing notification, sound, packet and scheduling sequence afterward.
 
 `bindPart` dispatches through every generated cache trait, so those hooks still run once. As before, some non-slot
 caches append on bind and are not generally idempotent. It is not a general refresh for inventory/fluid capability
@@ -119,7 +119,7 @@ notifications afterward and call it on the owning world thread. Do not use `refr
 
 ## Custom generated tiles
 
-For custom generated tiles, keep consumer-callable methods on an ordinary Java capability interface and use the
+For custom generated tiles, keep the methods that other code calls on an ordinary Java capability interface and use the
 stable base for existing tile hooks. The [custom tile-trait guide](CUSTOM_TILE_TRAITS.md) provides the complete
 registration, helper, state/lifecycle and access pattern. Pass-through registration remains the smaller choice when
 a tile should only forward one interface to one implementing part.

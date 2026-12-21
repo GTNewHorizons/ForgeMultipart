@@ -9,9 +9,9 @@ release that includes those ports.
 Change `[ ]` to `[x]` after a successful check. If a check fails, leave it unchecked and add a dated note immediately
 below its table.
 
-Item examples below use English NEI names, checked against the supplied consumer clones' `en_US.lang` files and
-registration code on 2026-09-03. Use the mod name to distinguish similarly named items. Sizes/colours add suffixes;
-an OpenComputers print can have a custom label. Record the tested FMP build, pack version and item/setup with results.
+Item examples below use English NEI names, checked against each mod's `en_US.lang` file and registration code on
+2026-09-03. Use the mod name to distinguish similarly named items. Sizes/colours add suffixes; an OpenComputers print
+can have a custom label. Record the tested FMP build, pack version and item/setup with results.
 
 For ProjectRed's external microblock trait, start with **Inverted White Lamp** (or another inverted colour), then saw
 it into microblocks. `LightMicroMaterial.register` registers only lamp metadata 16–31; ordinary lamps and the
@@ -105,16 +105,16 @@ its callback-side input tests nor its client-body probe validates actual client 
   Example setup: Stone Cover, Hollow Cover, Nook, Strip and Post; save/rejoin and mutate each shape.
 
 - [ ] Run UtilitiesInExcess against 2.1.0 before it enters the pack: its `IPartFactory2` registration, fence/wall/sphere
-  parts and `materialCount` enumeration. Check its `mat` / `material` NBT keys; see the
-  [consumer finding](COMPATIBILITY.md#utilitiesinexcess---future-replacement-already-a-substantial-consumer).
+  parts and `materialCount` enumeration. Craft, place, pick and break
+  its parts, and check that each keeps its material.
 
 ## Item-name references
 
-Resource paths below are relative to each consumer's `src/main/resources` in its source checkout.
+Resource paths below are relative to each mod's `src/main/resources` in its source checkout.
 Code locations identify the matching source packages/methods. Registration/behavior was checked in addition to
 translation keys; these are examples for running the checks, not claims that the checks have passed.
 
-| Consumer | Translation key / source |
+| Mod | Translation key / source |
 | --- | --- |
 | ProjectRed | `assets/projectred/lang/en_US.lang`: `tile.projectred.illumination.lamp\|16`, `item.projectred.transmission.wire\|0`, `framewire\|0`, `item.projectred.expansion.solar_panel`, `tile.projectred.expansion.machine2\|8`; `illumination/lightmicroblocks.scala` registers inverted lamp materials, `expansion/TileSolarPanel.scala` supplies a thin part with top/side particle icons, and `expansion/TileFrameMotor.scala` uses the relocation API |
 | OpenComputers | `assets/opencomputers/lang/en_US.lang`: `tile.oc.cable`, `tile.oc.print`, `tile.oc.printer`; `integration/fmp/PrintPart.scala` toggles state and rebuilds slots |
@@ -136,14 +136,11 @@ committed callback order and example state round trips. Still to check in game:
 - [ ] Commit conversion, reconnect/reload, and confirm metadata, inventory and network state survive exactly once,
   without duplicate drops, lost contents or ghost connections. Exercise rejection as well as successful placement
   with the same Chisel, OpenComputers and AE2 cases.
-- [ ] Recheck consumer side-specific constructors and descriptions; the headless example packet test does not cover
-  physical-client class selection or rendering. Reuse
-  the Chisel Torch, OpenComputers Cable/3D Print and AE2 ME Glass Cable cases on both client and server.
+- [ ] Recheck side-specific constructors and descriptions; the headless example packet test does not cover
+  physical-client class selection or rendering. Reuse the Chisel Torch, OpenComputers Cable/3D Print and AE2 ME Glass
+  Cable cases on both client and server.
 
-## Stable tile capability adoption
-
-The ABI fixture confirms that the migrated ProjectRed and OpenComputers call `IRedstoneTile` and `refreshPartSlots`.
-Their behavior in game is still to check:
+## Tile capabilities
 
 - [ ] ProjectRed face/framed wires with face covers and edge blockers on a physical client/server, including part changes
   and moves. Concrete setup: **Red Alloy Wire** and **Framed Red Alloy Wire** with Stone Covers and Stone Strips.
