@@ -2,8 +2,7 @@
 
 [Java API index](../API.md)
 
-Use the existing `MicroblockGenerator.create(MicroblockClass, int material, boolean client)` static Java entry.
-It delegates to the retained companion implementation.
+Use `MicroblockGenerator.create(MicroblockClass, int material, boolean client)`.
 
 ```java
 Microblock part = MicroblockGenerator.create(microClass, materialId, client);
@@ -44,27 +43,13 @@ Do not retain the set or recursively call this generator from the callback: the 
 and reuses it. On failure, already-performed callback side effects and scratch mutations remain; a later creation
 clears scratch again. Thread-local scratch does not make registry changes or the complete generator thread-safe.
 
-ProjectRed's existing external Scala trait path remains supported. For a Java trait, see the
-[illuminated microblock extension](MICROBLOCK_EXTENSIONS.md).
+To write such a trait, see the [illuminated microblock extension](MICROBLOCK_EXTENSIONS.md).
 
-## GuideNH migration
+## Promoting a part to its client variant
 
-GuideNH preview reconstruction should use the complete [client preview helper](CLIENT_PREVIEW.md). The direct
-generator remains useful when code specifically needs to create or transform one unbound microblock.
-
-GuideNH currently calls `MicroblockGenerator$.MODULE$.create(MicroblockClass, int, boolean)`; older releases resolved
-that same call reflectively. Prefer the typed creation example, with [gated optional integration](../API.md#direct-calls-and-optional-integration). The following cache is only
-a temporary interoperability option for consumers retaining reflection:
-
-```java
-Class<?> generator = Class.forName("codechicken.microblock.MicroblockGenerator");
-Class<?> factoryType = Class.forName("codechicken.microblock.MicroblockClass");
-Method create = generator.getMethod("create", factoryType, int.class, boolean.class);
-Object promoted = create.invoke(null, microClass, materialId, true);
-```
-
-Keep the exact parameter types and order. The old companion class, singleton, descriptor and behavior remain
-unchanged for existing releases.
+Preview reconstruction should use the complete [client preview helper](CLIENT_PREVIEW.md). The direct generator is for
+code that specifically needs to create or transform one unbound microblock, as GuideNH does. 2.1.0 removed the
+`MicroblockGenerator$` companion; the static method has the same parameters.
 
 GuideNH's promotion recreates the source family and material on the client, then copies the encoded shape byte.
 The [compiling Java example](../../src/functionalTest/java/codechicken/multipart/examples/MicroblockCreationExample.java)
@@ -78,14 +63,10 @@ Do not copy a shape with `setShape(getSize(), getShape())`. Its `slot` argument 
 subtract their slot offset (7 and 15), so that round trip corrupts them. Faces, hollow covers and posts use the base
 encoding (posts store an axis index, not a `PartMap` slot), which hides the mistake.
 
-The example captures factory, material and shape before construction. Current GuideNH reads the source shape after
-creation; material callbacks can have side effects, so that ordering can copy a callback-modified value. Preserve or
-explicitly validate that policy when migrating custom materials.
+The example captures factory, material and shape before construction. GuideNH reads the source shape after creation;
+material callbacks can have side effects, so that ordering can copy a callback-modified value.
 
-`shape_$eq` is the public virtual shape setter; current GuideNH already calls it directly, while its older
-private-field write bypassed that dispatch. Validate custom traits overriding it before adopting the change. Preserve its existing missing/failed-promotion
-handling, part order, Java collection migration, tile state setup and subsequent loading/notifications. Do not copy
-the source tile binding to the new part. Private material-field access has a separate [typed query guide](MATERIAL_ACCESS.md).
+`shape_$eq` is the public virtual shape setter. Do not copy the source tile binding to the new part.
 
 ## Side limits
 

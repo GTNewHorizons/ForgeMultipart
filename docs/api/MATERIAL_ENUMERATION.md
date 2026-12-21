@@ -53,10 +53,7 @@ The example's list is an independent copy; editing it does not change the regist
 | `getIdMap()[id]._2()` | `getMaterial(id)` |
 | Loop over the tuple array | Loop over IDs from zero to `materialCount()`, exclusive |
 
-For UtilitiesInExcess, apply this to `FMPRecipeLoader.run()` and `UEMultipartItem.getSubItems()`: replace each tuple
-loop with an ID loop and use `materialName(id)` wherever the tuple name was used. Preserve its recipe/item ordering,
-filters and material-name NBT. A material object, when needed, is available from `getMaterial(id)`.
-Extra Utilities' NEI handlers use both tuple fields; both indexed replacements are available.
+Preserve the consumer's recipe/item ordering, filters and material-name NBT.
 
-The static and companion `getIdMap()` methods are deprecated, with their original descriptors and live-array
-behavior retained. The addition does not change packet or NBT formats.
+`getIdMap()` is deprecated and remains only for Extra Utilities. It returns a copy: writing to the array does not change
+the registry.

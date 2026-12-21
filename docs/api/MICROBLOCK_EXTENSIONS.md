@@ -3,8 +3,8 @@
 [Java API index](../API.md)
 
 Use `MicroblockGenerator.registerTrait(String)` with a Java source trait, then add its returned ID from an
-`IGeneratedMaterial.addTraits` callback. The existing public API selects the Java compiler path automatically;
-consumers do not need reflection, Scala types, companion lookup or direct compiler calls.
+`IGeneratedMaterial.addTraits` callback. Since 2.1.0 a Scala trait is rejected with an
+`IllegalArgumentException`.
 
 This example follows ProjectRed's illuminated microblock contract. It comprises three compiling Java files:
 
@@ -26,15 +26,14 @@ sources in FMP's functional-test source set, not production classes shipped for 
    `haloRenderer` to its halo queue before rendering; ProjectRed can forward to `RenderHalo.addLight(x, y, z, colour, box)`.
    Keep renderer-only dependencies out of common initialization. The helper supplies no renderer fallback.
 3. Retain the consumer's existing material names, metadata 16 through 31, configuration defaults and block identity.
-   The test fixture uses its own lamp block; a real ProjectRed migration uses ProjectRed's registered lamp.
+   The test fixture uses its own lamp block; ProjectRed uses its registered lamp.
 4. Create parts through the [public microblock creation API](MICROBLOCK_CREATION.md). The material adds the same
    extension ID for every shape and both sides, without clearing the borrowed bit set. The generator also selects
    the shape's built-in traits and client trait where applicable. Repeated construction reuses the generated class,
    not the instance. Changing a part's material afterward does not regenerate its traits.
 
-**Register the Java trait by name before loading it.** A Java class literal is appropriate for retained Scala
-interfaces, but can load the untransformed Java input too early. Name-based registration is a supported generator
-operation, not consumer reflection. IDs are local to this generator and must not be persisted or reused as tile-trait IDs.
+**Register the Java trait by name before loading it.** A class literal can load the untransformed input too
+early. IDs are local to this generator and must not be persisted or reused as tile-trait IDs.
 
 The Java input extends `Microblock`, is abstract, and has a public no-argument constructor calling `super(0)`.
 FMP discards that direct super call; the composite's real constructor receives the requested material ID. No extra
@@ -68,9 +67,5 @@ This forces the required runtime cast and keeps loops, allocation and callbacks 
 
 `@SideOnly(CLIENT)` belongs on the trait's render override. The common light flag/value remain present on the server.
 The helper uses common geometry types, allowing headless verification; only the supplied halo renderer needs a client.
-This is a behavior-preserving migration example, not a performance optimization or a replacement rendering engine.
 
-## Migrating ProjectRed
-
-Preserve ProjectRed's registration order and names, and wire its existing configuration and halo queue into the
-example's hooks. Its existing external Scala trait keeps working until it migrates.
+ProjectRed 4.13.6 ships its own Java version of this trait.

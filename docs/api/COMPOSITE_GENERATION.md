@@ -51,33 +51,10 @@ For ordinary world placement use `TileMultipart.canPlacePart` / `addPart`. For i
 loading, the existing `MultipartHelper.createTileFromParts` remains supported. It is not a substitute for consumers
 that must set state between generation and loading.
 
-## Schematica and GuideNH migration
+## Client previews
 
 For saved-NBT client previews, prefer the complete [client preview helper](CLIENT_PREVIEW.md). It owns client part
 construction, generation, loading and local render preparation. Use this lower-level generator for reconstruction
-flows that need to prepare or reuse a candidate tile themselves.
+flows that need to prepare or reuse a candidate tile themselves, as GuideNH does.
 
-Prefer the direct call `MultipartGenerator.generateCompositeTile(candidate, parts, client)`, as in the compiling
-example. Gate optional typed integration code as described in the [API index](../API.md#direct-calls-and-optional-integration).
-For temporary interoperability with an existing reflective integration, the method can also be resolved with:
-
-```java
-Method generate = MultipartGenerator.class.getMethod(
-    "generateCompositeTile", TileEntity.class, java.lang.Iterable.class, boolean.class);
-TileMultipart tile = (TileMultipart) generate.invoke(null, candidate, parts, client);
-```
-
-An optional integration can obtain the owner through `Class.forName("codechicken.multipart.MultipartGenerator")`.
-Pass a Java list directly and cache the method during integration initialization.
-
-- **Older Schematica integrations:** remove `JavaConversions.collectionAsScalaIterable` from generation; keep material resolution,
-  [factory lookup](FACTORY_LOOKUP.md), side-specific microblock construction, per-part NBT loading and rejection when
-  any part is missing. Preserve its following tile `readFromNBT`, `loadPartList(parts)` and per-part notification order.
-- **Older GuideNH integrations:** keep promotion of parts to their client variants, then use a Java list for generation. Preserve its
-  same-instance branch, copying of coordinates/world/block state, storage assignment where required, loading,
-  `notifyTileChange` and `markRender`. Generation does not perform any of those steps automatically.
-
-The old companion's `generateCompositeTile(TileEntity, scala.collection.Iterable, boolean)` keeps its descriptor and
-body, deprecated for callers in favor of the static Java entry. Existing direct calls and Schematica's exact
-reflective lookup remain valid. GuideNH's separate microblock-generator call has an
-[existing Java replacement](MICROBLOCK_CREATION.md).
+2.1.0 removed the `MultipartGenerator$` companion and its Scala `Iterable` entry.

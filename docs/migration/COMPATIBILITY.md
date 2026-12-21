@@ -1,60 +1,41 @@
 # Downstream compatibility: ABI inventory and consumer audit
 
-Status: installed-jar and source refresh 2026-10-16 against GTNH `2.9.0-RC-2`; older dated snapshots are kept
-below as history. Read this before changing any compatibility surface. It has two parts, answering two different
-questions.
+What the mods of the GTNH pack link in ForgeMultipart, and what behavior they expect from it. Read this before changing
+a public member, saved data or packets.
 
-- **Part 1, the ABI inventory**, answers "what must still link?" It is a constant-pool scan of every mod jar in a
-  real pack, not a source search.
-- **Part 2, the consumer audit**, answers the harder question: "what behavior do real consumers expect after they
-  have linked?" It covered all 27 ForgeMultipart consumers in the supplied GTNH daily `2026-08-25+700` instance, plus
-  UtilitiesInExcess as the planned Extra Utilities replacement. The `2.9.0-RC-2` refresh adds ThaumicEnergistics
-  as a 28th installed consumer and GT5U's new ProjectRed wire recoloring path.
+- **Part 1, the ABI inventory**, answers "what must still link?" It comes from a scan of every mod jar in a real pack.
+- **Part 2, the consumer audit**, answers "what do real consumers expect after they have linked?" It comes from their
+  source.
 
-Intentional differences from the reference belong in the [divergence ledger](DIVERGENCES.md), and the
-consumer-facing summary of what breaks on rebuild is in the [release notes](../RELEASE_NOTES.md).
+The migration from the Scala API is closed: 2.1.0 removed it. The inventory of the old Scala surface (`$class` helpers,
+`MODULE$` companions, Scala-typed descriptors and older GuideNH reflection) is in this file's history; see it at tag
+`2.0.3`. Removed members and their replacements are in the [release notes](../RELEASE_NOTES.md), behavior differences
+in the [divergence ledger](DIVERGENCES.md).
 
 # Part 1 - Downstream ABI inventory
 
 Method: constant-pool scan of every mod jar in a real pack, not a source search. Bytecode is the only oracle that
 covers reflection strings, closed-source consumers, and mods whose published source does not match their release jar.
-GitHub code search was deliberately not used; it indexes default branches only and silently omits results.
 
-Scanned: GTNH `2.9.0-RC-2`, 240 mod jars (`ForgeMultipart-1.7.16.jar` itself excluded). Reproduce with
-`tools/AbiScan.java`; frozen baselines in `src/test/fixtures/abi/gtnh-2.9.0-rc2-consumers.txt` (current) and
-`gtnh-daily-678-consumers.txt` (original `2026-08-14+678` inventory).
+Current scan: GTNH daily `2026-12-19+899`, 243 mod jars, FMP itself excluded, with Schematica replaced by a build of its
+merged but unreleased migration. Reproduce with:
 
 ```
 java tools/AbiScan.java <instance>/.minecraft/mods ForgeMultipart
 ```
 
-Requires a JDK 17+ single-file source launch. Re-run after public-API changes and diff against the frozen baseline;
-any member that disappears from the port but appears in the baseline is a linkage break in a shipping mod.
-
-The RC-2 scan was resolved against this branch's compiled classes: every inherited type, other type and member
-resolves to a non-private declaration, or to an inherited Minecraft member. The one static exception is
-`scalatraits.TSlottedTile.v_partMap()`, a runtime-generated trait accessor covered by `ForgeEnvironmentSmokeTest`.
+`AbiResolutionTest` resolves every row of the frozen result, `src/test/fixtures/abi/gtnh-daily-899-consumers.txt`,
+against the compiled classes on each build. The older `2.9.0-RC-2` and `+678` files are kept for row history.
 
 ## Totals
 
-| Category | `+678` | `2.9.0-RC-2` |
-| --- | ---: | ---: |
-| Consumer jars | 27 of 240 | 28 of 240 |
-| Types extended or implemented downstream | 35 | 35 |
-| Referenced members with exact descriptors | 255 | 268 |
-| Other referenced types | 76 | 80 |
-| Reflective string constants | 20 | 9 |
-
-Every `+678` member, inherited-type and other-type row is still present. The changes are:
-
-- **GuideNH `1.3.41`** replaced its 17-string reflection with 28 direct member references, most already linked by other consumers, including
-  `MultipartGenerator$.generateCompositeTile(TileEntity, scala.collection.Iterable, boolean)`,
-  `TileMultipart.loadParts(scala.collection.Iterable)`, `MicroblockGenerator$.create` and `Microblock.shape_$eq(B)`.
-  This matches the [source findings](#guidenh); the reflective contracts remain for older GuideNH jars.
-- **GT5U `5.09.54.205`** gained a ProjectRed wire recoloring path: `BlockMultipart.reduceMOP(MovingObjectPosition):
-  scala.Tuple2`, `TileMultipart.partMap(int)`, `TSlottedPart.getSlotMask()` and `TMultiPart.getType()`.
-- **AE2 `rv3-beta-1080`** links `JCuboidPart.bind(TileMultipart)`, the `super.bind` call from its host-refresh fix.
-- **ThaumicEnergistics `1.7.64-GTNH`** is a new consumer through one `Class.forName` string.
+| Category | `+678` | `2.9.0-RC-2` | `+899` |
+| --- | ---: | ---: | ---: |
+| Consumer jars | 27 | 28 | 26 |
+| Types extended or implemented downstream | 35 | 35 | 36 |
+| Referenced members with exact descriptors | 255 | 268 | 230 |
+| Other referenced types | 76 | 80 | 62 |
+| Reflective string constants | 20 | 9 | 3 |
 
 ## Consumers by weight
 
@@ -62,256 +43,79 @@ Ranked by number of classes in the jar that touch `codechicken/multipart` or `co
 
 | Classes | Jar |
 | ---: | --- |
-| 142 | ProjRed-4.12.47-GTNH |
+| 146 | ProjRed-4.13.6-GTNH |
 | 38 | extrautilities-1.2.12 |
-| 19 | OpenComputers-1.12.64-GTNH |
-| 18 | ProjectBlue-1.2.11-GTNH |
-| 7 | appliedenergistics2-rv3-beta-1080-GTNH |
-| 7 | buildcraft-compat-7.1.22 |
-| 5 | ForgeRelocationFMP-0.2.0, gregtech-5.09.54.205 |
-| 4 | Galacticraft-3.4.34-GTNH, ThaumicTinkerer-2.12.33, WR-CBE-1.7.12, chisel-2.17.34-GTNH |
-| 3 | IguanaTweaksTConstruct-2.7.12, WitchingGadgets-1.8.51-GTNH, guidenh-1.3.41 |
-| 2 | BloodArsenal-1.5.12, Botania-1.13.37-GTNH, Waila-1.19.34, matter-manipulator-0.1.61-GTNH |
-| 1 | BiomesOPlenty, BloodMagic-1.9.14, Natura-2.8.24, Schematica-1.12.6-GTNH, TConstruct-1.14.118-GTNH, ae2fc-1.5.113-gtnh, endercore-0.5.15, etfuturum-2.6.60-GTNH, thaumicenergistics-1.7.64-GTNH |
+| 18 | OpenComputers-1.13.5-GTNH, ProjectBlue-1.3.3-GTNH |
+| 9 | appliedenergistics2-1.0.27 |
+| 7 | buildcraft-compat-7.2.0 |
+| 6 | ForgeRelocationFMP-0.3.1 |
+| 5 | gregtech-5.09.55.88 |
+| 4 | Schematica (migrated build), ThaumicTinkerer-2.13.8, WR-CBE-1.8.4, chisel-2.18.6-GTNH |
+| 3 | IguanaTweaksTConstruct-2.8.1, WitchingGadgets-1.9.7-GTNH, guidenh-1.4.16 |
+| 2 | BloodArsenal-1.6.0, Botania-1.14.5-GTNH, Galacticraft-3.5.7-GTNH, Waila-1.20.4, etfuturum-2.7.10-GTNH, matter-manipulator-0.2.12-GTNH |
+| 1 | BiomesOPlenty, BloodMagic-1.10.6, Natura-2.9.2, TConstruct-1.15.10-GTNH, endercore-0.6.1 |
 
-Two distinct consumer shapes:
+## Scala-shaped references
 
-- **Java consumers** (extrautilities, AE2, chisel, WitchingGadgets, ThaumicTinkerer, buildcraft-compat, gregtech,
-  matter-manipulator, and the long tail) use the Java-facing API: `MultiPartRegistry.registerParts(IPartFactory, String[])`,
-  `registerConverter`, `BlockMicroMaterial`, `MicroMaterialRegistry.registerMaterial`, `TileMultipart.jPartList()`,
-  `addPart`, `remPart`, `canAddPart`. None of these need Scala.
-- **Scala consumers** (ProjRed, OpenComputers, ProjectBlue, ForgeRelocationFMP) mix in ForgeMultipart traits and call
-  the generated `$class` static helpers directly. These are the constraint on Scala removal.
+Extra Utilities 1.2.12 is the only jar with any:
 
-## Load-bearing Scala surface
-
-Everything in this section must keep its exact descriptor, or a named consumer fails to link.
-
-### Trait `$class` helpers (8 classes, 16 static methods)
-
-| Helper | Methods used | Consumers |
-| --- | --- | --- |
-| `TCuboidPart$class` | `$init$`, `drawBreaking`, `getCollisionBoxes`, `getSubParts` | ForgeRelocationFMP, OpenComputers, ProjRed, ProjectBlue |
-| `TIconHitEffects$class` | `$init$`, `addDestroyEffects`, `addHitEffects` | ForgeRelocationFMP, OpenComputers, ProjRed |
-| `TNormalOcclusion$class` | `$init$`, `occlusionTest` | ForgeRelocationFMP, OpenComputers, ProjRed |
-| `JIconHitEffects$class` | `$init$`, `getBreakingIcon` | ForgeRelocationFMP, OpenComputers, ProjRed |
-| `TFacePart$class` | `$init$`, `solid`, `redstoneConductionMap` | OpenComputers, ProjRed, ProjectBlue |
-| `TItemMultiPart$class` | `$init$`, `getHitDepth`, `onItemUse` | ProjRed |
-| `Saw$class` | `$init$`, `getMaxCuttingStrength` | ProjRed |
-| `TEdgePart$class` | `$init$` | OpenComputers |
-
-`JPartialOcclusion$class` is not retained: it has **no** downstream caller in the pack. The two consumers that
-touch `JPartialOcclusion` (ForgeRelocationFMP, WitchingGadgets) only call
-`getPartialOcclusionBoxes()Ljava/lang/Iterable;`, which remains. The eight helpers above are the ones that matter.
-
-### Companion object singletons (17 `MODULE$` fields read downstream)
-
-`MultiPartRegistry$`, `TileMultipart$`, `MultipartGenerator$`, `NormalOcclusionTest$`, `RedstoneInteractions$`,
-`MicroMaterialRegistry$`, `MicroblockGenerator$`, `MicroblockRender$`, `BlockMicroMaterial$`, `ItemMicroPart$`,
-`CornerMicroClass$`, `EdgeMicroClass$`, `FaceMicroClass$`, `HollowMicroClass$`,
-`handler/MultipartProxy$`, `handler/MultipartSaveLoad$`, `handler/MicroblockProxy$`.
-
-Each must keep a public static `MODULE$` field of its own type plus the instance methods used on it.
-
-### Members with Scala types in their descriptors (8 total)
-
-| Descriptor | Consumers |
+| Reference | Kept as |
 | --- | --- |
-| `TileMultipart.partList()Lscala/collection/Seq;` | OpenComputers, ProjRed, AE2, extrautilities, guidenh |
-| `NormalOcclusionTest$.apply(Lscala/collection/Traversable;Lscala/collection/Traversable;)Z` | ForgeRelocationFMP, OpenComputers |
-| `MultiPartRegistry$.registerParts(Lcodechicken/multipart/MultiPartRegistry$IPartFactory2;Lscala/collection/Seq;)V` | ProjRed |
-| `MultiPartRegistry$.registerParts(Lscala/Function2;Lscala/collection/Seq;)V` | ForgeRelocationFMP |
-| `MicroMaterialRegistry.getIdMap()[Lscala/Tuple2;` | extrautilities |
-| `MultipartGenerator$.generateCompositeTile(Lnet/minecraft/tileentity/TileEntity;Lscala/collection/Iterable;Z)Lcodechicken/multipart/TileMultipart;` | guidenh (`2.9.0-RC-2`; previously reflective only) |
-| `TileMultipart.loadParts(Lscala/collection/Iterable;)V` | guidenh (`2.9.0-RC-2`; previously reflective only) |
-| `BlockMultipart.reduceMOP(Lnet/minecraft/util/MovingObjectPosition;)Lscala/Tuple2;` | gregtech (new in `2.9.0-RC-2`) |
-
-GT5U reads `reduceMOP`'s `_1()` as the boxed `Integer` part index and ignores `_2()`. The port keeps the exact
-static and companion descriptors, and `BlockMultipartCharacterizationTest` pins the boxed index and rebased hit.
-`BlockMultipart.hitPartIndex` is the Java replacement for the index; see the [guide](../api/HIT_PART.md) and the
-adoption ledger.
-
-The Scala-typed surface is small. `TileMultipart.jPartList()Ljava/util/List;` is already the more
-widely used accessor (ProjectBlue, WitchingGadgets, buildcraft-compat, extrautilities, gregtech, matter-manipulator),
-so the Java-first collection API mostly exists already and the Scala overloads are a thin retained shell.
-
-The port supplies `NormalOcclusionTest.testBoxes(java.lang.Iterable, java.lang.Iterable)` for the box-list
-contract. Both old `apply(Traversable, Traversable)` entries remain, with deprecations pointing to the Java entry.
-The shipping ForgeRelocationFMP/OpenComputers companion calls still require their exact descriptor until adoption;
-see the [migration guide](../api/OCCLUSION.md#box-versus-box-queries) and consumer ledger.
-
-`MultiPartRegistry.registerPartFactory(IPartFactory2, String...)` now provides the Java registration entry without
-Scala overload resolution. Both `registerParts(IPartFactory2, Seq)` entries are deprecated; all eight existing
-registration descriptors remain. ProjectRed's sequence and ForgeRelocationFMP's function companion calls still need
-their bridges until release/adoption. See the [registration guide](../api/PART_REGISTRATION.md).
-
-`IDWriter` has **zero** downstream references, so its Scala function accessors were not retained.
+| `TileMultipart.partList()Lscala/collection/Seq;` | Deprecated bridge, a view of the current list |
+| `MicroMaterialRegistry.getIdMap()[Lscala/Tuple2;` | Deprecated bridge, a copy of the ID map. Extra Utilities only reads it |
+| `MaterialRenderHelper$` and its `blockColour`, `lighting` and `render` | An ordinary Java class with the old name |
 
 ## Reflective consumers
 
-These fail at runtime, not at link time, so ABI tooling will not catch a break. In `2.9.0-RC-2`, 9 string
-constants across:
+These fail at runtime, not at link time, so the scan cannot prove them safe. Three class names appear as strings:
 
-- `Schematica-1.12.6-GTNH` - `TileMultipart`, `TMultiPart`, `MultiPartRegistry$`, `MultipartGenerator$`, `MicroblockClass`.
-- `Galacticraft-3.4.34-GTNH` - `TileMultipart`, `MicroMaterialRegistry`, `BlockMicroMaterial`.
-- `Waila-1.19.34` - `BlockMultipart`.
-- `AE2`, `ae2fc`, `thaumicenergistics-1.7.64-GTNH` - `TileMultipart`, loaded with `Class.forName` to register Waila
-  providers.
-- `etfuturum-2.6.60-GTNH` - `codechicken.multipart.minecraft.ButtonPart`.
+- `codechicken.multipart.TileMultipart`: Galacticraft (rejects it as an energy receiver) and AE2 (Waila providers).
+- `codechicken.multipart.BlockMultipart`: Waila.
+- `codechicken.multipart.minecraft.ButtonPart`: Et Futurum, which reflects on `metaSideMap` and `sideMetaMap` only when
+  FMP is older than 2.0.0 and calls `setOrientation` otherwise.
 
-`guidenh-1.3.20` in `+678` was the broadest reflective consumer, with 17 strings: `MultipartGenerator`/`MultipartGenerator$`,
-`MultipartHelper`/`MultipartHelper$`, `MultipartRenderer`/`MultipartRenderer$`, `TileMultipart`,
-`TileMultipartClient`, `MicroblockClient`, `Microblock`, `MicroblockClass`, `MicroblockGenerator$`,
-`BlockMicroMaterial`/`BlockMicroMaterial$`, `MicroMaterialRegistry`/`MicroMaterialRegistry$`, `BlockMultipart`.
-`guidenh-1.3.41` in RC-2 has none; it links the same members directly.
+`ConsumerReflectionCompatibilityTest` pins the member shapes that older releases reflect on: the `ButtonPart` arrays,
+`ItemSaw.harvestLevel`, the `BlockMicroMaterial` fields, and a single public `registerMaterial`.
 
-Note that both the class and its `$` companion are named in several cases, so renaming or removing a companion
-object breaks these even where no bytecode reference exists.
+## Retention rules
 
-The port offers `MultipartHelper.createPreviewTileFromNBT` to replace Schematica's private registry map,
-microblock construction, Scala collection, generator and loader reflection as one all-or-nothing preview operation.
-The lower-level `MultiPartRegistry.getPartFactory(String): IPartFactory2` remains available for specialized callers.
-Existing private fields, companions and descriptors remain for released consumers until adoption.
-
-`ButtonPart.setOrientation(int, ForgeDirection): void` now replaces Et Futurum's four reflective array writes and
-keeps the two direction maps consistent; [guide](../api/BUTTON_ORIENTATIONS.md). The existing public mutable static
-`metaSideMap` and `sideMetaMap` fields retain their exact names, types and modifiers for old releases. Removing or
-narrowing them still waits for a migrated Et Futurum release, target-pack adoption and a fresh reflective-source scan.
-
-`ItemSaw.setHarvestLevel(int): void` now replaces Iguana's private-field write; [guide](../api/SAW_STRENGTH.md).
-The existing private `harvestLevel: int` field remains for old releases and shares storage with the setter. It loses
-only `ACC_FINAL`, which makes the supported mutation explicit and keeps reflective writes working. Removal still
-waits for an Iguana release, target-pack adoption and a fresh scan.
-
-## Compatibility retention rules
-
-1. Scala removal follows released-consumer adoption and retirement of internal Scala users.
-2. Keep `registerScalaTrait`, ScalaSignature decoding and the external-trait fixtures covering
-   `MicroblockGenerator.registerTrait`. Third-party Scala traits are not internal-only: ProjRed's
-   `LightMicroMaterial$` registers `mrtjp.projectred.illumination.LightMicroblock`, a compiled Scala trait with a
-   `$class` helper, so `ASMMixinFactory.registerTrait` parses its ScalaSignature. Removing that path breaks
-   ProjRed's illuminated microblocks until a migrated release ships.
-3. Preserve the listed 8 `$class` helpers, 17 `MODULE$` singletons and 8 Scala-typed descriptors until their removal
-   gates pass. Absence from that list alone is not permission to delete a bridge; check source and reflective use too.
-4. Verify reflective member lookups separately; constant-pool strings do not establish which members are selected.
-
-## Historical GuideNH reflective surface, from source
-
-This section describes older supported releases, not current GuideNH source or the `1.3.41` jar shipped in
-`2.9.0-RC-2`. Commit `4a0cd02e` (2026-09-16, included in tags `1.3.33` onward) removed FMP reflection and the
-private-material accessor mixin. Current source
-still calls the generator companions and Scala collection APIs directly; see the [current findings](#guidenh).
-The constraints below remain relevant to old jars until target-pack adoption is verified.
-
-The constant-pool scan can see the names guidenh reflects on but not the members it looks up. This section is read
-from the checked-out source at `6137525`, in
-`src/main/java/com/hfstudio/guidenh/integration/forgemultipart/ForgeMultipartHelpers.java`. **None of this is visible
-to the ABI diff**; a break here is silent until a user opens a guide page.
-
-The dispatch helper is `invokeStaticOrSingletonMethod(class, companion, method, args...)`. It tries a **static** method
-on the plain class first, and only on `INVOCATION_MISSING` falls back to reading `companion.MODULE$` and invoking the
-method on it. So for most entries the companion is a fallback. The exceptions below are the ones that matter.
-
-| Owner | Member reflected on | Reached via |
-| --- | --- | --- |
-| `MultipartHelper` | `createTileFromNBT(World, NBTTagCompound)` | static; companion is fallback |
-| `MultipartRenderer` | `renderWorldBlock(IBlockAccess, int, int, int, Block, int, RenderBlocks)` | static; companion is fallback |
-| `MultipartGenerator` | `generateCompositeTile(TileEntity, scala.collection.Iterable, boolean)` | **companion only for the Scala descriptor**; new static Java-Iterable entry is additive |
-| `BlockMicroMaterial` | `register(material)`, plus a constructor of arity 2 `(Block, int)` or 1 `(Block)` | static; companion is fallback |
-| `MicroMaterialRegistry` | `getMaterial(int)` | static; companion is fallback |
-| `MicroblockGenerator$` | `create(MicroblockClass, int, boolean)` | GuideNH explicitly selects the companion, matched by exact parameter types; static Java replacement exists |
-| `TileMultipart` | `partList()`, `partList_$eq(scala.collection.Seq)`, `loadParts(...)`, `notifyTileChange()`, `markRender()` | instance |
-| `Microblock` | `microClass()`, `material()`, `shape()` | instance |
-| `TMultiPart` | `getDrops()` | instance |
-| `BlockMicroMaterial` | `block()`, `meta()` | instance; absent from general `IMicroMaterial` |
-
-Types used only for `isInstanceOf`: `BlockMultipart`, `TileMultipart`, `TileMultipartClient`, `Microblock`,
-`MicroblockClient`, `BlockMicroMaterial`.
-
-### Three constraints this adds
-
-1. **`MultipartGenerator$.MODULE$` is load-bearing through reflection.** `generateCompositeTile` is `private[multipart]`
-   in Scala, so no static forwarder is emitted on `MultipartGenerator` and guidenh's static attempt always misses. It
-   reaches the method only through the companion. A port that keeps the class but drops the companion, or
-   promotes the method to a public static and removes it from the companion, breaks guidenh silently.
-
-   The port adds `MultipartGenerator.generateCompositeTile(TileEntity, java.lang.Iterable, boolean)` while
-   retaining the exact companion Scala descriptor/body. GuideNH's old Scala sequence is not assignable to the new
-   Java parameter, so its existing matcher still falls back to the companion. Both old and new reflective contracts
-   are tested; migration requires a Java parts collection. See the [guide](../api/COMPOSITE_GENERATION.md).
-
-2. **`MicroblockGenerator$.create` is matched by exact parameter types**, including `pts[0].getName()` string-compared
-   against `"codechicken.microblock.MicroblockClass"`. That pins `create(MicroblockClass, int, boolean)` on the
-   companion and pins `MicroblockClass`'s fully qualified name. Widening a parameter or renaming the class breaks the
-   lookup even though every call site still links.
-
-   The existing static `MicroblockGenerator.create(MicroblockClass, int, boolean)` now has a
-   [guide and compiling example](../api/MICROBLOCK_CREATION.md). Both exact reflective entries are tested; no API
-   shape or production method body changes were needed. GuideNH must change its explicitly selected owner and receiver
-   before it stops using the companion. Release/adoption, shape-setter override checks and client previews remain gates.
-
-3. **`TileMultipart.partList_$eq(scala.collection.Seq)` is reflectively load-bearing.** The port supplies
-   `setPartList(java.util.List)` and `loadPartList(java.util.Collection)`, while retaining the exact legacy setter and
-   loader descriptors and override dispatch. Dropping the old setter in favor of the Java method would still break
-   guidenh invisibly. Exact and assignability-based reflective tests cover both legacy contracts. `resolvePartList` also falls back to a public *field*
-   named `partList`, which never existed - Scala emits the field private - so that path is dead in the reference too.
-
-`MultipartHelper$` is retained on the strength of the fallback path alone: the static is found first today, so the
-companion is never reached in practice. That is a weaker justification than the two "companion only" entries above,
-but the cost of keeping a four-method forwarder is negligible against a silent break.
-
-GuideNH's private `BlockMicroMaterial.block: Block` and `meta: int` fields remain unchanged for its accessor mixin.
-Existing public virtual `block()` / `meta()` now have a [typed query guide](../api/MATERIAL_ACCESS.md) and regression
-coverage; no descriptor or method body changed. The mixin reads constructor fields whereas direct calls honor
-subclass overrides, as the old reflective fallback already did. Remove the consumer's mixin only when adopting the
-typed query; FMP field removal still waits for released-consumer adoption.
-
+1. Every row of the current scan keeps linking. Remove one only when no supported release needs it, and record it in
+   the `REMOVED` allowlist of `AbiResolutionTest` with the reason.
+2. The two Scala bridges stay until Extra Utilities leaves the pack. `ScalaReferenceTest` keeps them the only ones.
+3. Check reflective member lookups in consumer source separately; strings do not show which members are selected.
+4. Absence from the scan is evidence about this pack only, not about every mod.
 
 # Part 2 - Source-level consumer audit
 
+**This part describes the consumers as they were on 2026-10-16, before they moved to the Java API.** The behavior they
+rely on still holds and is what to preserve. Where a section names Scala types, `$class` helpers, `MODULE$` companions
+or `v_partMap`, that call is gone from the current releases; the [closed ledger](#java-api-adoption-ledger) shows what
+replaced it.
 
 ## Bottom line
 
-The Java conversion cannot be treated as a set of independent class translations. Downstream code depends on five
-connected contracts:
+Downstream code depends on four connected contracts:
 
-1. **The generated composite tile architecture.** Parts cause `TileMultipart` subclasses to acquire Scala traits,
-   Java traits, and arbitrary pass-through interfaces. AE2, ProjectRed, Extra Utilities, WR-CBE,
-   WitchingGadgets, ForgeRelocationFMP, and UtilitiesInExcess all exercise this architecture.
-2. **Scala-emitted binary shapes.** ProjectRed, OpenComputers, ProjectBlue, and ForgeRelocationFMP call generated
-   trait `$class` helpers and companion `MODULE$` objects. Java consumers also use Scala-shaped APIs such as
-   `partList(): scala.collection.Seq` and `getIdMap(): scala.Tuple2[]`.
-3. **Multipart state and lifecycle.** Consumers do more than add parts. They inspect `partMap`, mutate/rebuild slot
-   maps, move the live tile object, call `onMoved`, remove and reload parts, trigger part/tile notifications, and
-   make deliberate choices about description packets.
-4. **World, NBT, and packet formats.** The container `parts` list, each part's `id`, core microblock fields and part
+1. **The generated composite tile architecture.** Parts cause `TileMultipart` subclasses to acquire Java traits and
+   arbitrary pass-through interfaces. AE2, ProjectRed, Extra Utilities, WR-CBE, WitchingGadgets, ForgeRelocationFMP
+   and UtilitiesInExcess all exercise this architecture.
+2. **Multipart state and lifecycle.** Consumers do more than add parts. They inspect `partMap`, rebuild slot maps, move
+   the live tile object, call `onMoved`, remove and reload parts, trigger part/tile notifications, and make deliberate
+   choices about description packets.
+3. **World, NBT, and packet formats.** The container `parts` list, each part's `id`, core microblock fields and part
    type strings are an interchange format used by builders, schematic tools, movers, HUD mods, and save/load code.
    Material numeric IDs and their packet encoding are also shared outside FMP.
-5. **Names that are not in ordinary linkage.** Schematica reaches a private Scala-mangled field, Et Futurum mutates
-   static arrays, older GuideNH releases mix into private fields, Iguana reflects a saw field, and several mods load FMP classes
-   and companions by string. A clean ABI diff alone will miss these breaks.
-
-The safest first Java release is therefore **Java-maintainable implementation with the bounded Scala compatibility
-shell retained**. Removing the Scala runtime is a separate coordinated migration, not the end of this source port.
+4. **Names that are not in ordinary linkage.** Several mods load FMP classes by string. A clean ABI diff alone misses
+   these.
 
 ## Coverage and method
 
-The supplied instance was rescanned with `tools/AbiScan.java` before reading source:
-
-- scanner visited 241 mod JARs, one of which was excluded as ForgeMultipart itself;
-- 27 consumer JARs;
-- 35 downstream-extended or implemented FMP types;
-- 255 referenced FMP members with exact descriptors;
-- 76 other referenced FMP types;
-- 20 class-name/reflection strings.
-
-Those structural totals are unchanged from the frozen `+678` inventory. The consumer versions changed, but no new
-binary API family appeared. The compatibility audit covers active consumer binaries, including Extra Utilities,
-and the supplied source checkouts. It records required types/members, reflection contracts, factories, converters,
-part subclasses, tile access, registry access, NBT, packets, rendering, occlusion, redstone and movement behavior.
+The audit covers active consumer binaries, including Extra Utilities, and the supplied source checkouts. It records
+required types/members, reflection contracts, factories, converters, part subclasses, tile access, registry access, NBT,
+packets, rendering, occlusion, redstone and movement behavior.
 Where source checkouts are available, important call sites were traced through the owning code instead of counting imports.
 
-The 2026-10-16 refresh rescanned GTNH `2.9.0-RC-2` (above) and traced every new or changed row to consumer source.
+The 2026-10-16 refresh rescanned GTNH `2.9.0-RC-2` and traced every new or changed row to consumer source.
 The new consumer, ThaumicEnergistics, was read at `83c405d0bee3` (`1.7.66-GTNH`). Its only FMP reference
 appeared in `1.7.62-GTNH`, and `ModuleWaila.java` is unchanged since the installed `1.7.64-GTNH` tag.
 
@@ -374,21 +178,21 @@ performed.
 
 | Contract | Consumers that make it load-bearing | What must survive |
 | --- | --- | --- |
-| Part factory/converter registration | ProjectRed, Extra Utilities, OpenComputers, AE2, BuildCraftCompat, ForgeRelocationFMP, Chisel, ThaumicTinkerer (unreachable since 2023), WR-CBE, WitchingGadgets, ProjectBlue, UtilitiesInExcess | Java `IPartFactory`/`IPartFactory2`, converters, the Scala `Function2` and `Seq` overloads, stable type strings, client/server construction |
+| Part factory/converter registration | ProjectRed, Extra Utilities, OpenComputers, AE2, BuildCraftCompat, ForgeRelocationFMP, Chisel, ThaumicTinkerer (unreachable since 2023), WR-CBE, WitchingGadgets, ProjectBlue, UtilitiesInExcess | Java `IPartFactory`/`IPartFactory2`, converters, stable type strings, client/server construction |
 | Dynamic composite tiles | ProjectRed, Extra Utilities, AE2, ForgeRelocationFMP, WR-CBE, WitchingGadgets, UtilitiesInExcess; GuideNH and Schematica reconstruct them | Trait-bit selection, generated subclass caching, pass-through interfaces, client/server selection, promotion of an existing tile |
-| External Scala trait generation | ProjectRed illuminated microblocks | `MicroblockGenerator.registerTrait`, ScalaSignature decoding, `$class` helper handling, correct trait initialization and dispatch |
-| Tile collections and slot state | ProjectRed, Extra Utilities, OpenComputers, AE2, ProjectBlue, GT5U, BuildCraftCompat, WitchingGadgets, MatterManipulator, GuideNH | `partList(): Seq`, `jPartList(): List`, ordering, `partMap(int)`, mutable `TSlottedTile.v_partMap`, `bindPart`, slot-map rebuilds |
+| External microblock traits | ProjectRed illuminated microblocks | `MicroblockGenerator.registerTrait(String)`, `IGeneratedMaterial`, correct trait initialization and dispatch |
+| Tile collections and slot state | ProjectRed, Extra Utilities, OpenComputers, AE2, ProjectBlue, GT5U, BuildCraftCompat, WitchingGadgets, MatterManipulator, GuideNH | `jPartList(): List`, ordering, `partMap(int)`, `bindPart`, `refreshPartSlots`, `refreshInventorySlots`; `partList(): Seq` for Extra Utilities |
 | Capability-cache refresh | OpenComputers `PrintPart.toggleState` | Supported `TileMultipart.bindPart` dispatch, caller-cleared old slot entries, no implicit list insertion or part binding |
-| Local part-change notification | ProjectRed `RedstoneGatePart.onOutputChange` | Supported `TileMultipart.internalPartChange`, equality filtering and `operate` dispatch; caller retains packet/dirty/external-neighbor policy |
+| Local part-change notification | ProjectRed `RedstoneGatePart.onOutputChange` | Supported `TileMultipart.internalPartChange`, equality filtering and `forEachPart` dispatch; caller retains packet/dirty/external-neighbor policy |
 | Placement/removal/replacement | Most custom-part mods | `getTile`/`getOrConvertTile`, `canPlacePart`, `canAddPart`, `canReplacePart`, `addPart`, `remPart`, binding and notifications in their current order |
 | Move lifecycle | ForgeRelocationFMP, MatterManipulator | A live `TileMultipart` can be detached/reinserted, coordinates rewritten, then `onMoved`; render, dirty, lighting, and description synchronization remain coherent |
-| Occlusion and geometry | ProjectRed, Extra Utilities, OpenComputers, AE2, ForgeRelocationFMP, Chisel, WR-CBE, WitchingGadgets, UtilitiesInExcess | Normal and partial occlusion, collision/subpart boxes, `PartMap` numbering, Java iterable adapters, Scala `Traversable` overload |
+| Occlusion and geometry | ProjectRed, Extra Utilities, OpenComputers, AE2, ForgeRelocationFMP, Chisel, WR-CBE, WitchingGadgets, UtilitiesInExcess | Normal and partial occlusion, collision/subpart boxes, `PartMap` numbering, Java iterable adapters |
 | Redstone and connectivity | ProjectRed, Extra Utilities, OpenComputers, ProjectBlue, AE2, WR-CBE | `IRedstonePart` family, `TRedstoneTile`, `RedstoneInteractions`, face/edge/center maps, neighbor and part-change propagation |
-| Micro-material registry | Extra Utilities, ProjectRed, ProjectBlue, AE2, BuildCraftCompat, Chisel, material-only integrations, UtilitiesInExcess | Stable material names, integer IDs, remapping, packet ID encoding, `getIdMap(): Tuple2[]`, block/meta access, material behavior hooks |
+| Micro-material registry | Extra Utilities, ProjectRed, ProjectBlue, AE2, BuildCraftCompat, Chisel, material-only integrations, UtilitiesInExcess | Stable material names, integer IDs, remapping, packet ID encoding, ID-based enumeration, `getIdMap(): Tuple2[]` for Extra Utilities, block/meta access, material behavior hooks |
 | Multipart save/load | Extra Utilities, ProjectRed, OpenComputers, BuildCraftCompat, MatterManipulator, GuideNH, Schematica, Waila, UtilitiesInExcess | Tile `parts` list, per-part `id`, factory lookup, `save`/`load` ordering, microblock fields, unknown/invalid-part behavior |
 | Description/update packets | Every substantial custom part integration | `writeDesc`/`readDesc`, keyed part packets, `sendDescUpdate`, `sendDescPacket`, material packet IDs, render and neighbor notification behavior |
-| Hit-to-part reduction | GT5U `ColoredBlockContainer` | Static `BlockMultipart.reduceMOP(MovingObjectPosition): scala.Tuple2`, boxed `Integer` `_1()` matching `jPartList()` order for an `ExtendedMOP` from `RayTracer.retraceBlock`; Java replacement `hitPartIndex` |
-| Reflection/mixins | Older GuideNH releases, Schematica, Et Futurum, Galacticraft, Waila, AE2/AE2FC/ThaumicEnergistics, Iguana | Exact class/companion/member/field names and, where stated below, exact parameter and field types; current GuideNH uses direct calls |
+| Hit-to-part reduction | GT5U `ColoredBlockContainer`, ProjectRed | `BlockMultipart.hitPartIndex` matching `jPartList()` order for an `ExtendedMOP` from `RayTracer.retraceBlock` |
+| Reflection | Galacticraft, Waila, AE2 | Exact class names and a single public `registerMaterial` |
 
 ## Consumer findings
 
@@ -420,17 +224,15 @@ solar panels, and fabricated gates are FMP parts. Its 141 touching classes domin
 - ProjectRed also uses `MultipartSaveLoad.loadingWorld`, `MultipartProxy.block`, vanilla multipart part classes,
   microblock class companions, saw traits, and the material highlight renderer extension.
 
-**Migration consequence:** ProjectRed is the acceptance test for the complete architecture: Scala trait ingestion,
-trait linearization, tile and microblock code generation, redstone tile traits, core lifecycle, rendering, packets,
+**Migration consequence:** ProjectRed is the acceptance test for the complete architecture: external traits,
+tile and microblock code generation, redstone tile traits, core lifecycle, rendering, packets,
 and the micro-material system. A launch-only smoke test is inadequate; illuminated microblocks, gates, face/framed
 wires, and routed pipes need functional fixtures.
 
-### Extra Utilities 1.2.12 - dropped from the target pack
+### Extra Utilities 1.2.12 - closed source, still in the pack
 
-Decision: Extra Utilities is dropped, not patched (it is closed source); UtilitiesInExcess replaces it, and its own
-FMP migration is prepared. Keep the APIs and saved-data behavior below only until Extra Utilities and Hodgepodge's
-Extra Utilities mixins are confirmed absent from the target pack; that is a Scala-removal gate. This section records
-what the old mod used.
+Extra Utilities cannot be patched; UtilitiesInExcess is to replace it. Keep the APIs and saved-data behavior below until
+Extra Utilities and Hodgepodge's Extra Utilities mixins are gone from the pack.
 
 Required compatibility spans several FMP subsystems:
 
@@ -472,9 +274,8 @@ OpenComputers converts its cable and 3D print blocks to parts and registers `oc`
 - Placement uses `getOrConvertTile`, `canAddPart`, and `addPart`; complexity limits are calculated across the Scala
   `partList`. Print redstone input also folds over that list.
 
-**Migration consequence:** a Java slot-map rewrite must retain a binary and behavioral bridge for `TSlottedTile`,
-including its public generated state. Test a print whose on/off shapes occupy different slots next to a cable and a
-face part.
+**Migration consequence:** `refreshPartSlots` replaces the direct array write. Test a print whose on/off shapes occupy
+different slots next to a cable and a face part.
 
 ### ProjectBlue - Java parts built on Scala shim bases
 
@@ -492,7 +293,7 @@ can be Java. Its active multipart is the bundled-redstone control panel.
 - Its edit network identifies a target part by world coordinates plus index in `jPartList`; list order is therefore
   observable over the network.
 
-**Migration consequence:** preserve trait bridges, part ordering, `PartMap`, redstone semantics, and stable material
+**Migration consequence:** preserve trait defaults, part ordering, `PartMap`, redstone semantics, and stable material
 name lookup. A control-panel edit packet is a useful ordering regression test.
 
 ### Applied Energistics 2
@@ -547,8 +348,7 @@ mover.
 - The mover removes the live `TileMultipart`, moves the original block and tile object, rewrites `xCoord/yCoord/zCoord`,
   reinserts it, and calls `onMoved()` in the post-move hook.
 
-**Migration consequence:** this is a direct test of Scala trait helpers, Scala factory overloads, mixed occlusion,
-pass-through interfaces, and live tile movement. `onMoved` must reestablish every coordinate-sensitive/generated-tile
+**Migration consequence:** this is a direct test of mixed occlusion, pass-through interfaces, and live tile movement. `onMoved` must reestablish every coordinate-sensitive/generated-tile
 invariant without replacing the tile object.
 
 ### Chisel
@@ -632,10 +432,8 @@ This upstream cleanup uses existing APIs and is not work performed by this migra
   getter failures propagate. See the [material guide](../api/MATERIAL_ACCESS.md) for differences from the example.
 - `createPreviewTileFromNBT` and the Java generator/collection replacements have not been adopted.
 
-**Migration consequence:** direct linking now enforces the retained companion/Scala contracts. All these calls have
-counterparts in the port; no production API change is required. Material access already uses public getters, while
-preview/Scala migration remains pending. Keep old private fields and setter descriptors for older supported jars
-until pack adoption is verified; source tags alone do not establish installed-artifact compatibility.
+**Migration consequence:** GuideNH kept its own staged reconstruction on the static Java entries. Part order, NBT state
+and the raw `shape_$eq` copy must keep working.
 
 ### Schematica
 
@@ -651,20 +449,8 @@ more invasive than its small binary footprint suggests.
 - It parses tile NBT `parts`, each part's `id`, and microblock `material`; it rejects a preview if any part fails to
   reconstruct.
 
-**Migration consequence:** the registry's private field name **and Scala mutable-map representation are currently
-effective public API**. A Java `Map` replacement will silently disable Schematica unless an exact compatibility field
-is retained or Schematica is patched and deployed first. This is a higher-risk constraint than the constant-pool
-inventory alone shows.
-
-`MultiPartRegistry$` retains the exact private field as a Scala mutable-map wrapper backed by the canonical Java
-`HashMap`. A regression test performs Schematica's lookup and verifies that both views resolve the same factory.
-
-The port provides `MultiPartRegistry.getPartFactory(String)` as the supported replacement for map lookup.
-It returns the exact registered factory or null without construction or missing-name logging. Schematica can reflect
-this public static method and continue invoking `MicroblockClass.create(client, materialId)` on the returned object;
-`loadPart` would incorrectly choose the server factory path for its client preview. The old private field remains.
-See the [guide](../api/FACTORY_LOOKUP.md) and the now-available [Java tile generator](../api/COMPOSITE_GENERATION.md);
-consumer patches and pack adoption remain pending.
+**Migration consequence:** the whole chain is replaced by `MultipartHelper.createPreviewTileFromNBT`. The private map
+field is gone in 2.1.0, so an unmigrated Schematica disables its multipart previews.
 
 ### UtilitiesInExcess - future replacement, already a substantial consumer
 
@@ -684,9 +470,8 @@ UtilitiesInExcess is not in the `2.9.0-RC-2` JAR scan but is in scope because it
   UtilitiesInExcess-side inconsistency to resolve before relying on save/load round trips; FMP should not special-case
   it.
 
-**Migration consequence:** replacing Extra Utilities does not permit early removal of `IPartFactory2`, the Scala
-`Tuple2[]` registry view, legacy material remapping, or the Java part/occlusion bridges. UtilitiesInExcess should be
-added to compatibility CI before it enters the pack.
+**Migration consequence:** keep `IPartFactory2`, legacy material remapping and the Java part/occlusion bridges. Fix the
+NBT key inconsistency in UtilitiesInExcess, not in FMP.
 
 ## Narrow consumers, still real contracts
 
@@ -701,33 +486,23 @@ added to compatibility CI before it enters the pack.
 | BloodMagic | Teleposer reconstructs multipart tiles with `MultipartHelper.createTileFromNBT` and sends a description packet after placement | NBT reconstruction, placement lifecycle, and `sendDescPacket` |
 | Waila | Reflects `BlockMultipart`, reads tile NBT `parts`, then dispatches providers using each part tag's `id` | Block class name and tile/part NBT layout |
 | AE2 Fluid Craft | Reflects `TileMultipart` and registers Waila part providers | Tile class name and `jPartList`/provider behavior reached by AE2 |
-| GT5U | Detects `TileMultipart`, iterates `jPartList`, and finds a ProjectRed `GatePart` to expose its screwdriver slot. Since `5.09.54.205`, spray cans recolor ProjectRed insulated wires and bundled cables: retrace the block, take `(Integer) BlockMultipart.reduceMOP(hit)._1()` as a `jPartList` index, take the slot from `TSlottedPart.getSlotMask()`, then follow chained blocks through `partMap(slot)` and equal `getType()` | Tile identity, Java list view/order, part instance identity; exact `reduceMOP` static descriptor with Scala `Tuple2` return and boxed-index `_1`; ray-trace index agreeing with `jPartList` order; `partMap` slot numbering; stable type strings |
+| GT5U | Detects `TileMultipart`, iterates `jPartList`, and finds a ProjectRed `GatePart` to expose its screwdriver slot. Since `5.09.54.205`, spray cans recolor ProjectRed insulated wires and bundled cables: retrace the block, take the struck part's `jPartList` index, take the slot from `TSlottedPart.getSlotMask()`, then follow chained blocks through `partMap(slot)` and equal `getType()` | Tile identity, Java list view/order, part instance identity; `hitPartIndex`; ray-trace index agreeing with `jPartList` order; `partMap` slot numbering; stable type strings |
 | ThaumicEnergistics | Loads `TileMultipart` with `Class.forName` and registers Waila body/NBT providers on it, so vis-link info still shows after a cover moves its AE2 parts into a multipart tile. Parts are found through AE2's `Platform.getPartFromTE`, not FMP. Added by `f6422d7` (2026-10-02, tags `1.7.62-GTNH` onward); no FMP compile dependency | Exact `codechicken.multipart.TileMultipart` class name; AE2 part-host pass-through on generated tiles |
 | EnderCore | Tests items with `instanceof ItemSaw` for durability display | `ItemSaw` class identity and inheritance |
-| IguanaTweaksTConstruct | Creates saws through `MicroblockProxy`, reads saw methods, accesses proxy companions, and reflectively mutates private `ItemSaw.harvestLevel` | Proxy methods and `MODULE$`, `Saw`/`ItemSaw` identity, exact `harvestLevel: int` field name/type until adoption; `setHarvestLevel(int)` is the supported replacement |
-| Et Futurum Requiem | Reflectively gets and mutates static `int[] ButtonPart.metaSideMap` and `sideMetaMap` to add floor and ceiling orientation | Exact class and mutable static field names/types until migration; `ButtonPart.setOrientation` is the supported replacement |
+| IguanaTweaksTConstruct | Creates saws through `MicroblockProxy`, reads saw methods and raises the cutting strength | Static proxy methods, `Saw`/`ItemSaw` identity, `setHarvestLevel(int)` |
+| Et Futurum Requiem | Adds floor and ceiling button orientation | `ButtonPart.setOrientation` |
 
 ## Source-only hazards
 
-The constant-pool inventory identifies reflective class names, but source inspection adds exact member-level
-requirements:
+The scan identifies reflective class names, but source inspection adds exact member-level requirements:
 
 | Consumer | Hidden requirement | Likely symptom if broken |
 | --- | --- | --- |
-| Schematica | `MultiPartRegistry$.MODULE$`; field `codechicken$multipart$MultiPartRegistry$$typeMap` of Scala mutable-map shape; exact generator/load methods | FMP schematic tile reconstruction disables itself or returns no preview |
-| Older GuideNH releases | Companion-only generator methods; `partList_$eq(Seq)`; `BlockMicroMaterial.block` and `.meta` mixin fields | Missing/incorrect guide preview, material export, or part statistics; current source instead links directly to companion/Scala methods |
-| Et Futurum | Static mutable `ButtonPart.metaSideMap` and `sideMetaMap`, both `int[]`, until direct API adoption | FMP buttons attach with pre-fix orientation behavior |
-| Iguana | Private `ItemSaw.harvestLevel` field until direct setter adoption | Existing saw cutting strengths are not adjusted |
 | Galacticraft | Reflection by method name only for `registerMaterial` | Galacticraft micro-material registration is skipped after a caught exception |
 | Waila | `BlockMultipart` string plus tile NBT `parts`/part `id` | No multipart HUD data |
 
-These need targeted runtime tests or explicit downstream patches. They cannot be proven safe by `javap` ABI diffing.
-
-`ConsumerReflectionCompatibilityTest` freezes the older GuideNH, Et Futurum, Iguana, and Galacticraft
-member shapes above. `ButtonOrientationFunctionalTest` also freezes Et Futurum's exact array mutation and all-face
-placement, then verifies the supported typed replacement. `ItemSawCharacterizationTest` runs Iguana's exact boxed
-field mutation and the direct setter against shared storage. Schematica's registry lookup has its own live-view
-regression test. The manual client checks remain necessary for end-to-end integration behavior.
+`ConsumerReflectionCompatibilityTest` freezes these and the shapes older releases used. The manual client checks remain
+necessary for end-to-end integration behavior.
 
 ## Data and ordering contracts
 
@@ -772,114 +547,49 @@ persistent identity. Preserve:
 - remap behavior for renamed materials;
 - `writeMaterialID`/`readMaterialID` wire agreement;
 - `materialName`/`materialID` round trips;
-- the legacy `getIdMap(): scala.Tuple2[]` view until Extra Utilities is out of the target pack (UtilitiesInExcess's
-  migration no longer uses it).
+- the legacy `getIdMap(): scala.Tuple2[]` view until Extra Utilities is out of the target pack.
 
 ## Java API adoption ledger
 
-This ledger tracks migration of a specific legacy contract, not completion of an entire consumer's migration.
-Factory registration/lookup, material enumeration, tile collection/traversal access, tile loading/storage assignment,
-client preview reconstruction, tile occlusion and box queries, render-ID accessors, named tile conversion results and
-the struck-part index and inventory slot refresh shipped in FMP 2.0.0, the minimum dependency for every replacement
-below. The [API index](../API.md) links the guides and compiling Java examples. Unlisted contracts remain governed by
-the inventories above.
+Closed on 2026-12-21. "Adopted in" is the jar in daily `+899` that no longer links the old contract.
 
-**Consumer status (2026-11-18):** source patches against FMP 2.0.0 are prepared, but not yet submitted or released,
-for every consumer named below except Extra Utilities (dropped): ProjectRed, OpenComputers, ForgeRelocationFMP, AE2-NH,
-GuideNH, Schematica, Et Futurum Requiem, IguanaTweaksTConstruct, GT5U and UtilitiesInExcess. AE2 is migrated in
-AE2-NH only; AE2-Unofficial is deprecated after 2.9.x and won't be in the target pack. The per-row migration column
-below still describes each contract before its patch; update it with the PR or first released version, and the
-adoption column only with actual pack artifacts.
+| Removed contract | Consumer | Replacement | Adopted in |
+| --- | --- | --- | --- |
+| `$class` trait helpers | ProjectRed, OpenComputers, ProjectBlue, ForgeRelocationFMP | Interface defaults and explicit [forwarders](../RELEASE_NOTES.md#2-silent-behavior-changes-recompiled-scala-trait-composition) | `4.13.6`, `1.13.5`, `1.3.3`, `0.3.1` |
+| External Scala trait `LightMicroblock` | ProjectRed | [Java source trait](../api/MICROBLOCK_EXTENSIONS.md) | `4.13.6` |
+| `TRedstoneTile.openConnections` on the raw trait | ProjectRed | [`IRedstoneTile.openConnections`](../api/TILE_TRAIT_ACCESS.md) | `4.13.6` |
+| `TSlottedTile.v_partMap` | OpenComputers | [`refreshPartSlots`](../api/TILE_TRAIT_ACCESS.md#refreshing-a-changed-slot-mask) | `1.13.5` |
+| `TIInventoryTile.rebuildSlotMap` | AE2 | [`refreshInventorySlots`](../api/TILE_TRAIT_ACCESS.md#refreshing-inventory-slots) | `1.0.27` |
+| `registerParts(IPartFactory2, Seq)`, `registerParts(Function2, Seq)` | ProjectRed, ForgeRelocationFMP | [`registerPartFactory`](../api/PART_REGISTRATION.md) | `4.13.6`, `0.3.1` |
+| `partList(): Seq` | ProjectRed, OpenComputers, AE2, GuideNH | [`jPartList`](../api/PART_TRAVERSAL.md) | `4.13.6`, `1.13.5`, `1.0.27`, `1.4.16` |
+| `NormalOcclusionTest$.apply(Traversable, Traversable)` | OpenComputers, ForgeRelocationFMP | [`testBoxes`](../api/OCCLUSION.md#box-versus-box-queries) | `1.13.5`, `0.3.1` |
+| `BlockMultipart.reduceMOP` | GT5U | [`hitPartIndex`](../api/HIT_PART.md) | `5.09.55.88` |
+| Companion generators, `loadParts(Iterable)` | GuideNH | [Static `generateCompositeTile`](../api/COMPOSITE_GENERATION.md), [`loadPartList`](../api/PART_LOADING.md), [static `create`](../api/MICROBLOCK_CREATION.md) | `1.4.16` |
+| Private registry `typeMap`, companion generator, `loadParts(Iterable)` | Schematica | [`createPreviewTileFromNBT`](../api/CLIENT_PREVIEW.md) | Merged, **not released**: first tag after `1.13.4-GTNH` |
+| `MicroblockProxy$` saws, `ItemSaw.harvestLevel` | Iguana | [Static saw accessors, `setHarvestLevel`](../api/SAW_STRENGTH.md) | `2.8.1` |
+| `ButtonPart.metaSideMap` / `sideMetaMap` writes | Et Futurum | [`setOrientation`](../api/BUTTON_ORIENTATIONS.md) | `2.7.10`. The arrays stay public |
+| `partList(): Seq`, `getIdMap(): Tuple2[]` | Extra Utilities | None: closed source, replaced by UtilitiesInExcess | Bridges kept |
 
-| Legacy contract | Consumer and inspected source | Supported replacement | Consumer migration/release | Target-pack adoption and removal gate |
-| --- | --- | --- | --- | --- |
-| `ButtonPart.sideMetaMap[side ^ 1]` live inverse lookup | ProjectRed `e173952e96a4` and separate preparatory migration checkout: `illumination/items.scala`, `ItemPartButtonCommons.newPart` | `ButtonPart.metaForSide(side ^ 1)`; [lookup contract](../api/BUTTON_ORIENTATIONS.md#reading-orientation-metadata) | FMP accessor/example and regression coverage added; consumer replacement requires a rebuilt FMP artifact; preparatory migration is not upstream adoption | Retain the array until ProjectRed and Et Futurum migrations are released/adopted and a fresh scan clears legacy use |
-| `TRedstoneTile.openConnections(int)` | ProjectRed `e173952e96a4`: `transmission/redwires.scala` | Existing stable `IRedstoneTile.openConnections(int)` with the same mask/rotation logic; [guide](../api/TILE_TRAIT_ACCESS.md) | FMP source-access example and Forge coverage complete; consumer source patch/release pending | Retain the old runtime interface descriptor until adoption |
-| `TSlottedTile.v_partMap()` array mutation | OpenComputers `2c00f79be24b`: `PrintPart.toggleState` | `TileMultipart.refreshPartSlots(part)`; [equality, cache and notification contract](../api/TILE_TRAIT_ACCESS.md#refreshing-a-changed-slot-mask) | FMP API/example complete; consumer source patch/release pending, preserving validation and following sound/notify/packet/schedule order | Keep the live array/accessor ABI until released pack adoption; do not replace it with reflection or a whole-tile reload |
-| `TIInventoryTile.rebuildSlotMap()` raw trait call | AE2 (inspected in AE2-Unofficial `c690fbc273be`; migrated in AE2-NH): `appeng/fmp/CableBusPart.notifyNeighbors` | `TileMultipart.refreshInventorySlots()`, a no-op without inventory parts, so the `instanceof` guard can go; [mapping and scope](../api/TILE_TRAIT_ACCESS.md#refreshing-inventory-slots) | FMP API, example and regression coverage complete; consumer source patch and release pending, keeping its neighbor notification afterward | Keep the `TIInventoryTile` interface and `rebuildSlotMap` until released pack adoption |
-| External Scala `LightMicroblock` registered through `MicroblockGenerator.registerTrait` | ProjectRed `e173952e96a4`: `illumination/lightmicroblocks.scala` | Java source trait registered by name, `IGeneratedMaterial`, typed sibling traversal and halo helper; [example](../api/MICROBLOCK_EXTENSIONS.md) | FMP example tested; consumer rewrite/release, existing config/halo wiring and physical-client checks pending | Retain external Scala trait ingestion until released-consumer adoption and internal Scala-trait removal |
-| `MultiPartRegistry$.registerParts(IPartFactory2, Seq)` and existing array calls | ProjectRed `e173952e96a4`: transmission, expansion and fabrication proxies | `MultiPartRegistry.registerPartFactory` with existing `IPartFactory2` methods and unchanged IDs | Source patch and release pending; Boolean-factory proxies separately need the two-method adapter described in the guide | No migrated pack version verified; retain all registration bridges and external trait support |
-| `MultiPartRegistry$.registerParts(Function2, Seq)` | ForgeRelocationFMP `49a810b8c63b`: proxy init registering `rfmp_frame` | `IPartFactory2` creating a fresh `FramePart` on both paths, registered through `registerPartFactory` | Source patch and release pending; preserve `rfmp_frame` and keep converter/pass-through registration | No migrated pack version verified; retain the function companion descriptor |
-| `MicroMaterialRegistry.getIdMap(): scala.Tuple2[]` | UtilitiesInExcess `3e107a1fe9bc15fcb6a808242ffda1354dac7c3a`: `FMPRecipeLoader.run`, `UEMultipartItem.getSubItems` | `materialCount()` with `materialName(int)` and, when needed, `getMaterial(int)` | Source patch and first released version pending; checkout used as reference only | No migrated pack version verified; retain the bridge |
-| `MicroMaterialRegistry.getIdMap(): scala.Tuple2[]` | Extra Utilities 1.2.12 (dropped, not patched): NEI and microblock material enumeration | Same ID-based Java enumeration | None: replaced by UtilitiesInExcess, whose migration uses the Java enumeration | Verify Extra Utilities is absent from the target pack before retiring this dependency |
-| `TileMultipart.partList(): scala.collection.Seq` | ProjectRed `e173952e96a4`: illumination aggregation, packet indices and rendered-part lookup | `jPartList()` with unchanged indices, filters and aggregation | Source patch and release pending; Scala consumer code may remain Scala | No migrated pack version verified; retain the getter and external trait support |
-| `TileMultipart.partList(): scala.collection.Seq` | OpenComputers `2c00f79be24b`: cable/print/network searches and aggregation | `jPartList()` with the same search/aggregation semantics | Source patch and release pending | No migrated pack version verified; retain the getter |
-| `TileMultipart.partList(): scala.collection.Seq` | AE2 (inspected in AE2-Unofficial `fdedc3a8f023`; migrated in AE2-NH, which also patched `integration/modules/FMP.java`): `FMPPlacementHelper.getPart` and `removePart` | Iterate `jPartList()`; retain last-match lookup and removal/break behavior | Source patch and release pending; September host-binding fix does not migrate traversal | No migrated pack version verified; retain the getter |
-| `TileMultipart.partList(): scala.collection.Seq` | Extra Utilities 1.2.12 (dropped, not patched): multipart renderer iterators | Iterate `jPartList()` without adding detached-part filtering | None: dropped in favour of UtilitiesInExcess | Confirm absence or migration in the target pack before retiring the getter |
-| `TileMultipart.partList(): scala.collection.Seq` and Scala loading | GuideNH `16f142417df1`: `Ae2ForgeMultipartBridge`, `ForgeMultipartHelpers` | `createPreviewTileFromNBT` for previews; `jPartList()` for remaining traversal | Direct calls replaced reflection in `4a0cd02e` (tags `1.3.33` onward); export/statistics use Java traversal, preview/AE2 paths still use Scala; setter call removed | Retain getter/loader for current source and setter for older supported jars; pack adoption unverified |
-| `TileMultipart.loadParts(scala.collection.Iterable)` exact reflection | Schematica `3b03ee937953`: `nbt.ForgeMultipart` | `MultipartHelper.createPreviewTileFromNBT`; [complete preview contract](../api/CLIENT_PREVIEW.md) | Source patch and release pending; replace the whole reconstruction chain rather than one reflected method | No migrated pack version verified; retain the Scala loader descriptor |
-| Private `MultiPartRegistry$` Scala `typeMap` field and `Map.get` / `Option` | Schematica `3b03ee937953`: `nbt.ForgeMultipart.init` and `createPart` | `MultipartHelper.createPreviewTileFromNBT`; factories opt in through `createPartForClientPreview` | Source patch/release pending; all-or-nothing lookup, client construction and loading are implemented | No migrated pack version verified; retain the exact private live Scala-map field |
-| `MultipartGenerator$.generateCompositeTile(TileEntity, scala.collection.Iterable, boolean)` | Schematica `3b03ee937953` exact reflection; GuideNH `16f142417df1` direct companion call | `createPreviewTileFromNBT` for saved previews; static `MultipartGenerator.generateCompositeTile` for other staged reconstruction | Java API migration pending in both consumers; GuideNH removed reflection but still passes Scala parts | No migrated pack version verified; retain the companion and Scala descriptor |
-| `MicroblockGenerator$.create(MicroblockClass, int, boolean)` and encoded shape copy | GuideNH `16f142417df1`: `promoteMicroblockToClient` directly calls companion and `shape_$eq(byte)` | `createPreviewTileFromNBT` for whole previews; static `MicroblockGenerator.create` and a raw `shape_$eq(source.shape())` copy for individual unbound parts (not `setShape(getSize(), getShape())`, which corrupts corner/edge shapes) | Reflection/private shape write removed in source; static Java/preview migration pending; validate client traits and shape callback ordering | No migrated pack version verified; retain companion singleton and exact descriptor |
-| Private `BlockMicroMaterial.block` / `meta` accessor mixin and reflective material query | GuideNH `16f142417df1`: `resolvePrimaryMicroblockId`; mixin removed | Direct `jPartList()`, `Microblock.material()`, `getMaterial(int)`, `BlockMicroMaterial.block()` / `meta()`; [typed example and policy differences](../api/MATERIAL_ACCESS.md) | Upstream cleanup uses existing public getters since `4a0cd02e`, included in tags `1.3.33` onward; published artifacts, custom getter behavior and optional loading not validated here | No migrated pack version verified; retain private fields for older releases |
-| Reflective mutation of `ButtonPart.metaSideMap` / `sideMetaMap` | Et Futurum Requiem `78a5744dfd33`: `compat.CompatMisc.runModHooksInit` | Two direct `ButtonPart.setOrientation(int, ForgeDirection)` calls; [mapping and lifecycle guide](../api/BUTTON_ORIENTATIONS.md) | FMP API/example complete; consumer source patch and first released version pending | Retain both public mutable arrays until the migrated release is in the target pack and a fresh scan confirms no legacy access |
-| `MicroblockProxy$.MODULE$` saw access and reflective mutation of private `ItemSaw.harvestLevel` | IguanaTweaksTConstruct `2bc09889d3e2`: `ClientFMPProxy.updateSawRenderers`, `IguanaFMPCompat.postInit` | Use static `MicroblockProxy.sawStone()` / `sawIron()` / `sawDiamond()` / `useSawIcons()`; read `harvestLevel()` and call `setHarvestLevel(int)`; [state and lifecycle guide](../api/SAW_STRENGTH.md) | FMP Scala-free API example complete; consumer source/lifecycle patch and first released version pending | Retain the companion and private field until the migrated release is in the target pack; Iguana's `after:*` post-init is early enough, because ForgeMicroblock recalculates the maximum on load complete; rescan for legacy access |
-| `NormalOcclusionTest$.apply(Traversable, Traversable)` | OpenComputers `2c00f79be24b`: `common.block.Cable.canConnectFromSideFMP`, `server.network.Network.canConnectFromSideFMP` | `NormalOcclusionTest.testBoxes(ownBounds.asJava, otherBounds)`; `otherBounds` already comes from Java `getOcclusionBoxes()` | Source patch and release pending; retain side/color/face filtering | No migrated pack version verified; retain the companion and descriptor |
-| `NormalOcclusionTest$.apply(Traversable, Traversable)` | ForgeRelocationFMP `49a810b8c63b`: `FramePart.occlusionTest` | `NormalOcclusionTest.testBoxes(boxes.asJava, getOcclusionBoxes)`; retain combined normal/partial/collision boxes and caller order | Source patch and release pending; preserve temporary face bounds and replacement protocol | No migrated pack version verified; retain the companion and descriptor |
-| `BlockMultipart.reduceMOP(MovingObjectPosition): scala.Tuple2` | GT5U `1a9469a13228`: `ColoredBlockContainer` ProjectRed wire branch, shipped in `5.09.54.205` | `BlockMultipart.hitPartIndex(hit)`, same index, `-1` when the hit carries none; [guide](../api/HIT_PART.md) | FMP API, example and regression coverage complete; consumer source patch and release pending, keeping its `ExtendedMOP` and coordinate guards | No migrated pack version verified; retain the exact static descriptor and boxed-`Integer` `_1()`; new in `2.9.0-RC-2` |
+UtilitiesInExcess is not in the daily. Its `master` uses the ID-based material API on FMP 2.0.0 and later.
 
-## Adoption constraints
+## Consumer-specific traps
 
-The installed GTNH daily `2026-09-04+719` rescan scanned 241 jars, excluding FMP. Its 27 consumers retained
-all 386 full member/type/reflection rows from `+678`: 35 inherited types, 255 members, 76 other types and 20
-reflection strings. The `2.9.0-RC-2` rescan (240 jars, 28 consumers) keeps every `+678` member and type row and
-adds 13 members and 4 other types. GuideNH `1.3.41` replaced 17 reflection strings with direct links, and
-ThaumicEnergistics adds one. Source revisions above identify inspected checkouts, not guaranteed parity with newer jars.
-GuideNH's upstream material-access cleanup ships in RC-2's `1.3.41`, but none of its pending Java API migrations do. Source patches now exist for every blocking consumer (see the ledger status), but none is released, so no consumer has
-been verified to have completed the full Java API migration in an artifact; update artifact/adoption columns only with
-actual artifacts.
-
-### Consumer-specific migration traps
-
-- UtilitiesInExcess writes and loads its material name under `mat`, while `Content.createPart(String,
-  NBTTagCompound)` reads `material`. Fix the consumer factory before testing save/load or replacement adoption. FMP
-  must not add a fallback that hides the consumer's inconsistent persistent format.
 - Galacticraft selects the first public `MicroMaterialRegistry.registerMaterial` method by name without checking its
-  parameters. Keep exactly one compatible public method with that name until Galacticraft migrates; the reflection
-  compatibility test pins this constraint.
-- AE2's `FMPPlacementHelper.getPart` scans the whole part list and retains the last matching `CableBusPart`. Replacing
-  that loop with a first-match helper changes behavior. Iterate `jPartList()` and preserve the original selection and
-  removal rules.
+  parameters. Keep exactly one compatible public method with that name; the reflection compatibility test pins this.
+- AE2's `FMPPlacementHelper.getPart` scans the whole part list and retains the last matching `CableBusPart`. A
+  first-match helper changes behavior.
 - MatterManipulator and ForgeRelocationFMP both move the same live `TileMultipart`, but they own different validation,
-  render, lighting and packet policies. A future common move coordinator belongs in `MultipartHelper`, which already
-  owns cross-tile NBT and description-packet operations; `TileMultipart.onMoved()` remains the per-tile callback. Add
-  such a coordinator only when both consumers can express their existing synchronization policy through it.
-- Waila, AE2 Fluid Craft and ThaumicEnergistics use `Class.forName` as an optional-mod loading boundary. That class lookup is intentional;
-  replacing it with a direct FMP type would make their otherwise optional integration load eagerly.
-- GT5U `5.09.54.205` (in `2.9.0-RC-2`) is the first consumer to call `BlockMultipart.reduceMOP`. It needs only
-  the part index, which `hitPartIndex` returns as an `int`. Add a named result only if a second consumer needs the
-  rebased hit. Keep the `Tuple2` descriptor, and its boxed-`Integer` `_1()` that GT5U casts, until a migrated GT5U
-  release ships.
-
-- FMP's own `ItemMicroPart` and `MicroRecipe$` still use legacy material arrays. Internal tuple paths also remain
-  in the generator and placement code, including `MicroblockPlacement.gtile()`. External adoption does not retire them.
-- Existing `jPartList()` users need no rename. `forEachPart` filters detached/rebound parts and must not replace
-  arbitrary read/query loops. It delegates through the supported `operate(Function1)` override hook, which lifecycle
-  callbacks still use. See [traversal](../api/PART_TRAVERSAL.md).
-- `setPartList` copies non-null list storage; the legacy setter retains the supplied sequence. Neither binds parts.
-  Use `loadPartList` for prepared reconstruction, preserving world/position setup and subsequent notifications.
-  See [loading and storage](../api/PART_LOADING.md).
-- No direct supplied consumer call to the two-argument tile `occlusionTest` was found, but generated
-  `TPartialOcclusionTile` and placement/replacement dispatch still require it. `canAddPart`/`canReplacePart` callers
-  need no rename and must retain outgoing-part exclusion. Box-list queries are a separate contract;
-  [testOcclusion and testBoxes](../api/OCCLUSION.md) do not retire each other's bridges.
-- `registerPartFactory` avoids Scala-dependent Java overload resolution. Preserve registration IDs, order,
-  ownership, partial-registration failure policy, and both NBT/packet construction paths. All legacy registration
-  entries remain; Schematica's private live Scala map is a separate dependency. See [registration](../api/PART_REGISTRATION.md).
-- No supplied direct legacy render-ID or tuple-result conversion caller was found (GT5U's `reduceMOP` tuple is
-  covered above). Existing tile-only `getOrConvertTile` users
-  need no rename. New [render-ID](../api/RENDER_ID.md) accessors do not allocate/register a renderer;
-  [conversion results](../api/TILE_CONVERSION.md) still describe uninstalled placeholders.
-- Saved client previews should use the complete [preview helper](../api/CLIENT_PREVIEW.md). The lower-level
-  [staged generator](../api/COMPOSITE_GENERATION.md) still does not copy/load/install parts automatically and remains
-  available for reconstruction flows that need candidate reuse or custom setup.
-- GuideNH's [typed material getters](../api/MATERIAL_ACCESS.md) likewise honor overrides that raw mixin fields
-  bypassed. Preserve first-usable-part order, export filtering and failure behavior; validate custom overrides and
-  optional-mod loading. Physical-client construction and GPU previews remain release checks.
+  render, lighting and packet policies. `TileMultipart.onMoved()` is the per-tile callback. Add a common move
+  coordinator, in `MultipartHelper`, only when both can express their existing policy through it.
+- Waila and AE2 (which now contains ThaumicEnergistics) use `Class.forName` as an optional-mod loading boundary. That
+  lookup is intentional; a direct FMP type would make their optional integration load eagerly.
+- `forEachPart` filters detached/rebound parts and must not replace arbitrary read/query loops. Lifecycle callbacks go
+  through it, so an override affects both. See [traversal](../api/PART_TRAVERSAL.md).
+- `canAddPart`/`canReplacePart` call `occlusionTest(List, TMultiPart)` directly. Generated tiles override that method;
+  overriding `testOcclusion` does not affect placement.
 - Iguana applies [saw strength](../api/SAW_STRENGTH.md) in its `after:*` post-init. ForgeMicroblock recalculates the
   maximum on `FMLLoadCompleteEvent`, so no `before:ForgeMicroblock` ordering is needed (it would cycle with `after:*`).
-  Et Futurum's [orientation setter](../api/BUTTON_ORIENTATIONS.md) maintains both inverse maps; keep the legacy
-  private field/public arrays until the respective released integrations are adopted.
+- Hodgepodge mixes into two Extra Utilities material classes. They go away together with Extra Utilities.
 
 ## API boundary audit
 
@@ -893,8 +603,7 @@ Supported exceptions are OpenComputers `2c00f79be24b`, `PrintPart.scala:171`, cl
 `tile.bindPart(this)`, and ProjectRed `e173952e96a4`, `gatepartrs.scala:74`, calling `internalPartChange(this)`
 between packet/dirty work and selective neighbor notification. Cache binding neither places nor rebinds a part
 and is not universally idempotent. Local part notification does not perform world updates. Internal markers change
-no descriptor and authorize no removal; `operate`, `getOrConvertTile2` and material `loadIcons` retain their
-separate legacy/extension contracts.
+no descriptor and authorize no removal.
 
 ## Extension and converter migration
 
@@ -903,15 +612,13 @@ separate legacy/extension contracts.
   `Object` parameters and dispatch through the stable base. It preserves metadata 16–31, cutter metadata modulo
   16, all-shape selection, strict sibling filtering, light rounding/capping, pass-zero halos and hollow trimmed strips,
   without new part NBT/packet fields. Headless client-body probes do not replace physical-client construction,
-  configuration/halo integration and released ProjectRed adoption.
-- Existing `IPartConverter`/`registerConverter` users need no replacement API; companion users can use the static
-  entry. Preserve separate factories, IDs, Chisel metadata selection, ForgeRelocationFMP frame construction,
-  OpenComputers original-tile lookup, AE2 state copying and consumer-specific cleanup. The
-  [converter guide](../api/BLOCK_CONVERTERS.md) covers lifecycle; actual inventory/network transfers need integration checks.
-- Raw trait classes become interfaces at runtime. ProjectRed should query `IRedstoneTile.openConnections` while
-  preserving rotation/masks; OpenComputers should use `refreshPartSlots` while preserving validation and subsequent
-  sound/notify/packet/schedule order; AE2 should call `refreshInventorySlots` before its neighbor notification. Keep their legacy runtime interfaces until adoption. See
-  [stable tile access](../api/TILE_TRAIT_ACCESS.md).
+  configuration and halo integration.
+- `IPartConverter`/`registerConverter` are unchanged. Preserve separate factories, IDs, Chisel metadata selection,
+  ForgeRelocationFMP frame construction, OpenComputers original-tile lookup, AE2 state copying and consumer-specific
+  cleanup. The [converter guide](../api/BLOCK_CONVERTERS.md) covers lifecycle; actual inventory/network transfers need
+  integration checks.
+- Raw trait classes become interfaces at runtime, so consumers call `IRedstoneTile`, `refreshPartSlots` and
+  `refreshInventorySlots` instead. See [stable tile access](../api/TILE_TRAIT_ACCESS.md).
 - The [custom tile-trait guide](../api/CUSTOM_TILE_TRAITS.md) covers a top-level Java input, separate marker/capability
   interfaces and ordinary helpers. Stateful extensions still own copy, persistence, synchronization and lifecycle
   behavior. No direct custom multipart tile-trait registration was found in supplied consumer source; built-in traits,

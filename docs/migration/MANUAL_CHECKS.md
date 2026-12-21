@@ -13,7 +13,7 @@ Item examples below use English NEI names, checked against the supplied consumer
 registration code on 2026-09-03. Use the mod name to distinguish similarly named items. Sizes/colours add suffixes;
 an OpenComputers print can have a custom label. Record the tested FMP build, pack version and item/setup with results.
 
-For ProjectRed's external Scala-trait path, start with **Inverted White Lamp** (or another inverted colour), then saw
+For ProjectRed's external microblock trait, start with **Inverted White Lamp** (or another inverted colour), then saw
 it into microblocks. `LightMicroMaterial.register` registers only lamp metadata 16–31; ordinary lamps and the
 **White Illumar** crafting ingredient do not exercise this path. Useful resulting names include **Inverted White
 Lamp Cover**, **Hollow Inverted White Lamp Cover**, **Inverted White Lamp Nook**, **Inverted White Lamp Strip** and
@@ -72,27 +72,28 @@ entries complete.
 
 | Done | Check | Concrete example / setup | Expected | From |
 | --- | --- | --- | --- | --- |
-| [ ] | Saw a ProjectRed **Inverted White Lamp** into cover, hollow cover, nook/corner and strip/post shapes; test face, corner, edge and centre-post placement | ProjectRed **Inverted White Lamp**; ordinary lamps and **White Illumar** do not exercise this registration path | The lamps generate, use the correct bounds, render and light correctly | `MicroblockGenerator.registerTrait` Scala trait path / shape factory facades |
-| [ ] | Place and break OpenComputers **Cable** and a **3D Print**, ProjectBlue **Control Panel** (size suffix varies), and AE2 **ME Glass Cable**; share their block space with a compatible cover | Use a **Stone Cover** with each named consumer part | No `NoSuchMethodError` or `AbstractMethodError` in the log | retained `$class` bridges |
+| [ ] | Saw a ProjectRed **Inverted White Lamp** into cover, hollow cover, nook/corner and strip/post shapes; test face, corner, edge and centre-post placement | ProjectRed **Inverted White Lamp**; ordinary lamps and **White Illumar** do not exercise this registration path | The lamps generate, use the correct bounds, render and light correctly | `MicroblockGenerator.registerTrait` with ProjectRed's own trait / shape classes |
+| [ ] | Place and break OpenComputers **Cable** and a **3D Print**, ProjectBlue **Control Panel** (size suffix varies), and AE2 **ME Glass Cable**; share their block space with a compatible cover | Use a **Stone Cover** with each named consumer part | No `NoSuchMethodError` or `AbstractMethodError` in the log | interface defaults and generated forwarders |
 | [ ] | Load and render a schematic containing an ordered mixed multipart tile | Schematica; capture an AE2 **ME Glass Cable** with a **Stone Cover** and ProjectRed **Red Alloy Wire** on different faces | Every part appears in the preview in the saved order; the integration does not silently disable itself | `createPreviewTileFromNBT`, factory preview callbacks and `MultipartRenderer.renderWorldBlock` |
 | [ ] | Open a GuideNH scene containing a multipart tile and export its part/material data | GuideNH; use the same **ME Glass Cable + Stone Cover + Red Alloy Wire** composite | The preview, material data and part statistics are complete | `createPreviewTileFromNBT`, typed part/material traversal and `MultipartRenderer.renderWorldBlock` |
-| [ ] | Place FMP buttons on every supported face with Et Futurum loaded | Convert a vanilla **Stone Button** by adding a **Stone Cover**; repeat its supported orientations with Et Futurum Requiem installed | Button orientation matches the fixed vanilla behavior | supported `ButtonPart.setOrientation`; legacy arrays until consumer adoption |
-| [ ] | With Iguana harvest-level tweaks enabled, inspect and use the Stone, Iron, Diamond, Ardite, Cobalt and Manyullyn saws against materials spanning their configured tiers | Forge Multipart supplies the first three saws; Iguana Tweaks for Tinkers' Construct supplies **Ardite**, **Cobalt** and **Manyullyn Saws** | Tooltips, saw textures and cutting recipes use the remapped tier; weaker saws do not gain the cached strongest-saw exemption | supported `ItemSaw.setHarvestLevel`; legacy field until consumer adoption |
-| [ ] | Load a world saved before the port that holds Galacticraft microblocks, then saw new ones | Before updating, save covers of one material per module: Galacticraft **Copper Block Cover**, **Moon Turf Cover**, **Mars Cobblestone Cover** and **Asteroid Rock Cover**; load with the migrated Galacticraft, then check NEI for all 20 Galacticraft materials | Saved covers keep their material and shape with no missing-material texture; every material still has microblock variants and no "already registered" log line appears | Galacticraft's direct `MicroMaterialRegistry.registerMaterial` calls by name in `init`; single public `registerMaterial` until consumer adoption |
-| [ ] | Use OpenComputers **3D Printer** to make a **3D Print** with different off/on shapes that both fit beside a cover; place it with the cover and right-click to toggle | OpenComputers **3D Printer**, its resulting **3D Print**, and a Forge Multipart **Stone Cover** | Its slots are rebuilt without losing, hiding or disconnecting either part | external mutation of `TSlottedTile.v_partMap` plus `bindPart` |
+| [ ] | Place FMP buttons on every supported face with Et Futurum loaded | Convert a vanilla **Stone Button** by adding a **Stone Cover**; repeat its supported orientations with Et Futurum Requiem installed | Button orientation matches the fixed vanilla behavior | `ButtonPart.setOrientation` |
+| [ ] | With Iguana harvest-level tweaks enabled, inspect and use the Stone, Iron, Diamond, Ardite, Cobalt and Manyullyn saws against materials spanning their configured tiers | Forge Multipart supplies the first three saws; Iguana Tweaks for Tinkers' Construct supplies **Ardite**, **Cobalt** and **Manyullyn Saws** | Tooltips, saw textures and cutting recipes use the remapped tier; weaker saws do not gain the cached strongest-saw exemption | `ItemSaw.setHarvestLevel` |
+| [ ] | Load a world saved before the port that holds Galacticraft microblocks, then saw new ones | Before updating, save covers of one material per module: Galacticraft **Copper Block Cover**, **Moon Turf Cover**, **Mars Cobblestone Cover** and **Asteroid Rock Cover**; load with the migrated Galacticraft, then check NEI for all 20 Galacticraft materials | Saved covers keep their material and shape with no missing-material texture; every material still has microblock variants and no "already registered" log line appears | Galacticraft's direct `MicroMaterialRegistry.registerMaterial` calls by name in `init` |
+| [ ] | Use OpenComputers **3D Printer** to make a **3D Print** with different off/on shapes that both fit beside a cover; place it with the cover and right-click to toggle | OpenComputers **3D Printer**, its resulting **3D Print**, and a Forge Multipart **Stone Cover** | Its slots are rebuilt without losing, hiding or disconnecting either part | `refreshPartSlots` |
 | [ ] | Move the same composite tile using a ProjectRed **Frame Motor** with MCFrames **Frame** blocks, then a **Matter Manipulator MKIII** in move mode | Move the **ME Glass Cable + Stone Cover + Red Alloy Wire** composite with the named ProjectRed, MCFrames and Matter Manipulator items | Coordinates, part-to-tile references, generated interfaces and rendering remain correct after `onMoved` | ForgeRelocationFMP / MatterManipulator live multipart move lifecycle |
 | [ ] | Capture and rebuild a mixed multipart tile with a BuildCraft **Builder**, then with a **Matter Manipulator MKIII** copy/paste | Blueprint and copy the **ME Glass Cable + Stone Cover + Red Alloy Wire** composite plus a Stone Strip, Hollow Cover and FMP torch or button; rebuild it elsewhere, rotated | Every part returns once with its material, shape, orientation and connections; microblocks land before other parts and no extra description packet is needed | Part `save`/`loadPart`, core type IDs and microblock NBT read by BuildCraftCompat and MatterManipulator |
 | [ ] | Inspect a mixed multipart tile with Waila | Waila; inspect the **ME Glass Cable + Stone Cover + Red Alloy Wire** composite | Providers receive every saved part ID and show the expected part data | reflected block identity and tile NBT `parts`/`id` layout |
-| [ ] | Spray ProjectRed wires that share blocks with covers, once normally and once sneaking to chain | GregTech **Spray Can** on ProjectRed **Insulated Wire** and **Bundled Cable** runs, each block also holding a **Stone Cover** placed before the wire | Only the struck wire, and when chaining its same-type neighbours, recolor; the cover is never selected | GT5U `BlockMultipart.reduceMOP` `Tuple2` index plus `jPartList`/`partMap` order |
+| [ ] | Spray ProjectRed wires that share blocks with covers, once normally and once sneaking to chain | GregTech **Spray Can** on ProjectRed **Insulated Wire** and **Bundled Cable** runs, each block also holding a **Stone Cover** placed before the wire | Only the struck wire, and when chaining its same-type neighbours, recolor; the cover is never selected | GT5U `BlockMultipart.hitPartIndex` plus `jPartList`/`partMap` order |
+| [ ] | Open the Extra Utilities microblock lists and render its parts; run a transfer node beside a cover | Extra Utilities 1.2.12: NEI entries and creative tab of its fences, walls and spheres; one of its connected-texture blocks sawn into covers; a **Transfer Node** and **Transfer Pipe** sharing a block with a **Stone Cover** | Every material has its variants, connected textures join across parts, the pipe connects, and the log has no `NoSuchMethodError` | the two Scala bridges `partList()` and `getIdMap()`, and `MaterialRenderHelper$` |
 | [ ] | Look at a ThaumicEnergistics vis interface on a covered AE2 cable with Waila | ThaumicEnergistics **Vis Relay Interface** part on an AE2 **ME Glass Cable** with a **Stone Cover** | The vis-link Waila lines still appear once the cover has turned the cable into a multipart tile | reflected `TileMultipart` class name plus AE2 part-host pass-through |
-| [ ] | Load a world saved before the port | Use a pre-port save containing **Stone Covers**, ProjectRed lamp microblocks and an AE2 cable | All microblocks and covers keep their material and shape | `Microblock` shape/material NBT and `MicroMaterialRegistry` id map |
+| [ ] | Load a world saved with FMP 1.7.x, and one saved with 2.0.x | Use saves containing **Stone Covers**, ProjectRed lamp microblocks and an AE2 cable | All microblocks and covers keep their material and shape | `Microblock` shape/material NBT and `MicroMaterialRegistry` id map |
 | [ ] | Join a server whose material set differs from the client | In disposable client/server instances, add `"minecraft:coal_ore"` only to the server's `microblocks.cfg` | The client is disconnected with the missing material list, not a crash | `readIDMap` |
 | [ ] | Join a server whose multipart type set differs from the client | Setup-only: use a small test addon that registers a part on only one side; stock consumer removal may be rejected earlier by Forge's mod handshake | The client is disconnected with the ordered missing-part list, not a crash | `MultipartCPH.handlePartRegistration` |
 
 The [Java illuminated extension example](../api/MICROBLOCK_EXTENSIONS.md) has dedicated-server and headless halo
-coverage. When adopting it in ProjectRed, rerun the illuminated shape/lighting checks above on a physical client,
+coverage. After a change there, rerun the illuminated shape/lighting checks above on a physical client,
 including hollow connector widths and all sides, pass filtering and the existing halo queue/configuration. Neither
-its callback-side input tests nor its retained client-body probe validates actual client generation or GPU output.
+its callback-side input tests nor its client-body probe validates actual client generation or GPU output.
 
 ## Not yet covered anywhere
 
@@ -103,9 +104,8 @@ its callback-side input tests nor its retained client-body probe validates actua
   one-byte shape updates are complete, along with compact core tile/part NBT and logical chunk-description fixtures.
   Example setup: Stone Cover, Hollow Cover, Nook, Strip and Post; save/rejoin and mutate each shape.
 
-- [ ] Add UtilitiesInExcess as a compile/runtime fixture before it enters the pack: its `IPartFactory2`
-  registration, fence/wall/sphere parts and `getIdMap` / `materialCount` enumeration against the built port jar.
-  Fix its `mat` / `material` NBT key mismatch first; see the
+- [ ] Run UtilitiesInExcess against 2.1.0 before it enters the pack: its `IPartFactory2` registration, fence/wall/sphere
+  parts and `materialCount` enumeration. Check its `mat` / `material` NBT keys; see the
   [consumer finding](COMPATIBILITY.md#utilitiesinexcess---future-replacement-already-a-substantial-consumer).
 
 ## Item-name references
@@ -128,7 +128,7 @@ translation keys; these are examples for running the checks, not claims that the
 ## Converter integration follow-up
 
 The [converter guide](../api/BLOCK_CONVERTERS.md) and Forge fixtures establish registration, discarded probes,
-committed callback order and example state round trips. Before adopting consumer changes:
+committed callback order and example state round trips. Still to check in game:
 
 - [ ] On a physical client/server, preview and cancel conversion of Chisel torches, OpenComputers cables/prints,
   AE2 cable buses and supported converter blocks; the source state/network must remain intact. Concrete cases: any
@@ -137,21 +137,16 @@ committed callback order and example state round trips. Before adopting consumer
   without duplicate drops, lost contents or ghost connections. Exercise rejection as well as successful placement
   with the same Chisel, OpenComputers and AE2 cases.
 - [ ] Recheck consumer side-specific constructors and descriptions; the headless example packet test does not cover
-  physical-client class selection or rendering. Record consumer release and actual pack adoption separately. Reuse
+  physical-client class selection or rendering. Reuse
   the Chisel Torch, OpenComputers Cable/3D Print and AE2 ME Glass Cable cases on both client and server.
 
 ## Stable tile capability adoption
 
-- [ ] Rebuild ProjectRed's open-connection query against `IRedstoneTile`, retaining its rotation/mask logic; validate
-  face/framed wires with face covers and edge blockers on a physical client/server, including part changes and moves.
-  Concrete setup: ProjectRed **Red Alloy Wire** and **Framed Red Alloy Wire** with Stone Covers and Stone Strips.
-- [ ] Verify consumer bytecode uses the stable interface/base owner rather than raw transformed trait class calls or
-  fields. The [Forge fixture](../api/TILE_TRAIT_ACCESS.md) proves server linkage, not all client-side capabilities.
-  This is a `javap`/ASM inspection check; no in-game item exercises the bytecode owner directly.
-- [ ] Rebuild OpenComputers `PrintPart.toggleState` using `tile.refreshPartSlots(this)`, then exercise inactive/active
-  and button modes on client/server. Confirm old slots clear, new slots occupy, rejected changes leave caches intact,
-  and sound, part notification, description update and scheduled reset still occur once in the original order.
-  Concrete setup: an OpenComputers **3D Print** with different compact off/on shapes beside a Stone Cover.
-- [ ] Verify the migrated OpenComputers bytecode no longer names `TSlottedTile`/`v_partMap`; retain the old accessor
-  until its released version is present in the target pack. This is also a `javap`/ASM inspection check, not an
-  additional in-game item test.
+The ABI fixture confirms that the migrated ProjectRed and OpenComputers call `IRedstoneTile` and `refreshPartSlots`.
+Their behavior in game is still to check:
+
+- [ ] ProjectRed face/framed wires with face covers and edge blockers on a physical client/server, including part changes
+  and moves. Concrete setup: **Red Alloy Wire** and **Framed Red Alloy Wire** with Stone Covers and Stone Strips.
+- [ ] OpenComputers `PrintPart.toggleState` in inactive/active and button modes on client/server. Old slots clear, new
+  slots occupy, rejected changes leave caches intact, and sound, part notification, description update and scheduled
+  reset each occur once. Concrete setup: a **3D Print** with different compact off/on shapes beside a Stone Cover.

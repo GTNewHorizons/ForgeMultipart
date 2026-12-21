@@ -1,8 +1,8 @@
 # ForgeMultipart maintainer constraints
 
-These constraints explain the retained build and runtime machinery. Consumer migration belongs in the
-[adoption ledger](COMPATIBILITY.md#java-api-adoption-ledger); remaining release checks belong in
-[MANUAL_CHECKS.md](MANUAL_CHECKS.md). Keep this guide about current mechanisms, not completed-port history.
+These constraints explain the build and runtime machinery. What the pack's mods rely on is in the
+[compatibility audit](COMPATIBILITY.md); release checks are in [MANUAL_CHECKS.md](MANUAL_CHECKS.md). Keep this guide
+about current mechanisms, not port history.
 
 ## Build and runtime boundaries
 
@@ -10,57 +10,43 @@ These constraints explain the retained build and runtime machinery. Consumer mig
   modern-runtime policy spans Java 17–26; validate packaged releases on the selected supported runtime. Equal
   throughput across Java versions is not required. The deobfuscated Forge test runner uses Java 8; the current
   modern dedicated-server run tasks are not a substitute for packaged validation.
-- Keep `enableModernJavaSyntax = false` while Scala 2.11.5 remains. Normal Java and joint Scala/Java compilation
-  use Java 8. Helpers importing retained Scala models belong in the joint `src/main/scala` source set because
-  `compileJava` runs before those Scala types exist.
-- `scalaCompileOptions.force = true` prevents stale `Tags.VERSION` constants in joint-compiled Java `@Mod`
-  annotations. Zinc otherwise misses those consumers when the generated constant changes. Verify all five mod
-  annotations in dev/release artifacts against their artifact version; replace the guard only with equivalent coverage.
-- Keep registered trait inputs and compatibility facades conservative. Moving `RedstoneInteractions$` or
-  `BlockMultipart` pulls transformer-sensitive dependencies; `RenderPartResolver` is needed by joint compilation
-  before Java helpers that use it. The explicit `Microblock` cast in `PostMicroblockTraitLogic` is required by the
-  retained Scala declaration.
+- `enableModernJavaSyntax = true` is Jabel: newer syntax, compiled to Java 8 bytecode. It does not add library classes.
+  Use no API newer than Java 8 and no language feature that needs one (records, sealed types).
+- The only uses of the Scala library are the two Extra Utilities bridges, `TileMultipart.partList()` and
+  `MicroMaterialRegistry.getIdMap()`. `ScalaReferenceTest` fails on any other reference in FMP's classes, and
+  `runFunctionalTestServer` on any in the classes it generates. Forge supplies the library at compile time and runtime.
+- Verify that all five `@Mod` annotations in the dev and release artifacts carry the artifact's version.
 - GTNHLib is compile-only here. Its fastutil compile classpath does not grant a runtime dependency. Declare that
   dependency explicitly before using fastutil in ordinary code; require profiling evidence for such a change.
 
-## Retained compiler constraints
+## Mixin compiler constraints
 
-- Scala multiple-trait inheritance still needs metadata. Java registration incorporates an already registered
-  superclass trait, not implemented Scala interfaces. `CommonMicroblockClient` combines three parents, including
-  `TMicroOcclusionClient`. Preserve state/accessor/super bridges until a characterized replacement exists.
-- ProjectRed's external `LightMicroblock` requires ScalaSignature ingestion, `$class` helpers and generated
-  dispatch until its replacement is released and adopted. Abstract Java mixins and side filtering do not remove
-  that requirement, nor FMP's internal Scala trait inputs.
-- ScalaSignature primitive literal `value()` methods coexist with erased `Object value()` bridges that Java
-  source cannot declare together. Five generic inner-construction branches require exact outer-instance bindings.
-  Preserve inferred Scala return types too: an explicit type can alter ScalaSignature without changing a JVM descriptor.
-- Javac interprets nested `ClassInfo$` names and `IterableLike.view()` differently from scalac. Keep construction
-  callbacks, the initial Scala `.view`, lazy builders and virtual dispatch; avoid path-dependent symbols or generated
-  companion classes in Java-callable signatures. Joint helpers resolve `ASMMixinCompiler$.MODULE$` internally.
-- Scala 2.11.5 rejects a Java class beside its same-name Scala object. Port `StackAnalyser`'s class, companion,
-  model and serialization contracts together, rather than splitting their public shapes mechanically.
-- Preserve characterized algorithm quirks during mechanical conversion: primitive `NEWARRAY` throws
-  `MatchError: 188`, wide arguments can misindex `getSuper`, and Scala `String` aliases decode as
-  `Lscala/Predef/String;`. Successful external fixtures use `java.lang.String`; fix these separately with regressions.
+- Traits are Java source traits only. `JavaTraitRegistration` rejects a class with a ScalaSignature by name, because
+  such a class would otherwise fail later with an unrelated error.
+- A trait may extend one already registered trait; there is no multiple inheritance. FMP's client microblock traits are
+  therefore single-parent chains, for example `MicroblockClientTrait` ← `TMicroOcclusionClientTrait` ←
+  `CommonMicroblockClientTrait` ← `FaceMicroblockClientTrait`.
+- Register traits by name. A class literal can load the untransformed input before FMP rewrites it. This is why
+  `MicroblockClass.baseTrait()` and `clientTrait()` return names.
+- FMP's microblock traits implement same-name interfaces (`FaceMicroblock`, `CommonMicroblockClient`, ...). Consumers
+  link the interfaces, so keep their names and descriptors; the `*Trait` classes are internal.
 - Metadata keys distinguish dotted/slashed names; byte-cache publication normalizes and invalidates only that key.
   Parse failures retain bytes, null results are cached, load failures retry, and dump failures follow publication.
   Ordinary duplicate `define` errors remain reflection-wrapped; direct LinkageError handling is case-sensitive and
-  its null-message behavior is characterized. Do not silently alter these during extraction.
+  its null-message behavior is characterized. Do not silently alter these.
 
 ## Trait and dispatch rules
 
-- A superclass method wins over a Java interface default, silently bypassing former Scala trait behavior. Audit
-  implementors and existing `super` call sites; `PostMicroblock.occlusionTest` is a concrete example. Recompiled
-  implementors may also lose Scala-generated forwarders when a trait gains a default.
-- A Scala trait extending a class is only an interface in bytecode. Synthetic super accessors are invisible to
-  javac. Preserve required non-synthetic bridges; retained Scala super calls can stay in Scala using the existing
-  result-code pattern instead of eager callbacks. `TScheduledPacketPart.readMask` is the static-helper pattern for
-  a trait method shadowed by a superclass.
-- `private[multipart]` reaches sibling packages, so Java package-private is not equivalent. Keep required public
-  descriptors and companion-only methods. Check reflective string names as well as bytecode references before
-  removing companions; `MultipartHelper$` is a reflective dependency.
-- Common Java must not use a side-stripped static facade. `MultipartProxy$.MODULE$.postInit()` retains virtual
-  server fallback; the corresponding static forwarder is stripped on dedicated servers.
+- A superclass method wins over a Java interface default. Audit implementors and existing `super` call sites;
+  `PostMicroblock.occlusionTest` is a concrete example. `TScheduledPacketPart.readMask` is the static-helper pattern
+  for an interface method shadowed by a superclass.
+- Common code must not call a member that Forge strips on one side. The mods hold a side-specific `proxy` instance
+  (`MultipartProxy_serverImpl` / `_clientImpl`, and the same for microblocks); call lifecycle methods on that, not on
+  static facades. `@SideOnly(CLIENT)` members such as `MicroblockClass.clientTrait()` do not exist on a dedicated server.
+- Linked static and instance rows with the same signature force some facades (`FaceMicroClass`, `FacePlacementGrid`,
+  `MicroRecipe`) to be static-only classes that hold an `INSTANCE` of a private nested class. Check
+  `AbiResolutionTest` before merging the two.
+- Keep names that consumers look up by string, including the `_$eq` setters on `Microblock` and the material classes.
 - Registered Java trait classes become interfaces at runtime. Consumer calls must use stable base/capability
   types, not raw class/field opcodes. See [tile access](../api/TILE_TRAIT_ACCESS.md) and
   [custom trait authoring](../api/CUSTOM_TILE_TRAITS.md).
@@ -72,16 +58,15 @@ These constraints explain the retained build and runtime machinery. Consumer mig
   Mark runtime-only fields `transient` when generated `copyFrom` must not copy them.
 - Abstract mixin methods remain interface contracts until implemented by a later mixin. Source constructors must
   be no-argument; registration removes the superclass call and its argument evaluation but retains field initialization.
-- Java API examples must compile against the packaged dev jar with Scala excluded. Merely removing imports does
-  not prove this: overloaded `loadParts`/`registerParts` still required Scala during resolution, motivating distinct
-  `loadPartList`/`registerPartFactory` names. Preserve legacy override dispatch underneath the Java adapters.
+- Java API examples must compile against the packaged dev jar with Scala excluded. Do not overload a method whose
+  other variant has a Scala type: javac needs the type on the classpath to resolve the call.
 
 ## Verification
 
-For a source conversion, characterize the untouched implementation first and preserve the compiled reference
-consumers. Compare names and descriptors together, modifiers, generic signatures, reflective private fields,
-class inventory, serialized models, packets/NBT and generated interfaces. Keep behavior fixes separate from
-mechanical ports. Coverage percentages and signature counts alone are insufficient.
+`AbiResolutionTest` resolves every reference that a pack scan recorded against the compiled classes. A failure means a
+shipped mod would no longer link: restore the member, or add the row to the test's `REMOVED` allowlist with a reason
+once no supported release needs it. It does not see reflective member lookups; `ConsumerReflectionCompatibilityTest`
+pins the known ones.
 
 ```powershell
 .\gradlew.bat spotlessApply checkstyleTest build
@@ -91,9 +76,8 @@ mechanical ports. Coverage percentages and signature counts alone are insufficie
 .\gradlew.bat runFunctionalTestServer
 ```
 
-A Scala-to-Java replacement needs clean verification: Zinc can retain the removed Scala class and package it
-instead of exercising the new source. Stop the daemon if Windows holds build outputs open. Verify packaged
-class version 52 and mod-version freshness, including after the release commit.
+Use the clean run before a release or after removing classes. Stop the daemon if Windows holds build outputs open.
+Verify packaged class version 52 and mod-version freshness, including after the release commit.
 
 JUnit reports are under `build/test-results/test/` and `run/server/junit-out/`; inspect counts, failures, errors and
 skips. The Forge task rejects missing/failed reports. Keep that CI gate required. Generated dumps are under
@@ -105,14 +89,10 @@ shared global state must be restored between tests. Headless class-initializatio
 first and subsequent calls, so probes use `LinkageError` rather than one exact subclass. Archived test mods lacking
 current registered content need disposable worlds to avoid missing-mapping prompts; restore server configuration.
 
-Run `java tools/AbiScan.java "<instance>/.minecraft/mods" ForgeMultipart` on JDK 17+ and compare full rows with
-`src/test/fixtures/abi/gtnh-2.9.0-rc2-consumers.txt` (and `gtnh-daily-678-consumers.txt` for row history).
-Then check that every scanned type and member still resolves against the compiled port: a static resolver flags
-runtime-generated `scalatraits` accessors such as `TSlottedTile.v_partMap()`, which the Forge smoke test covers
-instead. Preserve audited source revisions separately from pack versions.
-Compile frozen Scala fixtures with Scala 2.11.5 on Java 8 against the reference artifact using
-`scala.tools.nsc.Main -target:jvm-1.8`, not against the replacement. Store bytes under `src/test/resources/compat/`
-and provenance/hashes in `src/test/fixtures/README.md`.
+To refresh the scan, run `java tools/AbiScan.java "<instance>/.minecraft/mods" ForgeMultipart` on JDK 17+, compare full
+rows with `src/test/fixtures/abi/gtnh-daily-899-consumers.txt`, and point `AbiResolutionTest` at the new file. The older
+RC-2 and `+678` files are history. A static resolver cannot see runtime-generated `scalatraits` accessors, which the
+Forge smoke test covers instead.
 
 ## Performance validation
 
@@ -122,7 +102,7 @@ class generation. Historical focused results do not establish current whole-pack
 
 Record world/snapshot, pack and consumer/FMP revisions, hardware, JVM/flags/heap, graphics/view distance, part/trait
 counts and repeatable actions. Restore equivalent state. Compare baseline versus changed FMP with consumers fixed,
-then old versus migrated consumer calls on the same FMP artifact; include a compatible Scala reference if possible.
+then old versus migrated consumer calls on the same FMP artifact.
 Keep runtime/configuration fixed and separate cold startup from warmed play, CPU-bound from GPU-bound scenes.
 
 Start with five independent runs per variant, alternate order, match warm-up/measurement/profiling overhead, and

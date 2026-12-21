@@ -1,8 +1,8 @@
 # Consumer migration checklist
 
-[API index](../API.md) · [Java-port release notes](../RELEASE_NOTES.md)
+[API index](../API.md) · [Release notes](../RELEASE_NOTES.md)
 
-Use this when rebuilding a mod against the Java-port artifact. It is a release checklist, not a replacement for the
+Use this when moving a mod from the Scala API to FMP 2.0.0 or later. It is a release checklist, not a replacement for the
 method-specific guides linked from the API index.
 
 ## Before editing
@@ -37,7 +37,7 @@ method-specific guides linked from the API index.
 ## Verify the rebuilt consumer
 
 - [ ] Compile against the same FMP artifact required at runtime, then inspect the rebuilt bytecode for references to raw
-  transformed trait classes, removed Scala-shaped entry points and legacy private fields.
+  transformed trait classes, removed Scala-shaped entry points and private fields.
 - [ ] Test optional integration with FMP absent and present. Test a dedicated server separately from a physical client;
   headless Forge coverage does not establish client class stripping, rendering or GPU behavior.
 - [ ] Load representative pre-migration saves and exercise placement, updates, removal, chunk reload and movement for
@@ -45,15 +45,7 @@ method-specific guides linked from the API index.
 - [ ] Run the rebuilt jar in the target pack with the actual interacting mods. Record manual limits instead of treating
   source inspection or isolated tests as full-pack proof.
 
-## Close adoption before removing compatibility
+## Release
 
-A source patch proves only that the migration was written. Keep the old bridge, descriptor, field or Scala runtime
-path until all applicable gates are complete:
-
-1. The consumer patch is merged and its rebuilt jar passes the checks above.
-2. A consumer release containing that jar exists.
-3. The target pack requires the compatible FMP and consumer releases.
-4. A fresh consumer scan confirms no supported released jar still uses the legacy contract.
-
-Documented Java entry points are intended to survive later Scala removal. Undocumented public members, raw transformed
-classes and Scala-shaped bridges do not gain that guarantee merely because current source can call them.
+The migration is done when the rebuilt jar passes the checks above, a release contains it, and the target pack ships
+that release with a compatible FMP. FMP 2.1.0 no longer has the Scala bridges to fall back on.

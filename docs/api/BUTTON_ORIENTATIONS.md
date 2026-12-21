@@ -6,7 +6,7 @@
 occupies. It updates the metadata-to-face and face-to-metadata lookups together, so placement, face slots, support
 checks and strong redstone output continue to agree.
 
-Et Futurum Requiem can enable its floor and ceiling button metadata during common initialization with direct calls:
+Et Futurum Requiem enables its floor and ceiling button metadata this way during common initialization:
 
 ```java
 ButtonPart.setOrientation(0, ForgeDirection.UP);
@@ -37,25 +37,20 @@ button block expose the matching bounds.
 ## Reading orientation metadata
 
 `ButtonPart.metaForSide(int)` returns the current metadata for an attachment face index (`0` through `5`), including
-`-1` for an unmapped face. It reads the live inverse mapping, so both `setOrientation` and legacy array mutations or
+`-1` for an unmapped face. It reads the live inverse mapping, so both `setOrientation` and array mutations or
 replacement remain visible. Invalid indices throw `IndexOutOfBoundsException`; the accessor does not mask indices,
 check world support, construct a part or reject an unmapped result on the caller's behalf.
 
-ProjectRed's `ItemPartButtonCommons.newPart` can replace `ButtonPart.sideMetaMap(side ^ 1)` with:
+An item that places its own button part needs the attachment face, which is `clickedSide ^ 1`:
 
-```scala
-val b = getNewInst(ButtonPart.metaForSide(side ^ 1))
+```java
+int metadata = ButtonPart.metaForSide(clickedSide ^ 1);
 ```
 
-Keep its existing vertical-face rejection, support check, custom factory and `onPlaced` call. Here `side` is the
-clicked face, so `side ^ 1` is the attachment face. `sideForMeta` performs the opposite lookup;
+`sideForMeta` performs the opposite lookup;
 `ButtonPart.placement` is not a replacement because it constructs an ordinary button and applies its own validation.
 
-## Migrating Et Futurum Requiem
+## Mapping arrays
 
-Replace the reflective reads, four array writes and reflective field assignments with the two calls above. Do not
-catch and ignore API failures: an invalid metadata or direction is a configuration error that should remain visible.
-Keep Et Futurum's existing FMP presence/version gate so older FMP versions never load the typed compatibility class.
-
-The public mutable `metaSideMap` and `sideMetaMap` fields remain binary and reflective compatibility surfaces for old
-releases. New integrations should not read, replace or mutate them directly.
+The public mutable `metaSideMap` and `sideMetaMap` fields stay for older Et Futurum releases. Do not read, replace or
+mutate them directly.

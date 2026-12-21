@@ -3,8 +3,7 @@
 [API index](../API.md) · [Factory registration](PART_REGISTRATION.md) · [Conversion results](TILE_CONVERSION.md)
 
 Use the existing `MultiPartRegistry.registerConverter(IPartConverter)` on both sides during common mod initialization,
-after registering the source blocks. It already accepts ordinary Java types; no new wrapper, reflection or Scala
-companion lookup is needed. Register the converted part's persistent factory separately with `registerPartFactory`.
+after registering the source blocks. Register the converted part's persistent factory separately with `registerPartFactory`.
 
 ## Compiling example
 
