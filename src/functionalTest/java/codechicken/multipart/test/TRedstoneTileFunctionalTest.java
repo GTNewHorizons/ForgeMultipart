@@ -87,7 +87,7 @@ class TRedstoneTileFunctionalTest {
         IRedstoneTile redstone = (IRedstoneTile) tile;
         Class<?> trait = Class.forName(TRAIT_NAME);
 
-        // Scala callers can replace partList with any Seq, not only the immutable List used by normal mutations.
+        // Callers can replace the part list with any List.
         tile.setPartList(parts);
 
         assertEquals(0x15, invokeInt(trait, tile, "redstoneConductionF", side));

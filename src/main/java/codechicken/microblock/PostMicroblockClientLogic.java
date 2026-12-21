@@ -39,7 +39,6 @@ final class PostMicroblockClientLogic {
     }
 
     static void shrinkPost(PostMicroblockClient part, PostMicroblock other) {
-        // Scala equality calls the left operand's equals even when the references are identical.
         if (other == null ? part == null : other.equals(part)) {
             return;
         }

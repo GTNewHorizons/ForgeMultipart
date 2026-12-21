@@ -3,8 +3,7 @@ package codechicken.multipart;
 /**
  * Interface for parts with random update ticks. Used in conjunction with TickScheduler.
  * <p>
- * The Scala trait extended TMultiPart, but a trait extending a class is a bare interface in bytecode, so implementors
- * must extend TMultiPart themselves.
+ * Implementors must also extend {@link TMultiPart}.
  */
 public interface TRandomUpdateTick {
 

@@ -15,7 +15,7 @@ public abstract class MicroblockClass implements IPartFactory2 {
     @SideOnly(Side.CLIENT)
     private int clientTraitId;
 
-    private volatile boolean bitmap$0;
+    private volatile boolean clientTraitRegistered;
 
     public MicroblockClass() {
         baseTraitId = MicroblockGenerator.registerTrait(baseTrait());
@@ -36,14 +36,14 @@ public abstract class MicroblockClass implements IPartFactory2 {
     }
 
     public int clientTraitId() {
-        return bitmap$0 ? clientTraitId : clientTraitId$lzycompute();
+        return clientTraitRegistered ? clientTraitId : registerClientTrait();
     }
 
-    private int clientTraitId$lzycompute() {
+    private int registerClientTrait() {
         synchronized (this) {
-            if (!bitmap$0) {
+            if (!clientTraitRegistered) {
                 clientTraitId = MicroblockGenerator.registerTrait(clientTrait());
-                bitmap$0 = true;
+                clientTraitRegistered = true;
             }
             return clientTraitId;
         }

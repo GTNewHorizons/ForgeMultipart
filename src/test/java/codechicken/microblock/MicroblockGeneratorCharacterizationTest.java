@@ -41,7 +41,7 @@ class MicroblockGeneratorCharacterizationTest {
             "addTraits(Ljava/util/BitSet;Lcodechicken/microblock/MicroblockClass;Z)V");
 
     @Test
-    void keepsFacadeCompanionAndNestedMaterialTraitSurface() throws Exception {
+    void keepsGeneratorAndNestedMaterialInterfaceSurface() throws Exception {
         assertTrue(Modifier.isPublic(MicroblockGenerator.class.getModifiers()));
         assertTrue(Modifier.isFinal(MicroblockGenerator.class.getModifiers()));
         assertSame(Object.class, MicroblockGenerator.class.getSuperclass());

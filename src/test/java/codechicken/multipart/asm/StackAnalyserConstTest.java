@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 
 import codechicken.multipart.asm.StackAnalyser.Const;
-import scala.runtime.BoxedUnit;
 
 class StackAnalyserConstTest {
 
@@ -42,8 +41,8 @@ class StackAnalyserConstTest {
     }
 
     @Test
-    void rejectsOtherNumbersTypesUnitsArraysAndStringLikeObjects() {
-        for (Object value : new Object[] { BigInteger.ONE, Type.INT_TYPE, BoxedUnit.UNIT, new int[] { 1, 2 },
+    void rejectsOtherNumbersTypesClassesArraysAndStringLikeObjects() {
+        for (Object value : new Object[] { BigInteger.ONE, Type.INT_TYPE, Void.TYPE, new int[] { 1, 2 },
                 new char[] { 'x' }, new Object[] { "text" }, new StringBuilder("text") }) {
             IllegalArgumentException error = assertThrows(
                     IllegalArgumentException.class,

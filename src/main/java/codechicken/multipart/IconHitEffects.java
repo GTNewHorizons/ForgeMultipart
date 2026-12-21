@@ -17,8 +17,8 @@ import cpw.mods.fml.relauncher.SideOnly;
  * and break particles.
  * <p>
  * Java composition setup. A Java class implements {@link JIconHitEffects}, overrides the functions on
- * {@link TMultiPart}, and calls these statics with 'this' as the first parameter. {@link TIconHitEffects} is the
- * equivalent for Scala implementors.
+ * {@link TMultiPart}, and calls these statics with 'this' as the first parameter. {@link TIconHitEffects} does the same
+ * through interface defaults.
  */
 public final class IconHitEffects {
 

@@ -281,7 +281,6 @@ class MicroMaterialRegistryCharacterizationTest {
         }
     }
 
-    /** Mirrors the forwarders Scala emits, so this file compiles against the trait and against the Java interface. */
     private static final class TestMaterial implements IMicroMaterial {
 
         private final boolean transparent;

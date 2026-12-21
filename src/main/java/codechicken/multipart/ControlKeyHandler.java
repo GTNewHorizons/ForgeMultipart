@@ -13,10 +13,8 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 /**
- * Key handler implementation. Client only: it extends a client class, so it must never be loaded on a server.
- * <p>
- * The reference was a Scala object, which is a singleton reached as {@code ControlKeyHandler$.MODULE$}. Java has no
- * object sugar, so the single instance both the key registry and the event bus need is {@link #INSTANCE}.
+ * Key handler implementation. Client only: it extends a client class, so it must never be loaded on a server. The key
+ * registry and the event bus share {@link #INSTANCE}.
  */
 @SideOnly(Side.CLIENT)
 public class ControlKeyHandler extends KeyBinding {

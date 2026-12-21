@@ -1,6 +1,6 @@
 package codechicken.microblock;
 
-/** Render-state updates behind the retained Scala state accessors and lifecycle super bridges. */
+/** Render-state updates behind {@link TMicroOcclusionClientTrait}. */
 final class TMicroOcclusionClientLogic {
 
     private TMicroOcclusionClientLogic() {}

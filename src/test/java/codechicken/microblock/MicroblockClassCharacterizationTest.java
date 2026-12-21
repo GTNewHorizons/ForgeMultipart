@@ -69,7 +69,11 @@ class MicroblockClassCharacterizationTest {
         assertField(MicroblockClass.class, "baseTraitId", int.class, Modifier.PRIVATE | Modifier.FINAL);
         Field clientTraitId = assertField(MicroblockClass.class, "clientTraitId", int.class, Modifier.PRIVATE);
         assertEquals(Side.CLIENT, clientTraitId.getAnnotation(SideOnly.class).value());
-        assertField(MicroblockClass.class, "bitmap$0", boolean.class, Modifier.PRIVATE | Modifier.VOLATILE);
+        assertField(
+                MicroblockClass.class,
+                "clientTraitRegistered",
+                boolean.class,
+                Modifier.PRIVATE | Modifier.VOLATILE);
         assertEquals(3, MicroblockClass.class.getDeclaredFields().length);
         assertField(CommonMicroClass.class, "classId", int.class, Modifier.PRIVATE);
         assertField(
@@ -129,7 +133,7 @@ class MicroblockClassCharacterizationTest {
                 "registerTrait",
                 "(Ljava/lang/String;)I");
         assertCall(
-                method(type, "clientTraitId$lzycompute", "()I"),
+                method(type, "registerClientTrait", "()I"),
                 Opcodes.INVOKESTATIC,
                 "codechicken/microblock/MicroblockGenerator",
                 "registerTrait",

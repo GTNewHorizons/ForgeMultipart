@@ -133,7 +133,7 @@ class MicroblockGeneratorFunctionalTest {
     }
 
     @Test
-    void staticAndCompanionReflectionCreateFreshPartsBeforeCallerOwnedShapeLoading() throws Exception {
+    void reflectionCreatesFreshPartsBeforeCallerOwnedShapeLoading() throws Exception {
         MicroblockClass factory = FaceMicroClass.INSTANCE;
         int material = MicroMaterialRegistry.materialID("minecraft:stone");
         Microblock source = factory.create(false, material);

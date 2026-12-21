@@ -5,7 +5,7 @@ import codechicken.lib.data.MCDataOutput;
 
 /**
  * Mixin interface for parts whose updates are batched through {@link PacketScheduler}. Implementors must also extend
- * {@link TMultiPart}; the Scala trait declared that, but a trait extending a class is a bare interface in bytecode.
+ * {@link TMultiPart}.
  */
 public interface TScheduledPacketPart extends IScheduledPacketPart {
 

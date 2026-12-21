@@ -304,7 +304,7 @@ class MicroblockCharacterizationTest {
         assertTrue(type.isInterface());
         assertArrayEquals(interfaces, type.getInterfaces());
         Set<String> declared = publicDeclaredMethods(type);
-        // Java interfaces carry covariant bridges as synthetic defaults; Scala traits did not.
+        // Covariant overrides leave synthetic bridges on the interface.
         for (Method method : type.getDeclaredMethods())
             if (method.isBridge()) declared.remove(method.getName() + Type.getMethodDescriptor(method));
         assertEquals(methods, declared);

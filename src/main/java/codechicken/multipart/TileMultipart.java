@@ -663,8 +663,6 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
         return Collections.unmodifiableList(parts);
     }
 
-    // Static helpers, formerly the TileMultipart companion object.
-
     private static int renderID = -1;
 
     /**

@@ -6,8 +6,7 @@ package codechicken.multipart;
  * <p>
  * Marker interface for TSlottedTile.
  * <p>
- * The Scala trait extended TMultiPart, but a trait extending a class is a bare interface in bytecode, so implementors
- * must extend TMultiPart themselves.
+ * Implementors must also extend {@link TMultiPart}.
  */
 public interface TSlottedPart {
 
