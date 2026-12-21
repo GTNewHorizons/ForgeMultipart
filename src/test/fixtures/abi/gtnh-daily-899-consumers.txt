@@ -816,3 +816,162 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/multipart/scalatraits/TRedstoneTile.weakPowerLevel (I)I
       <- extrautilities-1.2.12.jar
 
+== STATIC REFERENCES (subset of members that must stay static) == (79)
+  codechicken/microblock/MicroMaterialRegistry.registerMaterial (Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;Ljava/lang/String;)V
+      <- BiomesOPlenty-1.7.10-2.1.0.2308-universal.jar, BloodArsenal-1.6.0.jar, Botania-1.14.5-GTNH.jar, Galacticraft-3.5.7-GTNH.jar, Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
+  codechicken/multipart/TileMultipart.addPart (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;Lcodechicken/multipart/TMultiPart;)Lcodechicken/multipart/TileMultipart;
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, matter-manipulator-0.2.12-GTNH.jar
+  codechicken/multipart/MultiPartRegistry.registerPartFactory (Lcodechicken/multipart/MultiPartRegistry$IPartFactory2;[Ljava/lang/String;)V
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar
+  codechicken/multipart/MultiPartRegistry.registerConverter (Lcodechicken/multipart/MultiPartRegistry$IPartConverter;)V
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
+  codechicken/multipart/NormalOcclusionTest.apply (Lcodechicken/multipart/JNormalOcclusion;Lcodechicken/multipart/TMultiPart;)Z
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+  codechicken/microblock/BlockMicroMaterial.createAndRegister (Lnet/minecraft/block/Block;I)V
+      <- Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, TConstruct-1.15.10-GTNH.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+  codechicken/multipart/IconHitEffects.addHitEffects (Lcodechicken/multipart/JIconHitEffects;Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/client/particle/EffectRenderer;)V
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
+  codechicken/microblock/MicroMaterialRegistry.getMaterial (Ljava/lang/String;)Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;
+      <- ProjectBlue-1.3.3-GTNH.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
+  codechicken/multipart/IconHitEffects.addDestroyEffects (Lcodechicken/multipart/JIconHitEffects;Lnet/minecraft/client/particle/EffectRenderer;)V
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
+  codechicken/multipart/MultipartGenerator.registerPassThroughInterface (Ljava/lang/String;)V
+      <- ForgeRelocationFMP-0.3.1.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+  codechicken/multipart/TileMultipart.canPlacePart (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;Lcodechicken/multipart/TMultiPart;)Z
+      <- ForgeRelocationFMP-0.3.1.jar, ProjectBlue-1.3.3-GTNH.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar
+  codechicken/multipart/TileMultipart.getOrConvertTile (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;)Lcodechicken/multipart/TileMultipart;
+      <- OpenComputers-1.13.5-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
+  codechicken/microblock/handler/MicroblockProxy.sawDiamond ()Lnet/minecraft/item/Item;
+      <- IguanaTweaksTConstruct-2.8.1.jar, ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
+  codechicken/multipart/JCuboidPart.collisionBoxes (Lcodechicken/multipart/TCuboidPart;)Ljava/lang/Iterable;
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/JCuboidPart.renderBreaking (Lcodechicken/multipart/TCuboidPart;Lnet/minecraft/client/renderer/RenderBlocks;)V
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/JCuboidPart.subParts (Lcodechicken/multipart/TCuboidPart;)Ljava/lang/Iterable;
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/MultiPartRegistry.loadPart (Ljava/lang/String;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TMultiPart;
+      <- ProjRed-4.13.6-GTNH.jar, buildcraft-compat-7.2.0.jar, matter-manipulator-0.2.12-GTNH.jar
+  codechicken/multipart/RedstoneInteractions.getPowerTo (Lcodechicken/multipart/TMultiPart;I)I
+      <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar
+  codechicken/multipart/TileMultipart.dropItem (Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lcodechicken/lib/vec/Vector3;)V
+      <- ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
+  codechicken/microblock/FaceMicroClass.aBounds ()[Lcodechicken/lib/vec/Cuboid6;
+      <- ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
+  codechicken/microblock/ItemMicroPart.create (II)Lnet/minecraft/item/ItemStack;
+      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+  codechicken/microblock/ItemMicroPart.getMaterialID (Lnet/minecraft/item/ItemStack;)I
+      <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
+  codechicken/microblock/MicroMaterialRegistry.getMaterial (I)Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;
+      <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
+  codechicken/microblock/MicroMaterialRegistry.materialID (Ljava/lang/String;)I
+      <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
+  codechicken/microblock/MicroMaterialRegistry.materialName (I)Ljava/lang/String;
+      <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
+  codechicken/microblock/MicroblockRender.renderCuboid (Lcodechicken/lib/vec/Vector3;Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;ILcodechicken/lib/vec/Cuboid6;I)V
+      <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
+  codechicken/multipart/BlockMultipart.hitPartIndex (Lnet/minecraft/util/MovingObjectPosition;)I
+      <- ProjRed-4.13.6-GTNH.jar, gregtech-5.09.55.88.jar
+  codechicken/multipart/MultipartGenerator.registerPassThroughInterface (Ljava/lang/String;ZZ)V
+      <- WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
+  codechicken/multipart/MultipartHelper.createTileFromNBT (Lnet/minecraft/world/World;Lnet/minecraft/nbt/NBTTagCompound;)Lnet/minecraft/tileentity/TileEntity;
+      <- BloodMagic-1.10.6.jar, guidenh-1.4.16.jar
+  codechicken/multipart/MultipartHelper.sendDescPacket (Lnet/minecraft/world/World;Lnet/minecraft/tileentity/TileEntity;)V
+      <- BloodMagic-1.10.6.jar, matter-manipulator-0.2.12-GTNH.jar
+  codechicken/multipart/NormalOcclusionTest.testBoxes (Ljava/lang/Iterable;Ljava/lang/Iterable;)Z
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar
+  codechicken/multipart/PartMap.edgeBetween (II)I
+      <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
+  codechicken/multipart/RedstoneInteractions.getPowerTo (Lnet/minecraft/world/World;IIIII)I
+      <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
+  codechicken/multipart/handler/MultipartProxy.block ()Lcodechicken/multipart/BlockMultipart;
+      <- ProjRed-4.13.6-GTNH.jar, buildcraft-compat-7.2.0.jar
+  codechicken/microblock/BlockMicroMaterial.createAndRegister (Lnet/minecraft/block/Block;ILjava/lang/String;)V
+      <- TConstruct-1.15.10-GTNH.jar
+  codechicken/microblock/BlockMicroMaterial.materialKey (Lnet/minecraft/block/Block;I)Ljava/lang/String;
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/CommonMicroClass.getMicroClass (I)Lcodechicken/microblock/CommonMicroClass;
+      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+  codechicken/microblock/CornerMicroClass.getClassId ()I
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/EdgeMicroClass.getClassId ()I
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/FaceMicroClass.getClassId ()I
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/FacePlacementGrid.getHitSlot (Lcodechicken/lib/vec/Vector3;I)I
+      <- ProjectBlue-1.3.3-GTNH.jar
+  codechicken/microblock/FacePlacementGrid.render (Lcodechicken/lib/vec/Vector3;I)V
+      <- ProjectBlue-1.3.3-GTNH.jar
+  codechicken/microblock/HollowMicroClass.getClassId ()I
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/ItemMicroPart.create (ILjava/lang/String;)Lnet/minecraft/item/ItemStack;
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/ItemMicroPart.getMaterial (Lnet/minecraft/item/ItemStack;)Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/MaterialRenderHelper.start (Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/render/uv/UVTransformation;)Lcodechicken/microblock/MaterialRenderHelper$;
+      <- extrautilities-1.2.12.jar
+  codechicken/microblock/MicroMaterialRegistry.getIdMap ()[Lscala/Tuple2;
+      <- extrautilities-1.2.12.jar
+  codechicken/microblock/MicroMaterialRegistry.getMaxCuttingStrength ()I
+      <- extrautilities-1.2.12.jar
+  codechicken/microblock/MicroMaterialRegistry.readMaterialID (Lcodechicken/lib/data/MCDataInput;)I
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/MicroMaterialRegistry.registerHighlightRenderer (Lcodechicken/microblock/MicroMaterialRegistry$IMicroHighlightRenderer;)V
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/MicroMaterialRegistry.writeMaterialID (Lcodechicken/lib/data/MCDataOutput;I)V
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/MicroOcclusion.recalcBounds (Lcodechicken/microblock/JMicroShrinkRender;Lcodechicken/lib/vec/Cuboid6;)I
+      <- WR-CBE-1.8.4.jar
+  codechicken/microblock/MicroRecipe.create (IIII)Lnet/minecraft/item/ItemStack;
+      <- extrautilities-1.2.12.jar
+  codechicken/microblock/MicroRecipe.findMaterial (Lnet/minecraft/item/ItemStack;)I
+      <- extrautilities-1.2.12.jar
+  codechicken/microblock/MicroRecipe.getCraftingResult (Lnet/minecraft/inventory/InventoryCrafting;)Lnet/minecraft/item/ItemStack;
+      <- extrautilities-1.2.12.jar
+  codechicken/microblock/MicroblockGenerator.create (Lcodechicken/microblock/MicroblockClass;IZ)Lcodechicken/microblock/Microblock;
+      <- guidenh-1.4.16.jar
+  codechicken/microblock/MicroblockGenerator.registerTrait (Ljava/lang/String;)I
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/handler/MicroblockProxy.createSaw (Lcodechicken/lib/config/ConfigFile;Ljava/lang/String;I)Lnet/minecraft/item/Item;
+      <- IguanaTweaksTConstruct-2.8.1.jar
+  codechicken/microblock/handler/MicroblockProxy.itemMicro ()Lcodechicken/microblock/ItemMicroPart;
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/microblock/handler/MicroblockProxy.sawIron ()Lnet/minecraft/item/Item;
+      <- IguanaTweaksTConstruct-2.8.1.jar
+  codechicken/microblock/handler/MicroblockProxy.sawStone ()Lnet/minecraft/item/Item;
+      <- IguanaTweaksTConstruct-2.8.1.jar
+  codechicken/microblock/handler/MicroblockProxy.useSawIcons ()Z
+      <- IguanaTweaksTConstruct-2.8.1.jar
+  codechicken/multipart/IconHitEffects.addDestroyEffects (Lcodechicken/multipart/JIconHitEffects;Lnet/minecraft/client/particle/EffectRenderer;Z)V
+      <- extrautilities-1.2.12.jar
+  codechicken/multipart/JItemMultiPart.onItemUse (Lcodechicken/multipart/TItemMultiPart;Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;IIIIFFF)Z
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/MultiPartRegistry.registerParts (Lcodechicken/multipart/MultiPartRegistry$IPartFactory;[Ljava/lang/String;)V
+      <- extrautilities-1.2.12.jar
+  codechicken/multipart/MultipartGenerator.generateCompositeTile (Lnet/minecraft/tileentity/TileEntity;Ljava/lang/Iterable;Z)Lcodechicken/multipart/TileMultipart;
+      <- guidenh-1.4.16.jar
+  codechicken/multipart/MultipartHelper.createPreviewTileFromNBT (Lnet/minecraft/world/World;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TileMultipart;
+      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+  codechicken/multipart/MultipartRenderer.renderWorldBlock (Lnet/minecraft/world/IBlockAccess;IIILnet/minecraft/block/Block;ILnet/minecraft/client/renderer/RenderBlocks;)Z
+      <- guidenh-1.4.16.jar
+  codechicken/multipart/PartMap.face (I)Lcodechicken/multipart/PartMap;
+      <- OpenComputers-1.13.5-GTNH.jar
+  codechicken/multipart/PartMap.values ()[Lcodechicken/multipart/PartMap;
+      <- OpenComputers-1.13.5-GTNH.jar
+  codechicken/multipart/RedstoneInteractions.connectionMask (Lcodechicken/multipart/TMultiPart;I)I
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/RedstoneInteractions.otherConnectionMask (Lnet/minecraft/world/IBlockAccess;IIIIZ)I
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/TileMultipart.createFromNBT (Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TileMultipart;
+      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+  codechicken/multipart/TileMultipart.getTile (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;)Lcodechicken/multipart/TileMultipart;
+      <- ForgeRelocationFMP-0.3.1.jar
+  codechicken/multipart/handler/MultipartProxy.config ()Lcodechicken/lib/config/ConfigFile;
+      <- IguanaTweaksTConstruct-2.8.1.jar
+  codechicken/multipart/handler/MultipartSaveLoad.loadingWorld ()Lnet/minecraft/world/World;
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/minecraft/ButtonPart.metaForSide (I)I
+      <- ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/minecraft/ButtonPart.setOrientation (ILnet/minecraftforge/common/util/ForgeDirection;)V
+      <- etfuturum-2.7.10-GTNH.jar
+  codechicken/multipart/minecraft/TorchPart.sideMetaMap [I
+      <- chisel-2.18.6-GTNH.jar

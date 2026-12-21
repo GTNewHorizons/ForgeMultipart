@@ -6,6 +6,9 @@ plugins {
 
 tasks.test {
     useJUnitPlatform()
+    // AbiResolutionTest reads the fixtures from the source tree and writes a report for review.
+    inputs.dir("src/test/fixtures/abi").withPropertyName("abiFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(layout.buildDirectory.dir("abi")).withPropertyName("abiReport")
     testLogging {
         events("failed")
         exceptionFormat = "full"

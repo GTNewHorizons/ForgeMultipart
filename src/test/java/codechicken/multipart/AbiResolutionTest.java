@@ -1,5 +1,7 @@
 package codechicken.multipart;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -47,6 +49,19 @@ class AbiResolutionTest {
 
     private static final Pattern SRG_NAME = Pattern.compile("(func|field)_\\d+_[A-Za-z]+_?");
 
+    /** Fixture section header prefixes and the names used for them here. */
+    private static final Map<String, String> SECTION_KEYS = new LinkedHashMap<>();
+
+    static {
+        SECTION_KEYS.put("== INHERITED TYPES", "inherited");
+        SECTION_KEYS.put("== REFERENCED MEMBERS", "members");
+        SECTION_KEYS.put("== OTHER REFERENCED TYPES", "types");
+        SECTION_KEYS.put("== STRING CONSTANTS", "strings");
+        SECTION_KEYS.put("== IMPLEMENTED INTERFACES", "implemented");
+        SECTION_KEYS.put("== INTERFACE METHOD REFERENCES", "interface");
+        SECTION_KEYS.put("== STATIC REFERENCES", "static");
+    }
+
     private static final Map<String, Set<String>> SECTIONS = new LinkedHashMap<>();
     private static final Map<String, ClassNode> NODES = new HashMap<>();
     private static final Set<String> MISSING = new HashSet<>();
@@ -54,13 +69,21 @@ class AbiResolutionTest {
     @BeforeAll
     static void readFixture() throws IOException {
         String section = null;
+        Map<String, Integer> sizes = new HashMap<>();
         for (String line : Files.readAllLines(FIXTURE, StandardCharsets.UTF_8)) {
             if (line.startsWith("== ")) {
                 section = sectionKey(line);
-                if (section != null) SECTIONS.put(section, new TreeSet<>());
+                if (section != null) {
+                    SECTIONS.put(section, new TreeSet<>());
+                    sizes.put(section, Integer.parseInt(line.substring(line.lastIndexOf('(') + 1, line.length() - 1)));
+                }
             } else if (section != null && line.startsWith("  ") && !line.startsWith("   ")) {
                 SECTIONS.get(section).add(line.trim());
             }
+        }
+        for (String expected : SECTION_KEYS.values()) {
+            assertEquals(sizes.get(expected), rows(expected).size(), "Incomplete fixture section: " + expected);
+            assertFalse(rows(expected).isEmpty(), "Empty or missing fixture section: " + expected);
         }
     }
 
@@ -114,7 +137,10 @@ class AbiResolutionTest {
             String name = row.substring(dot + 1, space);
             String desc = row.substring(space + 1);
 
-            String problem = desc.startsWith("(") ? resolveMethod(owner, name, desc) : resolveField(owner, name);
+            boolean isStatic = rows("static").contains(row);
+            String problem = checkPublicType(owner);
+            if (problem == null) problem = desc.startsWith("(") ? resolveMethod(owner, name, desc, isStatic)
+                    : resolveField(owner, name, desc, isStatic);
             if (problem == null && desc.startsWith("(")) {
                 boolean itf = isInterfaceAtRuntime(owner);
                 if (interfaceRefs.contains(row) && !itf) problem = "called as an interface method, owner is a class";
@@ -154,12 +180,9 @@ class AbiResolutionTest {
     }
 
     private static String sectionKey(String header) {
-        if (header.startsWith("== INHERITED TYPES")) return "inherited";
-        if (header.startsWith("== REFERENCED MEMBERS")) return "members";
-        if (header.startsWith("== OTHER REFERENCED TYPES")) return "types";
-        if (header.startsWith("== STRING CONSTANTS")) return "strings";
-        if (header.startsWith("== IMPLEMENTED INTERFACES")) return "implemented";
-        if (header.startsWith("== INTERFACE METHOD REFERENCES")) return "interface";
+        for (Map.Entry<String, String> entry : SECTION_KEYS.entrySet()) {
+            if (header.startsWith(entry.getKey())) return entry.getValue();
+        }
         return null;
     }
 
@@ -191,43 +214,44 @@ class AbiResolutionTest {
         return node != null && (node.access & Opcodes.ACC_INTERFACE) != 0;
     }
 
-    private static String resolveMethod(String owner, String name, String desc) {
+    private static String resolveMethod(String owner, String name, String desc, boolean isStatic) {
         ClassNode start = node(owner);
         if (start == null) return "owner not found";
         if (name.equals("<init>")) {
             MethodNode ctor = method(start, name, desc);
-            return ctor == null ? "constructor not found" : visibility(ctor.access);
+            return ctor == null ? "constructor not found" : access(owner, ctor.access, false);
         }
         boolean minecraft = false;
         for (ClassNode node = start; node != null; node = node.superName == null ? null : node(node.superName)) {
             minecraft |= node.name.startsWith("net/minecraft/");
             MethodNode found = method(node, name, desc);
-            if (found != null) return visibility(found.access);
+            if (found != null) return access(owner, found.access, isStatic);
         }
         for (String itf : allInterfaces(start)) {
             minecraft |= itf.startsWith("net/minecraft/");
             ClassNode node = node(itf);
             MethodNode found = node == null ? null : method(node, name, desc);
-            if (found != null) return visibility(found.access);
+            if (found != null) return access(owner, found.access, isStatic);
         }
         if (minecraft && SRG_NAME.matcher(name).matches()) return null;
         return "method not found";
     }
 
-    private static String resolveField(String owner, String name) {
+    private static String resolveField(String owner, String name, String desc, boolean isStatic) {
         ClassNode start = node(owner);
         if (start == null) return "owner not found";
         boolean minecraft = false;
         for (ClassNode node = start; node != null; node = node.superName == null ? null : node(node.superName)) {
             minecraft |= node.name.startsWith("net/minecraft/");
             for (FieldNode field : node.fields) {
-                if (field.name.equals(name)) return visibility(field.access);
+                if (field.name.equals(name) && field.desc.equals(desc)) return access(owner, field.access, isStatic);
             }
             for (String itf : node.interfaces) {
                 ClassNode itfNode = node(itf);
                 if (itfNode == null) continue;
                 for (FieldNode field : itfNode.fields) {
-                    if (field.name.equals(name)) return null;
+                    if (field.name.equals(name) && field.desc.equals(desc))
+                        return access(owner, field.access, isStatic);
                 }
             }
         }
@@ -235,8 +259,12 @@ class AbiResolutionTest {
         return "field not found";
     }
 
-    private static String visibility(int access) {
-        return (access & Opcodes.ACC_PRIVATE) != 0 ? "now private" : null;
+    /** Protected members are only reachable from downstream subclasses, so their owner must be inherited. */
+    private static String access(String owner, int access, boolean isStatic) {
+        if (((access & Opcodes.ACC_STATIC) != 0) != isStatic) return isStatic ? "no longer static" : "now static";
+        if ((access & Opcodes.ACC_PUBLIC) != 0) return null;
+        if ((access & Opcodes.ACC_PROTECTED) != 0) return rows("inherited").contains(owner) ? null : "now protected";
+        return "no longer accessible";
     }
 
     private static MethodNode method(ClassNode node, String name, String desc) {
