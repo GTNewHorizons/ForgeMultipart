@@ -29,6 +29,7 @@ class MicroOcclusionCharacterizationTest {
     private static final int[] VALID_SLOTS = { 0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
             21, 22, 23, 24, 25, 26 };
     private static final Set<String> OCCLUSION_METHODS = signatures(
+            "neighbourMask(Lcodechicken/microblock/TMicroOcclusionClient;)I",
             "recalcBounds(Lcodechicken/microblock/JMicroShrinkRender;Lcodechicken/lib/vec/Cuboid6;)I",
             "shapePriority(I)I",
             "shrink(Lcodechicken/lib/vec/Cuboid6;Lcodechicken/lib/vec/Cuboid6;I)V",

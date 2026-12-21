@@ -26,6 +26,10 @@ public final class MicroOcclusion {
         return MicroOcclusion$.MODULE$.recalcBounds(part, renderBounds);
     }
 
+    public static int neighbourMask(TMicroOcclusionClient part) {
+        return MicroOcclusion$.MODULE$.neighbourMask(part);
+    }
+
     public static int shapePriority(int slot) {
         return MicroOcclusion$.MODULE$.shapePriority(slot);
     }
