@@ -117,8 +117,8 @@ public final class MicroMaterialRegistry {
     private static final Map<String, IMicroMaterial> typeMap = new HashMap<>();
     private static final Map<String, Integer> nameMap = new HashMap<>();
     private static IdEntry[] idMap;
-    /** The Scala view of {@link #idMap}, built on demand for {@link #getIdMap()}. */
-    private static Tuple2<String, IMicroMaterial>[] legacyIdMap;
+    /** The Scala {@code Tuple2[]} view of {@link #idMap}, built on demand for {@link #getIdMap()}. */
+    private static Object[] legacyIdMap;
     private static final IDWriter idWriter = new IDWriter();
 
     private static final List<IMicroHighlightRenderer> highlightRenderers = new ArrayList<>();
@@ -354,7 +354,7 @@ public final class MicroMaterialRegistry {
             }
             legacyIdMap = tuples;
         }
-        return legacyIdMap;
+        return (Tuple2<String, IMicroMaterial>[]) legacyIdMap;
     }
 
     public static boolean renderHighlight(EntityPlayer player, MovingObjectPosition hit, CommonMicroClass mcrClass,
