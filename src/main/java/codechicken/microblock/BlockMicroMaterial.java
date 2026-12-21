@@ -31,6 +31,7 @@ public class BlockMicroMaterial implements IMicroMaterial {
     @SideOnly(Side.CLIENT)
     private volatile boolean iconsStale;
 
+    /** The block must already be registered for its icons and {@link #blockKey()} to resolve. */
     public BlockMicroMaterial(Block block, int meta) {
         this.block = block;
         this.meta = meta;
@@ -42,27 +43,36 @@ public class BlockMicroMaterial implements IMicroMaterial {
         return block.getUnlocalizedName();
     }
 
+    /** The block's registry name, which is the material name for metadata 0. */
     public static String materialKey(Block block) {
         return Block.blockRegistry.getNameForObject(block);
     }
 
+    /** The material name: name, with {@code _meta} appended when meta is above 0. */
     public static String materialKey(String name, int meta) {
         return name + (meta > 0 ? "_" + meta : "");
     }
 
+    /** The default material name for a block and metadata. */
     public static String materialKey(Block block, int meta) {
         return materialKey(materialKey(block), meta);
     }
 
+    /**
+     * Registers a material under {@link #materialKey(String, int)}. The name is saved with every microblock, so keep it
+     * stable.
+     */
     public static void createAndRegister(Block block, int meta, String name) {
         MicroMaterialRegistry.registerMaterial(new BlockMicroMaterial(block, meta), materialKey(name, meta));
     }
 
+    /** Registers a material under a new name and maps the old one to it, so that existing microblocks still load. */
     public static void createAndRegister(Block block, int meta, String name, String oldName) {
         MicroMaterialRegistry.remapName(materialKey(oldName, meta), materialKey(name, meta));
         createAndRegister(block, meta, name);
     }
 
+    /** Registers a material under its default name, from {@link #materialKey(Block, int)}. */
     public static void createAndRegister(Block block, int meta) {
         createAndRegister(block, meta, materialKey(block), oldKey(block));
     }
@@ -96,7 +106,7 @@ public class BlockMicroMaterial implements IMicroMaterial {
     /**
      * Returns the side icons. The first read after a texture stitch rebuilds them from the block: {@link #loadIcons()}
      * runs inside {@code TextureStitchEvent.Post}, possibly before another mod's Post handler finishes its own icons
-     * (Chisel's CTMLib submaps create their sub-icons there), and the cached copy would otherwise keep missing or
+     * (connected textures create their sub-icons there), and the cached copy would otherwise keep missing or
      * previous-stitch icons until the next stitch.
      */
     public MultiIconTransformation icont() {
@@ -143,6 +153,9 @@ public class BlockMicroMaterial implements IMicroMaterial {
                 .blockAndMeta(block(), meta()).render();
     }
 
+    /**
+     * The 0xRRGGBBAA tint for rendering. Pass -1 gives the item colour; other passes use the current render position.
+     */
     public int getColour(int pass) {
         Block materialBlock = block();
         int materialMeta = meta();

@@ -24,6 +24,7 @@ public final class IconHitEffects {
 
     private IconHitEffects() {}
 
+    /** Adds the particles for hitting the part. The part must be bound to its tile. */
     @SideOnly(Side.CLIENT)
     public static void addHitEffects(JIconHitEffects part, MovingObjectPosition hit, EffectRenderer effectRenderer) {
         TileMultipart tile = ((TMultiPart) part).tile();
@@ -43,11 +44,13 @@ public final class IconHitEffects {
                 effectRenderer);
     }
 
+    /** Adds the particles for breaking the part, spread over its bounds. */
     @SideOnly(Side.CLIENT)
     public static void addDestroyEffects(JIconHitEffects part, EffectRenderer effectRenderer) {
         addDestroyEffects(part, effectRenderer, true);
     }
 
+    /** @param scaleDensity true to spread the particles over the part's bounds, false over the full block */
     @SideOnly(Side.CLIENT)
     public static void addDestroyEffects(JIconHitEffects part, EffectRenderer effectRenderer, boolean scaleDensity) {
         IIcon[] icons = new IIcon[6];

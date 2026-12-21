@@ -53,6 +53,7 @@ public final class ASMMixinCompiler {
 
     private ASMMixinCompiler() {}
 
+    /** A field that a trait adds to the composite class. */
     public static class FieldMixin {
 
         private final String name;
@@ -77,6 +78,9 @@ public final class ASMMixinCompiler {
             return access;
         }
 
+        /**
+         * The field's name in the composite. Private fields are prefixed with their owner, so that traits do not clash.
+         */
         public String accessName(String owner) {
             return MixinClassGenerator.fieldAccessName(this, owner);
         }
@@ -100,6 +104,9 @@ public final class ASMMixinCompiler {
         }
     }
 
+    /**
+     * A registered trait. Its class is an interface at runtime, with the method bodies as statics in {@link #tname()}.
+     */
     public static class MixinInfo {
 
         private final String name;
@@ -109,6 +116,14 @@ public final class ASMMixinCompiler {
         private final List<MethodNode> methods;
         private final List<String> supers;
 
+        /**
+         * @param name         internal name of the trait
+         * @param parent       internal name of the nearest superclass that is not a trait
+         * @param parentTraits registered traits it extends
+         * @param fields       fields to add to the composite
+         * @param methods      methods to add to the composite
+         * @param supers       {@code name + desc} of each method called through super
+         */
         public MixinInfo(String name, String parent, List<MixinInfo> parentTraits, List<FieldMixin> fields,
                 List<MethodNode> methods, List<String> supers) {
             this.name = name;
@@ -143,10 +158,14 @@ public final class ASMMixinCompiler {
             return supers;
         }
 
+        /**
+         * The parent traits, then this one, in the order they are mixed in. The last implementation of a method wins.
+         */
         public List<MixinInfo> linearise() {
             return MixinClassGenerator.linearise(this);
         }
 
+        /** Internal name of the class that holds the method bodies as statics. */
         public String tname() {
             return name + "$class";
         }
@@ -185,6 +204,7 @@ public final class ASMMixinCompiler {
         }
     }
 
+    /** A method of a {@link ClassInfo}. Names and descriptors are in internal form. */
     public abstract static class MethodInfo {
 
         public abstract ClassInfo owner();
@@ -205,6 +225,7 @@ public final class ASMMixinCompiler {
         }
     }
 
+    /** A class as the compiler sees it: from its bytes if they can be read, otherwise by reflection. */
     public abstract static class ClassInfo {
 
         public abstract String name();
@@ -254,6 +275,11 @@ public final class ASMMixinCompiler {
             return null;
         }
 
+        /**
+         * Reads the class without caching. Use {@link ASMMixinCompiler#getClassInfo(String)}.
+         * 
+         * @return null for a null name
+         */
         public static ClassInfo obtainInfo(String name) {
             if (name == null) return null;
             ClassNode node = classNode(name);
@@ -267,6 +293,7 @@ public final class ASMMixinCompiler {
             return type == null ? null : new ReflectionClassInfo(type);
         }
 
+        /** Info from a loaded class. Only lists its public methods, including inherited ones. */
         public static class ReflectionClassInfo extends ClassInfo {
 
             private final Class<?> clazz;
@@ -358,6 +385,7 @@ public final class ASMMixinCompiler {
             }
         }
 
+        /** Info from class bytes. Lists the methods the class declares, whatever their access. */
         public static class ClassNodeInfo extends ClassInfo {
 
             private final ClassNode cnode;
@@ -451,6 +479,7 @@ public final class ASMMixinCompiler {
         }
     }
 
+    /** The loader that defines the generated classes. */
     public static LaunchClassLoader cl() {
         return cl;
     }
@@ -467,6 +496,10 @@ public final class ASMMixinCompiler {
         return f_transformerExceptions;
     }
 
+    /**
+     * Defines a generated class and records its bytes. Fails if a class of that name is already loaded, usually because
+     * a trait was used before its registration.
+     */
     public static Class<?> define(String name, byte[] bytes) {
         try {
             return ClassBytes.define(name, bytes);
@@ -475,6 +508,7 @@ public final class ASMMixinCompiler {
         }
     }
 
+    /** The class's bytes after Forge's transformers, or null if it is not found. */
     public static byte[] getBytes(String name) {
         try {
             return ClassBytes.getBytes(name);
@@ -483,10 +517,12 @@ public final class ASMMixinCompiler {
         }
     }
 
+    /** Records bytes for a class without defining it, and drops its cached {@link ClassInfo}. */
     public static void internalDefine(String name, byte[] bytes) {
         ClassBytes.internalDefine(traitByteMap, name, bytes);
     }
 
+    /** A new node from the recorded or loaded bytes, or null if the class is not found. */
     public static ClassNode classNode(String name) {
         return ClassBytes.classNode(traitByteMap, name);
     }
@@ -496,10 +532,12 @@ public final class ASMMixinCompiler {
         return mixinMap.get(name);
     }
 
+    /** Drops a cached info and returns it, or null. */
     public static ClassInfo remClassInfo(String name) {
         return infoCache.remove(name);
     }
 
+    /** The cached info for an internal name (with slashes). */
     public static ClassInfo getClassInfo(String name) {
         // A null result is cached too, matching the original getOrElseUpdate.
         if (infoCache.containsKey(name)) return infoCache.get(name);
@@ -516,20 +554,30 @@ public final class ASMMixinCompiler {
         return clazz == null ? null : getClassInfo(ASMImplicits.nodeName(clazz.getName()));
     }
 
+    /** Loads the arguments, calls the target and returns its result. The receiver must already be on the stack. */
     public static void finishBridgeCall(MethodVisitor mv, String mvdesc, int opcode, String owner, String name,
             String desc) {
         ASMBridgeEmitter.finishBridgeCall(mv, mvdesc, opcode, owner, name, desc);
     }
 
+    /** Writes a whole instance method body that calls the target on {@code this} with the same arguments. */
     public static void writeBridge(MethodVisitor mv, String mvdesc, int opcode, String owner, String name,
             String desc) {
         ASMBridgeEmitter.writeBridge(mv, mvdesc, opcode, owner, name, desc);
     }
 
+    /** Writes a whole method body that calls the static implementation in trait t. */
     public static void writeStaticBridge(MethodNode mv, String mname, MixinInfo t) {
         ASMBridgeEmitter.writeStaticBridge(mv, mname, t);
     }
 
+    /**
+     * Generates and defines a class that extends superClass with the traits mixed in, in order. Without traits, returns
+     * superClass itself.
+     * 
+     * @param name   name of the new class
+     * @param traits internal names of registered traits
+     */
     public static Class<?> mixinClasses(String name, String superClass, List<String> traits) {
         try {
             return MixinClassGenerator.mixinClasses(name, superClass, traits, mixinMap);
@@ -543,6 +591,7 @@ public final class ASMMixinCompiler {
         return ASMBridgeEmitter.seperateDesc(nameDesc);
     }
 
+    /** The descriptor with owner added as the first parameter. */
     public static String staticDesc(String owner, String desc) {
         return ASMBridgeEmitter.staticDesc(owner, desc);
     }
@@ -562,6 +611,10 @@ public final class ASMMixinCompiler {
         return parent == null ? null : parent.findPublicImpl(methodName, call.desc);
     }
 
+    /**
+     * Registers a Java class as a trait and rewrites it into an interface. It must not have been loaded yet. Use
+     * {@link ASMMixinFactory#registerTrait(String)}, which also handles its parents.
+     */
     public static void registerJavaTrait(ClassNode cnode) {
         JavaTraitRegistration.register(cnode, mixinMap);
     }

@@ -27,27 +27,36 @@ public final class MultipartSaveLoad {
 
     private MultipartSaveLoad() {}
 
+    /** The live converter list. Register with {@link MultipartHelper#registerTileConverter}. */
     public static List<IPartTileConverter<?>> converters() {
         return converters;
     }
 
+    /**
+     * The world whose multipart NBT was last loaded. Only read it from a part's {@code load}: it is not cleared
+     * afterwards, and is null before the first load.
+     */
     public static World loadingWorld() {
         return loadingWorld;
     }
 
+    /** Sets {@link #loadingWorld()}. Call before creating parts from NBT outside of chunk loading. */
     public static void setLoadingWorld(World world) {
         loadingWorld = world;
     }
 
+    /** Internal: makes saved multiparts load as {@link TileNBTContainer} until their chunk is ready. */
     public static void hookLoader() {
         Map<String, Class<? extends TileEntity>> nameToClass = tileEntityMap("field_145855_i");
         nameToClass.put("savedMultipart", TileNBTContainer.class);
     }
 
+    /** Internal: saves a generated tile class under the shared {@code savedMultipart} ID. */
     public static void registerTileClass(Class<? extends TileEntity> tileClass) {
         classToNameMap.put(tileClass, "savedMultipart");
     }
 
+    /** Vanilla's live map from tile class to save ID. */
     public static Map<Class<? extends TileEntity>, String> getClassToNameMap() {
         return tileEntityMap("field_145853_j");
     }
@@ -70,11 +79,16 @@ public final class MultipartSaveLoad {
         throw (E) throwable;
     }
 
+    /** Internal: runs {@link #loadTiles(World, Map)} on a loaded chunk. */
     @SuppressWarnings("unchecked")
     public static void loadTiles(Chunk chunk) {
         loadTiles(chunk.worldObj, (Map<ChunkPosition, TileEntity>) chunk.chunkTileEntityMap);
     }
 
+    /**
+     * Replaces saved multiparts and convertible tiles in the map with multipart tiles. Those left without parts are
+     * removed.
+     */
     public static void loadTiles(World world, Map<ChunkPosition, TileEntity> tiles) {
         loadingWorld = world;
         Iterator<Map.Entry<ChunkPosition, TileEntity>> iterator = tiles.entrySet().iterator();
@@ -124,6 +138,7 @@ public final class MultipartSaveLoad {
 
         private NBTTagCompound tag;
 
+        /** The complete saved NBT of the multipart tile. */
         public NBTTagCompound tag() {
             return tag;
         }

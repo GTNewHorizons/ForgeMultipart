@@ -33,8 +33,8 @@ public class ButtonPart extends McSidedMetaPart implements IFaceRedstonePart {
 
     /**
      * Capture the boxes of all 16 button states, copying all button hitboxes directly We do this so any button mixins
-     * will use the proper mixed hitbox size. So mods like Et Futurum Requiem which add floor/ceiling buttons need no
-     * extra setup to have proper block bounds.
+     * will use the proper mixed hitbox size. So mods which add floor/ceiling buttons need no extra setup to have proper
+     * block bounds.
      */
     private static Cuboid6[] setupCuboids() {
         Cuboid6[] regions = new Cuboid6[16];

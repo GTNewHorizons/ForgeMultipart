@@ -163,6 +163,7 @@ public final class MicroMaterialRegistry {
         highlightRenderers.add(handler);
     }
 
+    /** Loads microblocks saved under oldName with the material newName instead. */
     public static void remapName(String oldName, String newName) {
         remap.put(oldName, newName);
     }
@@ -195,6 +196,7 @@ public final class MicroMaterialRegistry {
         missingId = missing;
     }
 
+    /** The ID of the placeholder used for materials that no longer exist. */
     public static int getMissingId() {
         return missingId;
     }
@@ -229,6 +231,9 @@ public final class MicroMaterialRegistry {
         }
     }
 
+    /**
+     * The highest cutting strength of any registered {@link Saw}. Set in post-init and again when loading completes.
+     */
     public static int getMaxCuttingStrength() {
         return maxCuttingStrength;
     }
@@ -268,10 +273,12 @@ public final class MicroMaterialRegistry {
         return missing;
     }
 
+    /** Writes a numeric material ID, for part packets. */
     public static void writeMaterialID(MCDataOutput data, int id) {
         idWriter.write(data, id);
     }
 
+    /** Reads an ID written by {@link #writeMaterialID}. */
     public static int readMaterialID(MCDataInput data) {
         return idWriter.read(data);
     }
@@ -289,6 +296,9 @@ public final class MicroMaterialRegistry {
         return idMap[id].name;
     }
 
+    /**
+     * The numeric ID of a material name, after remapping. An unknown name is logged and gives {@link #getMissingId()}.
+     */
     public static int materialID(String name) {
         Integer id = nameMap.get(remapped(name));
         if (id == null) {
@@ -298,6 +308,7 @@ public final class MicroMaterialRegistry {
         return id;
     }
 
+    /** The material registered under a name, after remapping, or null. Works before IDs are assigned. */
     public static IMicroMaterial getMaterial(String name) {
         return typeMap.get(remapped(name));
     }
@@ -357,6 +368,11 @@ public final class MicroMaterialRegistry {
         return (Tuple2<String, IMicroMaterial>[]) legacyIdMap;
     }
 
+    /**
+     * Draws the placement highlight with the first registered renderer that accepts it, or the default one.
+     * 
+     * @return always true
+     */
     public static boolean renderHighlight(EntityPlayer player, MovingObjectPosition hit, CommonMicroClass mcrClass,
             int size, int material) {
         for (IMicroHighlightRenderer renderer : highlightRenderers) {

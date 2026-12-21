@@ -21,6 +21,9 @@ public class TPartialOcclusionTile extends TileMultipart {
         return super.occlusionTest(parts, newPart);
     }
 
+    /**
+     * Whether every {@link JPartialOcclusion} part keeps some volume of its own, unless it allows complete occlusion.
+     */
     public boolean partialOcclusionTest(List<TMultiPart> parts) {
         PartialOcclusionTest test = new PartialOcclusionTest(parts.size());
         for (int index = 0; index < parts.size(); index++) {

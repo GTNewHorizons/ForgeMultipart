@@ -6,6 +6,7 @@ import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.multipart.asm.ASMMixinFactory;
 import codechicken.multipart.asm.ScratchBitSet;
 
+/** Generates and constructs microblock classes from registered traits. */
 public final class MicroblockGenerator {
 
     /** Optional material capability for adding registered traits before a microblock is constructed. */
@@ -28,14 +29,24 @@ public final class MicroblockGenerator {
 
     private MicroblockGenerator() {}
 
+    /** The base class of every generated microblock. */
     public static Class<Microblock> baseType() {
         return FACTORY.baseType();
     }
 
+    /**
+     * Low-level constructor: compiles the class for this trait set if needed and passes it the arguments. Use
+     * {@link #create(MicroblockClass, int, boolean)}, which selects the traits.
+     */
     public static Microblock construct(BitSet traits, Object... arguments) {
         return FACTORY.construct(traits, arguments);
     }
 
+    /**
+     * The ID of a registered trait, by internal name (with slashes).
+     * 
+     * @throws java.util.NoSuchElementException if it is not registered
+     */
     public static int getId(String trait) {
         return FACTORY.getId(trait);
     }
@@ -69,10 +80,12 @@ public final class MicroblockGenerator {
         return FACTORY.registerTrait(trait);
     }
 
+    /** This thread's scratch trait set, with its current bits. Shared with {@link #create}. */
     public static BitSet getBitSet() {
         return SCRATCH.getBitSet();
     }
 
+    /** This thread's scratch trait set, cleared. Shared with {@link #create}. */
     public static BitSet freshBitSet() {
         return SCRATCH.freshBitSet();
     }

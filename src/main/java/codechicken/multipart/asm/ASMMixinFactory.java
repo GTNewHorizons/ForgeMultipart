@@ -23,11 +23,16 @@ public class ASMMixinFactory<T> {
     private final Map<BitSet, Constructor<? extends T>> classMap = new HashMap<>();
     private int ugenid;
 
+    /**
+     * @param baseType   the class every composite extends
+     * @param paramTypes parameter types of the base constructor to use
+     */
     public ASMMixinFactory(Class<T> baseType, Class<?>... paramTypes) {
         this.baseType = baseType;
         this.paramTypes = paramTypes.clone();
     }
 
+    /** The class every composite extends. */
     public Class<T> baseType() {
         return baseType;
     }
@@ -55,6 +60,12 @@ public class ASMMixinFactory<T> {
     /** Lets a factory add generated members to a Java trait before it is registered. */
     public void autoCompleteJavaTrait(ClassNode cnode) {}
 
+    /**
+     * Creates an instance of the composite for this trait set, compiling the class on first use.
+     * 
+     * @param traitSet trait IDs; copied, so the caller can reuse it
+     * @param args     arguments for the base constructor
+     */
     public synchronized T construct(BitSet traitSet, Object... args) {
         try {
             Constructor<? extends T> constructor = classMap.get(traitSet);
@@ -68,16 +79,32 @@ public class ASMMixinFactory<T> {
         }
     }
 
+    /**
+     * The ID of a registered trait, by internal name.
+     * 
+     * @throws java.util.NoSuchElementException if it is not registered
+     */
     public int getId(String s_trait) {
         Integer id = traitMap.get(s_trait);
         if (id == null) throw new java.util.NoSuchElementException("key not found: " + s_trait);
         return id;
     }
 
+    /**
+     * Registers a trait by its class. A Java source trait must not be loaded yet, so use {@link #registerTrait(String)}
+     * for it.
+     */
     public int registerTrait(Class<?> traitClass) {
         return registerTrait(ASMImplicits.nodeName(traitClass.getName()));
     }
 
+    /**
+     * Registers a Java source trait, after its unregistered parent traits, and returns its ID. Registering it again
+     * returns the same ID. The class must not have been loaded yet.
+     * 
+     * @param s_trait binary name, with dots or slashes
+     * @throws IllegalArgumentException if the base type neither is nor extends the class that the trait extends
+     */
     public int registerTrait(String s_trait) {
         String name = ASMImplicits.nodeName(s_trait);
         Integer registered = traitMap.get(name);

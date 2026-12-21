@@ -51,7 +51,7 @@ public final class MicroblockMod {
 
     /**
      * Recomputes the cached maximum saw strength once every mod's post-init has run, so saws created or re-tiered in a
-     * later post-init (Iguana Tweaks' {@code after:*}) are counted. The post-init value is kept until then.
+     * later post-init (with {@code after:*}, for example) are counted. The post-init value is kept until then.
      */
     @Mod.EventHandler
     public void loadComplete(FMLLoadCompleteEvent event) {

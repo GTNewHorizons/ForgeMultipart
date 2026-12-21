@@ -34,6 +34,12 @@ import cpw.mods.fml.relauncher.SideOnly;
 import scala.collection.JavaConversions;
 import scala.collection.Seq;
 
+/**
+ * The tile that holds the parts of one block space. FMP generates subclasses that add the capabilities its parts need,
+ * and replaces the tile when they change, so do not keep a reference across part changes.
+ * <p>
+ * Place parts with {@link #addPart(World, BlockCoord, TMultiPart)} and remove them with {@link #remPart(TMultiPart)}.
+ */
 public class TileMultipart extends TileEntity implements IChunkLoadTile {
 
     /** Parts in this tile space. Copy-on-write: every change publishes a new unmodifiable list. */
@@ -174,6 +180,10 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
         }
     }
 
+    /**
+     * Call after moving this live tile to new coordinates. Updates scheduled ticks, then calls
+     * {@link TMultiPart#onMoved()} on each part.
+     */
     public void onMoved() {
         TickScheduler.onTileMoved(this);
         forEachPart(TMultiPart::onMoved);
@@ -214,11 +224,10 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
     }
 
     /**
-     * Supported consumer API for local part-change notifications, used by ProjectRed. Calls
-     * {@link TMultiPart#onPartChanged(TMultiPart)} through {@link #forEachPart(Consumer)}. Its base traversal captures
-     * the current list/order and visits only parts still bound to this tile at callback time. Parts equal to
-     * {@code part} (using {@code part.equals(p)}) are excluded; null broadcasts to all eligible parts. Callback
-     * failures propagate and stop traversal.
+     * Supported consumer API for local part-change notifications. Calls {@link TMultiPart#onPartChanged(TMultiPart)}
+     * through {@link #forEachPart(Consumer)}. Its base traversal captures the current list/order and visits only parts
+     * still bound to this tile at callback time. Parts equal to {@code part} (using {@code part.equals(p)}) are
+     * excluded; null broadcasts to all eligible parts. Callback failures propagate and stop traversal.
      *
      * This method does not mark the tile dirty, send updates or notify neighboring blocks/lighting. Keep the caller's
      * synchronization and external-notification policy, or use {@link #notifyPartChange(TMultiPart)} when world
@@ -248,6 +257,7 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
         worldObj.func_147453_f(xCoord, yCoord, zCoord, MultipartProxy.block());
     }
 
+    /** Forwards a neighbouring block change to each part. */
     public void onNeighborBlockChange() {
         forEachPart(TMultiPart::onNeighborChanged);
     }
@@ -260,12 +270,18 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
         return false;
     }
 
+    /** The highest light value of any part, 0 without parts. */
     public int getLightValue() {
         int max = 0;
         for (TMultiPart part : partList) max = Math.max(max, part.getLightValue());
         return max;
     }
 
+    /**
+     * The highest explosion resistance of any part.
+     * 
+     * @throws UnsupportedOperationException if the tile has no parts
+     */
     public float getExplosionResistance(Entity entity) {
         // Matches the reference, where max on an empty view throws.
         if (partList.isEmpty()) throw new UnsupportedOperationException("empty.max");
@@ -308,11 +324,13 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
         worldObj.notifyBlocksOfNeighborChange(pos.x, pos.y, pos.z, MultipartProxy.block());
     }
 
+    /** Whether a face part covers this side and reports it as solid. */
     public boolean isSolid(int side) {
         TMultiPart part = partMap(side);
         return part instanceof TFacePart && ((TFacePart) part).solid(side);
     }
 
+    /** Whether any part allows a torch on top, or the top side is solid. */
     public boolean canPlaceTorchOnTop() {
         for (TMultiPart part : partList) if (part.canPlaceTorchOnTop()) return true;
         return isSolid(1);
@@ -446,9 +464,9 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
      * base implementation is empty; generated traits supply cache behavior. Does not insert the part into the part
      * list, change {@link TMultiPart#tile()}, run placement callbacks or send notifications.
      *
-     * OpenComputers uses this to refresh a changed slot mask after clearing that part's old slot entries. Rebinding
-     * alone does not clear obsolete slots, and other traits may append cache entries on every call; this is not a
-     * general-purpose idempotent refresh. Only use it with known capability/cache semantics. For placement use
+     * Rebinding does not clear obsolete slots, and other traits may append cache entries on every call; this is not a
+     * general-purpose idempotent refresh. After a slot mask change use {@link #refreshPartSlots(TMultiPart)}. Only use
+     * this method with known capability/cache semantics. For placement use
      * {@link #addPart(World, BlockCoord, TMultiPart)}; for full reconstruction use {@link #loadPartList(Collection)}.
      */
     public void bindPart(TMultiPart part) {}

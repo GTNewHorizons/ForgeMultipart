@@ -7,10 +7,12 @@ import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
 
+/** Decides how microblocks and other {@link JMicroShrinkRender} parts trim each other's render bounds. */
 public final class MicroOcclusion {
 
     private MicroOcclusion() {}
 
+    /** Pulls one side of renderBounds in to where bounds starts, if they overlap there. Side -1 does nothing. */
     public static void shrink(Cuboid6 renderBounds, Cuboid6 bounds, int side) {
         switch (side) {
             case -1:
@@ -50,6 +52,11 @@ public final class MicroOcclusion {
         }
     }
 
+    /**
+     * Shrinks renderBounds, the render bounds of part, against one other part.
+     * 
+     * @return the bit of the block face that other hides completely, or 0
+     */
     public static int shrinkFrom(JMicroShrinkRender part, JMicroShrinkRender other, Cuboid6 renderBounds) {
         if (shrinkTest(part, other)) {
             shrink(renderBounds, other.getBounds(), shrinkSide(part.getSlot(), other.getSlot()));
@@ -84,6 +91,11 @@ public final class MicroOcclusion {
         return 0;
     }
 
+    /**
+     * Shrinks renderBounds against the parts in the first slots slots of the tile.
+     * 
+     * @return a mask of the block faces that need no rendering
+     */
     public static int shrink(JMicroShrinkRender part, Cuboid6 renderBounds, int slots) {
         int renderMask = 0;
         TileMultipart tile = ((TMultiPart) part).tile();
@@ -98,6 +110,7 @@ public final class MicroOcclusion {
         return renderMask;
     }
 
+    /** The side of the part in firstSlot that the part in secondSlot cuts into, or -1 for none. */
     public static int shrinkSide(int firstSlot, int secondSlot) {
         if (secondSlot < 6) {
             return secondSlot;
@@ -159,6 +172,12 @@ public final class MicroOcclusion {
         }
     }
 
+    /**
+     * Shrinks renderBounds in place against the other parts of the tile. Start from a fresh copy of the part's bounds;
+     * the part must be bound to its tile.
+     * 
+     * @return a mask of the block faces that need no rendering
+     */
     public static int recalcBounds(JMicroShrinkRender part, Cuboid6 renderBounds) {
         if (part.getSlot() < 6) {
             return shrink(part, renderBounds, 6);
@@ -169,6 +188,7 @@ public final class MicroOcclusion {
         return shrink(part, renderBounds, 27);
     }
 
+    /** Shape order for shrinking: 2 for faces, 1 for the centre and corners, 0 for edges. Lower shapes shrink. */
     public static int shapePriority(int slot) {
         if (slot < 6) {
             return 2;
@@ -179,6 +199,7 @@ public final class MicroOcclusion {
         return 0;
     }
 
+    /** Whether first shrinks against second, rather than the other way round. */
     public static boolean shrinkTest(JMicroShrinkRender first, JMicroShrinkRender second) {
         if (first.getPriorityClass() != second.getPriorityClass()) {
             return first.getPriorityClass() < second.getPriorityClass();

@@ -32,14 +32,17 @@ public abstract class JCuboidPart extends TMultiPart implements TCuboidPart {
         renderBreaking(this, renderBlocks);
     }
 
+    /** The part's bounds as its only sub part, with index 0. */
     public static Iterable<IndexedCuboid6> subParts(TCuboidPart part) {
         return Collections.singletonList(new IndexedCuboid6(0, part.getBounds()));
     }
 
+    /** The part's bounds as its only collision box. */
     public static Iterable<Cuboid6> collisionBoxes(TCuboidPart part) {
         return Collections.singletonList(part.getBounds());
     }
 
+    /** Draws the breaking overlay over the part's bounds. */
     @SideOnly(Side.CLIENT)
     public static void renderBreaking(TCuboidPart part, RenderBlocks renderBlocks) {
         TMultiPart multiPart = (TMultiPart) part;

@@ -25,6 +25,7 @@ public final class ConfigContent {
 
     private ConfigContent() {}
 
+    /** Reads microblocks.cfg from the config folder, or writes the default file. Read errors are logged. */
     public static void parse(File cfgDir) {
         File cfgFile = new File(cfgDir, "microblocks.cfg");
         try {
@@ -38,6 +39,7 @@ public final class ConfigContent {
         }
     }
 
+    /** Writes a config file that holds only the format description. */
     public static void generateDefault(File cfgFile) {
         try {
             generateDefaultIO(cfgFile);
@@ -46,6 +48,11 @@ public final class ConfigContent {
         }
     }
 
+    /**
+     * Parses one line, {@code "name":meta}. Comments and lines under three characters are ignored.
+     * 
+     * @throws IllegalArgumentException if the line is malformed
+     */
     public static void loadLine(String line) {
         if (line.startsWith("#") || line.length() < 3) {
             return;
@@ -97,6 +104,7 @@ public final class ConfigContent {
         names.put(name, metadata);
     }
 
+    /** Parses every line of a config file. Invalid lines are logged and skipped. */
     public static void loadLines(File cfgFile) {
         try {
             loadLinesIO(cfgFile);
@@ -105,6 +113,7 @@ public final class ConfigContent {
         }
     }
 
+    /** Registers a material for each parsed block and logs the names that match no block. */
     public static void load() {
         for (Object value : Block.blockRegistry) {
             Block block = (Block) value;
@@ -133,6 +142,10 @@ public final class ConfigContent {
         }
     }
 
+    /**
+     * Registers a material for each {@code microMaterial} message. Its value is an ItemStack of a block with metadata 0
+     * to 15.
+     */
     public static void handleIMC(List<IMCMessage> messages) {
         for (IMCMessage message : messages) {
             if (!"microMaterial".equals(message.key)) {

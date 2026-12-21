@@ -34,6 +34,7 @@ public class BlockMultipart extends Block {
         super(new Material(MapColor.stoneColor));
     }
 
+    /** The multipart tile at these coordinates, or null if there is none or it is empty. */
     public static TileMultipart getTile(IBlockAccess world, int x, int y, int z) {
         net.minecraft.tileentity.TileEntity t = world.getTileEntity(x, y, z);
         if (t instanceof TileMultipart && !((TileMultipart) t).jPartList().isEmpty()) {
@@ -42,6 +43,7 @@ public class BlockMultipart extends Block {
         return null;
     }
 
+    /** The client multipart tile at these coordinates, or null if there is none or it is empty. */
     public static TileMultipartClient getClientTile(IBlockAccess world, int x, int y, int z) {
         net.minecraft.tileentity.TileEntity t = world.getTileEntity(x, y, z);
         if (t instanceof TileMultipartClient && !((TileMultipart) t).jPartList().isEmpty()) {

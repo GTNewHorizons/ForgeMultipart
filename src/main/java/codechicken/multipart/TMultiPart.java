@@ -26,15 +26,23 @@ import codechicken.lib.vec.Vector3;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
+/**
+ * Base class of everything that can share a block space. Parts live in a {@link TileMultipart}, which forwards block
+ * and tile callbacks to them.
+ * <p>
+ * Create parts through an {@link MultiPartRegistry.IPartFactory2} registered for their {@link #getType() type}.
+ */
 public abstract class TMultiPart {
 
     /** Reference to the container TileMultipart instance. */
     private TileMultipart tile;
 
+    /** The tile that contains this part, or null before it is added and after it is removed. */
     public TileMultipart tile() {
         return tile;
     }
 
+    /** Sets the containing tile. Internal: FMP goes through {@link #bind} except when it clears the tile on removal. */
     public void tile_$eq(TileMultipart t) {
         tile = t;
     }

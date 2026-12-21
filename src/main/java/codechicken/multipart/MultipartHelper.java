@@ -42,6 +42,11 @@ public final class MultipartHelper {
 
     private MultipartHelper() {}
 
+    /**
+     * Restores a server tile from saved multipart NBT, and sets {@link MultipartSaveLoad#loadingWorld()} for its parts.
+     * 
+     * @return the tile, not yet in a world, or null if the tag is not a saved multipart or has no valid parts
+     */
     public static TileEntity createTileFromNBT(World world, NBTTagCompound tag) {
         if (!tag.getString("id").equals("savedMultipart")) {
             return null;
@@ -140,10 +145,12 @@ public final class MultipartHelper {
         }
     }
 
+    /** Registers a converter for tiles saved by other blocks, run when their chunk loads. */
     public static void registerTileConverter(IPartTileConverter<?> converter) {
         MultipartSaveLoad.converters().add(converter);
     }
 
+    /** Creates a server tile with these parts loaded and bound. It has no world or position yet. */
     public static TileMultipart createTileFromParts(Iterable<TMultiPart> parts) {
         TileMultipart tile = MultipartGenerator.generateCompositeTile(null, parts, false);
         List<TMultiPart> list = new ArrayList<>();
@@ -157,10 +164,12 @@ public final class MultipartHelper {
 
         private final Class<T> clazz;
 
+        /** @param clazz the tile class to convert, including its subclasses */
         public IPartTileConverter(Class<T> clazz) {
             this.clazz = clazz;
         }
 
+        /** The tile class this converter accepts. */
         public Class<T> clazz() {
             return clazz;
         }
@@ -173,6 +182,7 @@ public final class MultipartHelper {
             return clazz.isInstance(tile);
         }
 
+        /** Casts the tile and calls {@link #convertMulti}. Only call it if {@link #canConvert} returned true. */
         @SuppressWarnings("unchecked")
         public Iterable<TMultiPart> convert(TileEntity tile) {
             return convertMulti((T) tile);

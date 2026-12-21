@@ -14,13 +14,20 @@ import cpw.mods.fml.relauncher.SideOnly;
  */
 public interface JIconHitEffects {
 
+    /** The bounds the particles come from. */
     Cuboid6 getBounds();
 
+    /**
+     * The icon for hit particles on side. Defaults to {@link #getBrokenIcon(int)}.
+     * 
+     * @param subPart data of the ray-traced sub part
+     */
     @SideOnly(Side.CLIENT)
     default IIcon getBreakingIcon(Object subPart, int side) {
         return getBrokenIcon(side);
     }
 
+    /** The icon for the particles of side when the part breaks. */
     @SideOnly(Side.CLIENT)
     IIcon getBrokenIcon(int side);
 

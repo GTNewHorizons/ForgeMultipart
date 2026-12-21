@@ -19,6 +19,7 @@ public final class MicroRecipe {
 
     private MicroRecipe() {}
 
+    /** The result of the first microblock recipe that matches the grid, or null. */
     public static ItemStack getCraftingResult(InventoryCrafting crafting) {
         ItemStack result = getHollowResult(crafting);
         if (result != null) {
@@ -36,6 +37,12 @@ public final class MicroRecipe {
         return result != null ? result : getHollowFillResult(crafting);
     }
 
+    /**
+     * Builds a microblock stack. Size 8 gives the material's own item instead.
+     * 
+     * @param microClass item class ID of the shape
+     * @param size       thickness in eighths of a block
+     */
     public static ItemStack create(int amount, int microClass, int size, int material) {
         if (size == 8) {
             ItemStack item = MicroMaterialRegistry.getMaterial(material).getItem().copy();
@@ -45,19 +52,23 @@ public final class MicroRecipe {
         return ItemMicroPart.create(amount, microClass << 8 | size, MicroMaterialRegistry.materialName(material));
     }
 
+    /** The material ID of a microblock item or full block, or -1 if it has none. */
     public static int microMaterial(ItemStack item) {
         return Objects.equals(item.getItem(), MicroblockProxy.itemMicro()) ? ItemMicroPart.getMaterialID(item)
                 : findMaterial(item);
     }
 
+    /** The item class ID of a microblock item. Any other item gives 0. */
     public static int microClass(ItemStack item) {
         return Objects.equals(item.getItem(), MicroblockProxy.itemMicro()) ? item.getItemDamage() >> 8 : 0;
     }
 
+    /** The size of a microblock item in eighths. Any other item gives 8, a full block. */
     public static int microSize(ItemStack item) {
         return Objects.equals(item.getItem(), MicroblockProxy.itemMicro()) ? item.getItemDamage() & 0xFF : 8;
     }
 
+    /** Eight equal covers in a ring make eight hollow covers. */
     public static ItemStack getHollowResult(InventoryCrafting crafting) {
         if (crafting.getStackInRowAndColumn(1, 1) != null) {
             return null;
@@ -84,6 +95,10 @@ public final class MicroRecipe {
         return create(8, 1, size, material);
     }
 
+    /**
+     * Combines pieces of one material: covers into thicker ones or full blocks, nooks into strips, and strips into
+     * covers.
+     */
     public static ItemStack getGluingResult(InventoryCrafting crafting) {
         int size = 0;
         int count = 0;
@@ -144,12 +159,14 @@ public final class MicroRecipe {
         }
     }
 
+    /** Whether a saw can cut a material. The strongest saw in the game can cut anything. */
     public static boolean canCut(Saw saw, ItemStack sawItem, int material) {
         int sawStrength = saw.getCuttingStrength(sawItem);
         int materialStrength = MicroMaterialRegistry.getMaterial(material).getCutterStrength();
         return sawStrength >= materialStrength || sawStrength == MicroMaterialRegistry.getMaxCuttingStrength();
     }
 
+    /** A saw above a block or microblock cuts it into two of half the thickness. */
     public static ItemStack getThinningResult(InventoryCrafting crafting) {
         int sawSlot = findSawSlot(crafting);
         if (sawSlot < 0) {
@@ -182,6 +199,7 @@ public final class MicroRecipe {
         return create(2, microClass, size / 2, material);
     }
 
+    /** The ID of the material cut from exactly this item, or -1. Never returns the missing-material placeholder. */
     public static int findMaterial(ItemStack item) {
         for (int id = 0; id < MicroMaterialRegistry.materialCount(); id++) {
             IMicroMaterial material = MicroMaterialRegistry.getMaterial(id);
@@ -199,6 +217,7 @@ public final class MicroRecipe {
         return -1;
     }
 
+    /** A saw to the left of a cover gives two strips, and to the left of a strip two nooks. */
     public static ItemStack getSplittingResult(InventoryCrafting crafting) {
         int sawSlot = findSawSlot(crafting);
         if (sawSlot < 0) {
@@ -248,6 +267,7 @@ public final class MicroRecipe {
         }
     }
 
+    /** A hollow cover alone in the grid turns back into a cover. */
     public static ItemStack getHollowFillResult(InventoryCrafting crafting) {
         ItemStack cover = null;
         for (int slot = 0; slot < 9; slot++) {

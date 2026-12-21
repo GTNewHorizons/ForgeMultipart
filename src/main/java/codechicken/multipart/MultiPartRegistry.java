@@ -208,6 +208,7 @@ public final class MultiPartRegistry {
         }
     }
 
+    /** Internal: assigns the numeric part IDs, in name order. */
     public static void beforeServerStart() {
         List<Map.Entry<String, IPartFactory2>> entries = new ArrayList<>(typeMap.entrySet());
         entries.sort(Comparator.comparing(Map.Entry::getKey));
@@ -224,6 +225,7 @@ public final class MultiPartRegistry {
         for (int i = 0; i < idNames.length; i++) nameMap.put(idNames[i], i);
     }
 
+    /** Internal: writes the part ID map for the login handshake. */
     public static void writeIDMap(PacketCustom packet) {
         packet.writeInt(idNames.length);
         for (String name : idNames) packet.writeString(name);
@@ -261,6 +263,7 @@ public final class MultiPartRegistry {
         return state == 2;
     }
 
+    /** Internal: closes registration. */
     public static void postInit() {
         state = 2;
     }
@@ -339,6 +342,11 @@ public final class MultiPartRegistry {
         return null;
     }
 
+    /**
+     * The mod that registered a part type.
+     * 
+     * @throws NoSuchElementException if the type is not registered
+     */
     public static ModContainer getModContainer(String name) {
         ModContainer container = containers.get(name);
         if (container == null) {

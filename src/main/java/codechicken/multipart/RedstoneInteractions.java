@@ -32,18 +32,25 @@ public final class RedstoneInteractions {
                             Blocks.wooden_button,
                             Blocks.redstone_block)));
 
+    /** The side argument of {@code Block.canConnectRedstone} for each block side. Do not modify. */
     public static int[] vanillaSideMap() {
         return vanillaSideMap;
     }
 
+    /**
+     * The block side for each {@code canConnectRedstone} side argument, indexed by that argument plus one. Do not
+     * modify.
+     */
     public static int[] sideVanillaMap() {
         return sideVanillaMap;
     }
 
+    /** Vanilla blocks that connect everywhere on every side. Unmodifiable. */
     public static Set<Block> fullVanillaBlocks() {
         return fullVanillaBlocks;
     }
 
+    /** Power that a part in a redstone tile receives through side, where both the part and the tile connect. */
     public static int getPowerTo(TMultiPart part, int side) {
         TileMultipart tile = part.tile();
         return getPowerTo(
@@ -55,6 +62,11 @@ public final class RedstoneInteractions {
                 ((IRedstoneTile) tile).openConnections(side) & connectionMask(part, side));
     }
 
+    /**
+     * Power that the block at these coordinates receives through side from its neighbour.
+     * 
+     * @param mask where the receiver connects, as in {@link IRedstoneConnector#getConnectionMask(int)}
+     */
     public static int getPowerTo(World world, int x, int y, int z, int side, int mask) {
         return getPower(
                 world,
@@ -65,6 +77,11 @@ public final class RedstoneInteractions {
                 mask);
     }
 
+    /**
+     * Power that the block at these coordinates emits through side.
+     * 
+     * @param mask where the receiver connects, as in {@link IRedstoneConnector#getConnectionMask(int)}
+     */
     public static int getPower(World world, int x, int y, int z, int side, int mask) {
         TileEntity tile = world.getTileEntity(x, y, z);
         if (tile instanceof IRedstoneConnector) {
@@ -86,10 +103,12 @@ public final class RedstoneInteractions {
         return 0;
     }
 
+    /** The block side for a {@code Block.canConnectRedstone} side argument from -1 to 3. */
     public static int vanillaToSide(int vanillaSide) {
         return sideVanillaMap[vanillaSide + 1];
     }
 
+    /** Where the neighbour on side connects back, from {@link #getConnectionMask}. */
     public static int otherConnectionMask(IBlockAccess world, int x, int y, int z, int side, boolean power) {
         return getConnectionMask(
                 world,
@@ -100,6 +119,10 @@ public final class RedstoneInteractions {
                 power);
     }
 
+    /**
+     * Where a part connects on side, or 0 if it does not. Same bits as
+     * {@link IRedstoneConnector#getConnectionMask(int)}.
+     */
     public static int connectionMask(TMultiPart part, int side) {
         if (!(part instanceof IRedstonePart) || !((IRedstonePart) part).canConnectRedstone(side)) {
             return 0;
@@ -114,6 +137,11 @@ public final class RedstoneInteractions {
         return 0x1F;
     }
 
+    /**
+     * Where the block at these coordinates connects on side.
+     * 
+     * @param power true to ask where power can pass, false where wire visibly connects; only affects vanilla blocks
+     */
     public static int getConnectionMask(IBlockAccess world, int x, int y, int z, int side, boolean power) {
         TileEntity tile = world.getTileEntity(x, y, z);
         if (tile instanceof IRedstoneConnector) {
@@ -127,6 +155,10 @@ public final class RedstoneInteractions {
         return vanillaConnectionMask(block, world, x, y, z, side, power);
     }
 
+    /**
+     * Connection mask of a block that does not implement FMP's redstone interfaces. Parameters as in
+     * {@link #getConnectionMask}.
+     */
     public static int vanillaConnectionMask(Block block, IBlockAccess world, int x, int y, int z, int side,
             boolean power) {
         if (fullVanillaBlocks.contains(block)) {

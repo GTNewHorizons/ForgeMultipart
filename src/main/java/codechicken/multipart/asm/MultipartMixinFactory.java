@@ -65,6 +65,7 @@ public final class MultipartMixinFactory {
         return FACTORY.baseType();
     }
 
+    /** Creates an empty tile with exactly these traits. */
     public static TileMultipart construct(BitSet traitSet) {
         return FACTORY.construct(traitSet);
     }

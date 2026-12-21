@@ -109,10 +109,12 @@ public final class MultipartGenerator {
         return MultipartMixinFactory.construct(bitset);
     }
 
+    /** This thread's scratch trait set, with its current bits. Internal. */
     public static BitSet getBitSet() {
         return SCRATCH.getBitSet();
     }
 
+    /** This thread's scratch trait set, cleared. Internal. */
     public static BitSet freshBitSet() {
         return SCRATCH.freshBitSet();
     }
@@ -234,6 +236,10 @@ public final class MultipartGenerator {
         }
     }
 
+    /**
+     * Registers a pass-through interface on both sides. See
+     * {@link #registerPassThroughInterface(String, boolean, boolean)}.
+     */
     public static void registerPassThroughInterface(String name) {
         registerPassThroughInterface(name, true, true);
     }

@@ -15,8 +15,8 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 /**
- * Multipart block and tile renderer. Forge registers {@link #instance()}; guidenh resolves the static
- * {@link #renderWorldBlock} here, so these statics keep their exact signatures.
+ * Multipart block and tile renderer. Forge registers {@link #instance()}. Other mods link the static
+ * {@link #renderWorldBlock}, so these statics keep their exact signatures.
  */
 @SideOnly(Side.CLIENT)
 public final class MultipartRenderer {
@@ -52,6 +52,9 @@ public final class MultipartRenderer {
         return instance().shouldRender3DInInventory(modelId);
     }
 
+    /**
+     * The Forge render handler behind the statics. It is only created on first use, because that claims a render ID.
+     */
     @SideOnly(Side.CLIENT)
     public static final class Handler extends TileEntitySpecialRenderer implements ISimpleBlockRenderingHandler {
 

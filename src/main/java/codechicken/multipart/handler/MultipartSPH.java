@@ -31,6 +31,7 @@ import codechicken.multipart.TileMultipart;
 
 public final class MultipartSPH implements IServerPacketHandler, IHandshakeHandler {
 
+    /** Network channel shared with {@link MultipartCPH}. */
     public static final String CHANNEL = "ForgeMultipart";
     public static final MultipartSPH INSTANCE = new MultipartSPH();
 
@@ -97,6 +98,7 @@ public final class MultipartSPH implements IServerPacketHandler, IHandshakeHandl
         return stream;
     }
 
+    /** Sends this tick's part updates, then the full descriptions of newly watched chunks. */
     public static void onTickEnd(List<EntityPlayerMP> players) {
         PacketScheduler.sendScheduled();
 

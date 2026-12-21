@@ -24,8 +24,14 @@ public interface MicroblockClient extends TIconHitEffects, IMicroMaterialRender 
     @SideOnly(Side.CLIENT)
     void addDestroyEffects(EffectRenderer effectRenderer);
 
+    /**
+     * Renders the part if its material draws in this pass.
+     * 
+     * @return true if anything was rendered
+     */
     boolean renderStatic(Vector3 pos, int pass);
 
+    /** Renders the shape with its material. Pass -1 is inventory rendering, which uses the full bounds. */
     void render(Vector3 pos, int pass);
 
     @Override

@@ -11,6 +11,7 @@ import codechicken.microblock.MicroMaterialRegistry;
 
 public final class MicroblockSPH implements IServerPacketHandler, IHandshakeHandler {
 
+    /** Network channel shared with {@link MicroblockCPH}. */
     public static final String CHANNEL = "ForgeMicroblock";
     public static final MicroblockSPH INSTANCE = new MicroblockSPH();
 

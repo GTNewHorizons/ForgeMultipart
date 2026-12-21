@@ -17,20 +17,24 @@ import org.objectweb.asm.tree.TryCatchBlockNode;
 /** Symbolic operand stack and locals of one method, driven instruction by instruction. */
 public class StackAnalyser {
 
+    /** Stack slots a value of this type takes: 2 for long and double, 0 for void, otherwise 1. */
     public static int width(Type t) {
         return t.getSize();
     }
 
+    /** Same as {@link #width(Type)}, for a type descriptor. */
     public static int width(String s) {
         return width(Type.getType(s));
     }
 
+    /** Total slots of several values. */
     public static int width(Type... types) {
         int sum = 0;
         for (Type type : types) sum += width(type);
         return sum;
     }
 
+    /** A value on the operand stack, described by how it was made. */
     public abstract static class StackEntry {
 
         private final AbstractInsnNode insn;
@@ -39,6 +43,7 @@ public class StackAnalyser {
             this.insn = insn;
         }
 
+        /** The instruction that pushed this value. */
         public AbstractInsnNode insn() {
             return insn;
         }
@@ -46,11 +51,13 @@ public class StackAnalyser {
         public abstract Type getType();
     }
 
+    /** The content of a local variable slot. */
     public abstract static class LocalEntry {
 
         public abstract Type getType();
     }
 
+    /** The receiver, in local 0. */
     public static class This extends LocalEntry {
 
         private final Type owner;
@@ -84,6 +91,7 @@ public class StackAnalyser {
         }
     }
 
+    /** A method parameter, by its index in the descriptor. */
     public static class Param extends LocalEntry {
 
         private final int i;
@@ -126,6 +134,7 @@ public class StackAnalyser {
         }
     }
 
+    /** A local assigned from the stack. */
     public static class Store extends LocalEntry {
 
         private final StackEntry e;
@@ -165,6 +174,7 @@ public class StackAnalyser {
         }
     }
 
+    /** A constant, or null. */
     public static class Const extends StackEntry {
 
         private final Object c;
@@ -202,6 +212,7 @@ public class StackAnalyser {
         }
     }
 
+    /** A value read from a local. */
     public static class Load extends StackEntry {
 
         private final LocalEntry e;
@@ -239,6 +250,7 @@ public class StackAnalyser {
         }
     }
 
+    /** The result of an operation on one value. */
     public static class UnaryOp extends StackEntry {
 
         private final int op;
@@ -282,6 +294,7 @@ public class StackAnalyser {
         }
     }
 
+    /** The result of an operation on two values. {@code e1} was pushed first and {@code e2} was on top. */
     public static class BinaryOp extends StackEntry {
 
         private final int op;
@@ -331,6 +344,7 @@ public class StackAnalyser {
         }
     }
 
+    /** A primitive conversion. */
     public static class PrimitiveCast extends StackEntry {
 
         private final StackEntry e;
@@ -374,6 +388,7 @@ public class StackAnalyser {
         }
     }
 
+    /** The return address pushed by JSR. */
     public static class ReturnAddress extends StackEntry {
 
         public ReturnAddress(AbstractInsnNode insn) {
@@ -404,6 +419,7 @@ public class StackAnalyser {
         }
     }
 
+    /** A field read. {@code obj} is null for a static field. */
     public static class GetField extends StackEntry {
 
         private final StackEntry obj;
@@ -447,6 +463,7 @@ public class StackAnalyser {
         }
     }
 
+    /** The result of a method call. {@code obj} is null for a static call. */
     public static class Invoke extends StackEntry {
 
         private final int op;
@@ -504,6 +521,7 @@ public class StackAnalyser {
         }
     }
 
+    /** A new object, before or after its constructor call. */
     public static class New extends StackEntry {
 
         private final Type t;
@@ -541,6 +559,7 @@ public class StackAnalyser {
         }
     }
 
+    /** A new one-dimensional array. */
     public static class NewArray extends StackEntry {
 
         private final StackEntry len;
@@ -584,6 +603,7 @@ public class StackAnalyser {
         }
     }
 
+    /** The length of an array. */
     public static class ArrayLength extends StackEntry {
 
         private final StackEntry array;
@@ -621,6 +641,7 @@ public class StackAnalyser {
         }
     }
 
+    /** An array element. */
     public static class ArrayLoad extends StackEntry {
 
         private final StackEntry index;
@@ -664,6 +685,7 @@ public class StackAnalyser {
         }
     }
 
+    /** A checked cast. */
     public static class Cast extends StackEntry {
 
         private final StackEntry obj;
@@ -707,6 +729,7 @@ public class StackAnalyser {
         }
     }
 
+    /** A new multidimensional array. */
     public static class NewMultiArray extends StackEntry {
 
         private final StackEntry[] sizes;
@@ -750,6 +773,7 @@ public class StackAnalyser {
         }
     }
 
+    /** The exception at the start of a catch handler. */
     public static class CaughtException extends StackEntry {
 
         private final Type t;
@@ -793,6 +817,7 @@ public class StackAnalyser {
     private final List<LocalEntry> locals = new ArrayList<>();
     private final Map<LabelNode, TryCatchBlockNode> catchHandlers = new HashMap<>();
 
+    /** Starts at the method's entry, with the receiver and parameters in the locals and an empty stack. */
     public StackAnalyser(Type owner, MethodNode m) {
         this.owner = owner;
         this.m = m;
@@ -807,38 +832,47 @@ public class StackAnalyser {
         return m;
     }
 
+    /** The live stack, bottom first. Long and double values appear twice. */
     public List<StackEntry> stack() {
         return stack;
     }
 
+    /** The live locals, by slot. Long and double values appear twice, and unused slots are null. */
     public List<LocalEntry> locals() {
         return locals;
     }
 
+    /** The method's try/catch blocks, by handler label. */
     public Map<LabelNode, TryCatchBlockNode> catchHandlers() {
         return catchHandlers;
     }
 
+    /** Adds a local after the last slot. */
     public void pushL(LocalEntry entry) {
         setL(locals.size(), entry);
     }
 
+    /** Sets the local at slot i, and the next slot for a long or double. */
     public void setL(int i, LocalEntry entry) {
         StackAnalyserLogic.setL(this, i, entry);
     }
 
+    /** Pushes a value. A void entry is ignored. */
     public void push(StackEntry entry) {
         insert(0, entry);
     }
 
+    /** Removes the single slot i places from the top. */
     public StackEntry _pop(int i) {
         return stack.remove(stack.size() - i - 1);
     }
 
+    /** Removes the value i slots from the top, with both slots of a long or double. */
     public StackEntry pop(int i) {
         return StackAnalyserLogic.pop(this, i);
     }
 
+    /** The entry i slots from the top. */
     public StackEntry peek(int i) {
         return stack.get(stack.size() - i - 1);
     }
@@ -851,14 +885,17 @@ public class StackAnalyser {
         return peek(0);
     }
 
+    /** Inserts a value i slots from the top. */
     public void insert(int i, StackEntry entry) {
         StackAnalyserLogic.insert(this, i, entry);
     }
 
+    /** Pops the arguments of a call with this method descriptor, and returns them in declaration order. */
     public StackEntry[] popArgs(String desc) {
         return StackAnalyserLogic.popArgs(this, desc);
     }
 
+    /** Applies one instruction to the stack and locals. Visit the method's instructions in order. */
     public void visitInsn(AbstractInsnNode ainsn) {
         StackAnalyserLogic.visitInsn(this, ainsn);
     }
