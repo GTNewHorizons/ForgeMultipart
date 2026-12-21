@@ -15,8 +15,8 @@ fails with `NoSuchMethodError` or `NoClassDefFoundError`.
 
 Who is affected: a scan of the 243 mod jars in GTNH daily `2026-12-19+899` found one mod still linking anything
 Scala-shaped, Extra Utilities 1.2.12. The two methods it needs are [kept for now](#kept-for-extra-utilities). Every
-other FMP reference in that pack resolves against 2.1.0, checked on each build by `AbiResolutionTest`. The scan used a
-build of Schematica's merged migration, so a pack needs the first Schematica release after `1.13.4-GTNH`.
+other FMP reference in that pack resolves against 2.1.0, checked on each build by `AbiResolutionTest`. A pack
+also needs Schematica `1.13.5-GTNH` or newer, the first release that uses the Java API.
 
 ## Removed, and what to use instead
 
@@ -35,15 +35,23 @@ build of Schematica's merged migration, so a pack needs the first Schematica rel
 | `NormalOcclusionTest.apply(Traversable, Traversable)` | [`NormalOcclusionTest.testBoxes(Iterable, Iterable)`](api/OCCLUSION.md#box-versus-box-queries) |
 | `BlockMultipart.reduceMOP(MovingObjectPosition)` | [`BlockMultipart.hitPartIndex(MovingObjectPosition)`](api/HIT_PART.md) |
 | `MultipartGenerator$.generateCompositeTile(TileEntity, scala.collection.Iterable, boolean)` | [`MultipartGenerator.generateCompositeTile(TileEntity, Iterable, boolean)`](api/COMPOSITE_GENERATION.md) |
-| `BlockMicroMaterial.createAndRegister(Block, Seq, ...)` | A loop over `createAndRegister(Block, int, ...)` |
+| `BlockMicroMaterial.createAndRegister(Block, Seq)` | A loop over `createAndRegister(block, meta)` |
+| `BlockMicroMaterial.createAndRegister(Block, Seq, String oldName)` | A loop over `createAndRegister(block, meta, BlockMicroMaterial.materialKey(block), oldName)`. **Not** the three-argument `int` overload: its last argument is the current name, not the old one, so materials would be saved under the wrong name |
+| `BlockMicroMaterial.createAndRegister(Block, Seq, String name, String oldName)` | A loop over `createAndRegister(block, meta, name, oldName)` |
 | `MultipartSaveLoad.loadingWorld_$eq(World)` | `MultipartSaveLoad.setLoadingWorld(World)` |
 | `MultipartCompatiblity.canAddPart_$eq(Function4)` | `MultipartCompatiblity.setPlacementCheck(PlacementCheck)` |
 | Registering a compiled Scala trait with `registerTrait` | A [Java source trait](api/MICROBLOCK_EXTENSIONS.md). FMP rejects a Scala trait with an `IllegalArgumentException` that names it |
 
 Removed without a replacement, because no scanned mod used them: `MicroRecipe.getSaw` and `splitMap`, the static
-setters on `MultipartProxy` and `MicroblockProxy`, the static forwarders to the shape classes' instance methods (for
-example `FaceMicroClass.getName()`; call it on `FaceMicroClass.INSTANCE`), and the lifecycle and packet methods that
-were static on the mod, event and packet handlers.
+setters on `MultipartProxy` and `MicroblockProxy`, and the lifecycle and packet methods that were static on the mod,
+event and packet handlers.
+
+The static forwarders to instance methods are gone too. Call these on `INSTANCE` instead:
+
+- the shape classes, for example `FaceMicroClass.getName()`
+- `EdgePlacementGrid`: `render`, `drawLines`, `getHitSlot` and `glTransformFace`
+- `MissingMicroMaterial`: everything except `key()`, which is still static
+- `MicroRecipe`: `matches`, `getRecipeSize` and `getRecipeOutput`
 
 ## Changed types
 
@@ -63,7 +71,7 @@ were static on the mod, event and packet handlers.
   the index with `hitPartIndex`.
 - **Part lists:** `jPartList()` always returns an unmodifiable list. It cannot be backed by a caller's mutable
   sequence any more.
-- **Errors:** invalid internal shape and slot values throw `IllegalArgumentException` instead of `scala.MatchError`.
+- **Errors:** invalid internal shape and slot values, and unknown packet types, throw `IllegalArgumentException` instead of `scala.MatchError`.
 
 ## Kept for Extra Utilities
 

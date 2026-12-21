@@ -25,7 +25,7 @@ differences from the Scala version are in [DIVERGENCES.md](DIVERGENCES.md), and 
 - The only uses of the Scala library are the two Extra Utilities bridges, `TileMultipart.partList()` and
   `MicroMaterialRegistry.getIdMap()`. `ScalaReferenceTest` fails on any other reference in FMP's classes, and
   `runFunctionalTestServer` on any in the classes it generates. Forge supplies the library at compile time and runtime.
-- Verify that all five `@Mod` annotations in the dev and release artifacts carry the artifact's version.
+- Verify that all three `@Mod` annotations in the dev and release artifacts carry the artifact's version.
 - GTNHLib is compile-only here. Its fastutil compile classpath does not grant a runtime dependency. Declare that
   dependency explicitly before using fastutil in ordinary code; require profiling evidence for such a change.
 
