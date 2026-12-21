@@ -79,7 +79,6 @@ public final class AbiScan {
         dump("REFERENCED MEMBERS (exact descriptors that must keep linking)", MEMBERS);
         dump("OTHER REFERENCED TYPES (new/cast/instanceof/field descriptors)", TYPES);
         dump("STRING CONSTANTS (reflection / registration candidates)", STRINGS);
-        // Additive sections: the rows above keep their format so older baselines still diff cleanly.
         dump("IMPLEMENTED INTERFACES (subset of inherited types that must stay interfaces)", IMPLEMENTED);
         dump("INTERFACE METHOD REFERENCES (subset of members whose owner must stay an interface)", INTERFACE_MEMBERS);
         dump("STATIC REFERENCES (subset of members that must stay static)", STATIC_MEMBERS);

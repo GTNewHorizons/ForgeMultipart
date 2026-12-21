@@ -118,10 +118,9 @@ shared global state must be restored between tests. Headless class-initializatio
 first and subsequent calls, so probes use `LinkageError` rather than one exact subclass. Archived test mods lacking
 current registered content need disposable worlds to avoid missing-mapping prompts; restore server configuration.
 
-To refresh the scan, run `java tools/AbiScan.java "<instance>/.minecraft/mods" ForgeMultipart` on JDK 17+, compare full
-rows with `src/test/fixtures/abi/gtnh-daily-910-consumers.txt`, and point `AbiResolutionTest` at the new file. The older
-RC-2 and `+678` files are history. A static resolver cannot see runtime-generated `scalatraits` accessors, which the
-Forge smoke test covers instead.
+To refresh the scan, run `java tools/AbiScan.java "<instance>/.minecraft/mods" ForgeMultipart` on JDK 17+, compare
+full rows with `src/test/fixtures/abi/gtnh-daily-910-consumers.txt`, and point `AbiResolutionTest` at the new file. A
+static resolver cannot see runtime-generated `scalatraits` accessors, which the Forge smoke test covers instead.
 
 ## Performance validation
 
