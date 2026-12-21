@@ -263,6 +263,26 @@ class BlockMicroMaterialCharacterizationTest {
     }
 
     @Test
+    void colourFollowsMaterialMetadata() {
+        Block block = new Block(Material.rock) {
+
+            @Override
+            public int getRenderColor(int metadata) {
+                return 0x100000 | metadata;
+            }
+
+            @Override
+            public int colorMultiplier(IBlockAccess world, int x, int y, int z) {
+                assertSame(this, world.getBlock(x, y, z));
+                return 0x200000 | world.getBlockMetadata(x, y, z);
+            }
+        };
+        BlockMicroMaterial material = new BlockMicroMaterial(block, 5);
+        assertEquals(0x100005FF, material.getColour(-1));
+        assertEquals(0x200005FF, material.getColour(0));
+    }
+
+    @Test
     void overriddenBlockAndMetadataDriveMaterialProperties() {
         Block block = new Block(Material.rock) {
 
