@@ -2,12 +2,10 @@ package codechicken.microblock;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
@@ -17,7 +15,6 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 
-import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.JPartialOcclusion;
 import codechicken.multipart.PartMap;
 import codechicken.multipart.TEdgePart;
@@ -25,88 +22,13 @@ import codechicken.multipart.TNormalOcclusion;
 
 class EdgeMicroblockCharacterizationTest {
 
-    private static final Set<String> PLACEMENT_FACADE_METHODS = signatures(
-            "customPlacement(Lcodechicken/microblock/MicroblockPlacement;)Lcodechicken/microblock/ExecutablePlacement;",
-            "expand(II)Z",
-            "microClass()Lcodechicken/microblock/EdgeMicroClass$;",
-            "opposite(II)I",
-            "placementGrid()Lcodechicken/microblock/EdgePlacementGrid$;",
-            "sneakOpposite(II)Z");
-    private static final Set<String> PLACEMENT_COMPANION_METHODS = signatures(
-            "customPlacement(Lcodechicken/microblock/MicroblockPlacement;)Lcodechicken/microblock/ExecutablePlacement;",
-            "microClass()Lcodechicken/microblock/EdgeMicroClass$;",
-            "microClass()Lcodechicken/microblock/MicroblockClass;",
-            "opposite(II)I",
-            "placementGrid()Lcodechicken/microblock/EdgePlacementGrid$;",
-            "placementGrid()Lcodechicken/microblock/PlacementGrid;");
-    private static final Set<String> EDGE_CLASS_FACADE_METHODS = signatures(
-            "aBounds()[Lcodechicken/lib/vec/Cuboid6;",
-            "aBounds_$eq([Lcodechicken/lib/vec/Cuboid6;)V",
-            "baseTrait()Ljava/lang/String;",
-            "baseTraitId()I",
-            "clientTrait()Ljava/lang/String;",
-            "clientTraitId()I",
-            "create(ZI)Lcodechicken/microblock/Microblock;",
-            "createPart(Ljava/lang/String;Lcodechicken/lib/data/MCDataInput;)Lcodechicken/microblock/Microblock;",
-            "createPart(Ljava/lang/String;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/microblock/Microblock;",
-            "getClassId()I",
-            "getName()Ljava/lang/String;",
-            "getResistanceFactor()F",
-            "itemSlot()I",
-            "placementProperties()Lcodechicken/microblock/EdgePlacement$;",
-            "register()V",
-            "register(I)V");
-    private static final Set<String> EDGE_CLASS_COMPANION_METHODS = signatures(
-            "aBounds()[Lcodechicken/lib/vec/Cuboid6;",
-            "aBounds_$eq([Lcodechicken/lib/vec/Cuboid6;)V",
-            "baseTrait()Ljava/lang/String;",
-            "clientTrait()Ljava/lang/String;",
-            "getName()Ljava/lang/String;",
-            "getResistanceFactor()F",
-            "itemSlot()I",
-            "placementProperties()Lcodechicken/microblock/EdgePlacement$;",
-            "placementProperties()Lcodechicken/microblock/PlacementProperties;");
-    private static final Set<String> POST_CLASS_FACADE_METHODS = signatures(
-            "aBounds()[Lcodechicken/lib/vec/Cuboid6;",
-            "aBounds_$eq([Lcodechicken/lib/vec/Cuboid6;)V",
-            "baseTrait()Ljava/lang/String;",
-            "baseTraitId()I",
-            "clientTrait()Ljava/lang/String;",
-            "clientTraitId()I",
-            "create(ZI)Lcodechicken/microblock/Microblock;",
-            "createPart(Ljava/lang/String;Lcodechicken/lib/data/MCDataInput;)Lcodechicken/microblock/Microblock;",
-            "createPart(Ljava/lang/String;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/microblock/Microblock;",
-            "getName()Ljava/lang/String;",
-            "getResistanceFactor()F",
-            "register()V");
-    private static final Set<String> POST_CLASS_COMPANION_METHODS = signatures(
-            "aBounds()[Lcodechicken/lib/vec/Cuboid6;",
-            "aBounds_$eq([Lcodechicken/lib/vec/Cuboid6;)V",
-            "baseTrait()Ljava/lang/String;",
-            "clientTrait()Ljava/lang/String;",
-            "getName()Ljava/lang/String;",
-            "getResistanceFactor()F");
-
     @Test
-    void keepsAllFacadesCompanionsAndGeneratedTraitSurfaces() throws Exception {
-        assertFacade(EdgePlacement.class, PLACEMENT_FACADE_METHODS);
-        assertCompanion(EdgePlacement$.class, PlacementProperties.class, PLACEMENT_COMPANION_METHODS, false);
-
-        assertFacade(EdgeMicroClass.class, EDGE_CLASS_FACADE_METHODS);
-        assertCompanion(EdgeMicroClass$.class, CommonMicroClass.class, EDGE_CLASS_COMPANION_METHODS, true);
-
+    void keepsTraitInterfaces() {
         assertTrait(
                 EdgeMicroblock.class,
                 new Class<?>[] { CommonMicroblock.class, TEdgePart.class },
-                signatures(
-                        "getBounds()Lcodechicken/lib/vec/Cuboid6;",
-                        "getSlot()I",
-                        "microClass()Lcodechicken/microblock/EdgeMicroClass$;",
-                        "setShape(II)V"));
+                signatures("getBounds()Lcodechicken/lib/vec/Cuboid6;", "getSlot()I", "setShape(II)V"));
         assertRemoved("codechicken.microblock.EdgeMicroblock$class");
-
-        assertFacade(PostMicroClass.class, POST_CLASS_FACADE_METHODS);
-        assertCompanion(PostMicroClass$.class, MicroblockClass.class, POST_CLASS_COMPANION_METHODS, true);
 
         assertTrait(
                 PostMicroblock.class,
@@ -118,7 +40,7 @@ class EdgeMicroblockCharacterizationTest {
                         "getPartialOcclusionBoxes()Ljava/util/List;",
                         "getResistanceFactor()F",
                         "itemClassID()I",
-                        "microClass()Lcodechicken/microblock/PostMicroClass$;",
+                        "microClass()Lcodechicken/microblock/MicroblockClass;",
                         "occlusionTest(Lcodechicken/multipart/TMultiPart;)Z"));
         assertRemoved("codechicken.microblock.PostMicroblock$class");
 
@@ -143,14 +65,12 @@ class EdgeMicroblockCharacterizationTest {
 
     @Test
     void keepsEdgePlacementRulesAndGridIdentity() {
-        EdgePlacement$ placement = EdgePlacement$.MODULE$;
-        assertSame(EdgePlacementGrid$.MODULE$, placement.placementGrid());
-        assertSame(EdgePlacementGrid$.MODULE$, EdgePlacement.placementGrid());
+        PlacementProperties placement = EdgePlacement.INSTANCE;
+        assertSame(EdgePlacementGrid.INSTANCE, placement.placementGrid());
 
         for (int slot = -3; slot < 0; slot++) {
             for (int side = 0; side < 6; side++) {
                 assertEquals(slot, placement.opposite(slot, side));
-                assertEquals(slot, EdgePlacement.opposite(slot, side));
             }
         }
         for (int slot = 15; slot < 27; slot++) {
@@ -158,47 +78,17 @@ class EdgeMicroblockCharacterizationTest {
                 int edge = slot - 15;
                 int opposite = 15 + PartMap.packEdgeBits(edge, PartMap.unpackEdgeBits(edge) ^ (1 << (side >> 1)));
                 assertEquals(opposite, placement.opposite(slot, side));
-                assertEquals(opposite, EdgePlacement.opposite(slot, side));
                 assertTrue(placement.sneakOpposite(slot, side));
-                assertTrue(EdgePlacement.sneakOpposite(slot, side));
                 assertTrue(placement.expand(slot, side));
-                assertTrue(EdgePlacement.expand(slot, side));
             }
         }
-    }
-
-    private static void assertFacade(Class<?> type, Set<String> methods) {
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isFinal(type.getModifiers()));
-        assertSame(Object.class, type.getSuperclass());
-        assertEquals(0, type.getDeclaredFields().length);
-        assertEquals(methods, publicDeclaredMethods(type));
-    }
-
-    private static void assertCompanion(Class<?> type, Class<?> superclass, Set<String> methods, boolean hasBounds)
-            throws Exception {
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isFinal(type.getModifiers()));
-        assertSame(superclass, type.getSuperclass());
-        assertEquals(methods, publicDeclaredMethods(type));
-        Field module = type.getField("MODULE$");
-        assertSame(type, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        if (hasBounds) {
-            Field bounds = type.getDeclaredField("aBounds");
-            assertSame(Cuboid6[].class, bounds.getType());
-            assertTrue(Modifier.isPrivate(bounds.getModifiers()));
-            assertFalse(Modifier.isFinal(bounds.getModifiers()));
-        }
-        assertEquals(hasBounds ? 2 : 1, type.getDeclaredFields().length);
     }
 
     private static void assertTrait(Class<?> type, Class<?>[] interfaces, Set<String> methods) {
         assertTrue(type.isInterface());
         assertArrayEquals(interfaces, type.getInterfaces());
         Set<String> declared = publicDeclaredMethods(type);
-        // Java interfaces carry covariant bridges as synthetic defaults; Scala traits did not.
+        // Covariant overrides leave synthetic bridges on the interface.
         for (Method method : type.getDeclaredMethods())
             if (method.isBridge()) declared.remove(method.getName() + Type.getMethodDescriptor(method));
         assertEquals(methods, declared);

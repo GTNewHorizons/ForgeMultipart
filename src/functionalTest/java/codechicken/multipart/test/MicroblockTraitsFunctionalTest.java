@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 import codechicken.microblock.CommonMicroblock;
-import codechicken.microblock.FaceMicroClass$;
+import codechicken.microblock.FaceMicroClass;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockClient;
@@ -16,7 +16,7 @@ class MicroblockTraitsFunctionalTest {
     @Test
     void generatedCommonTraitUsesMaterialShapeBoundsAndClass() {
         int material = MicroMaterialRegistry.materialID("minecraft:stone");
-        Microblock part = MicroblockGenerator.create(FaceMicroClass$.MODULE$, material, false);
+        Microblock part = MicroblockGenerator.create(FaceMicroClass.INSTANCE, material, false);
         CommonMicroblock common = (CommonMicroblock) part;
         assertFalse(part instanceof MicroblockClient);
         assertEquals(material, part.material());
@@ -25,8 +25,8 @@ class MicroblockTraitsFunctionalTest {
             part.setShape(3, side);
             assertEquals(side, common.getSlot());
             assertEquals(1 << side, common.getSlotMask());
-            assertSame(FaceMicroClass$.MODULE$, common.microClass());
-            assertEquals(FaceMicroClass$.MODULE$.getClassId(), part.itemClassID());
+            assertSame(FaceMicroClass.INSTANCE, common.microClass());
+            assertEquals(FaceMicroClass.INSTANCE.getClassId(), part.itemClassID());
             assertEquals(1, common.getPartialOcclusionBoxes().size());
             assertSame(part.getBounds(), common.getPartialOcclusionBoxes().get(0));
         }
@@ -36,7 +36,7 @@ class MicroblockTraitsFunctionalTest {
     void generatedClientGetBrokenIconIsNotStrippedOnTheServer() {
         int material = MicroMaterialRegistry.materialID("minecraft:stone");
         MicroblockClient part = (MicroblockClient) ClientMicroblocks
-                .create(FaceMicroClass$.MODULE$, "codechicken.microblock.FaceMicroblockClientTrait", material);
+                .create(FaceMicroClass.INSTANCE, "codechicken.microblock.FaceMicroblockClientTrait", material);
         // Forge strips the icon lookups on a dedicated server; reaching one proves the trait method survived.
         NoSuchMethodError error = assertThrows(NoSuchMethodError.class, () -> part.getBrokenIcon(0));
         assertTrue(error.getMessage().contains("Icon"), error.getMessage());

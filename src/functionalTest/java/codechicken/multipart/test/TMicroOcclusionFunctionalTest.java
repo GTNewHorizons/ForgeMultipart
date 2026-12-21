@@ -4,9 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 
-import codechicken.microblock.CornerMicroClass$;
-import codechicken.microblock.EdgeMicroClass$;
-import codechicken.microblock.FaceMicroClass$;
+import codechicken.microblock.CornerMicroClass;
+import codechicken.microblock.EdgeMicroClass;
+import codechicken.microblock.FaceMicroClass;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockGenerator;
@@ -18,9 +18,9 @@ class TMicroOcclusionFunctionalTest {
         int stone = MicroMaterialRegistry.materialID("minecraft:stone");
         int glass = MicroMaterialRegistry.materialID("minecraft:glass");
         assertNotEquals(stone, glass);
-        Microblock first = MicroblockGenerator.create(FaceMicroClass$.MODULE$, stone, false);
+        Microblock first = MicroblockGenerator.create(FaceMicroClass.INSTANCE, stone, false);
         for (int material : new int[] { stone, glass }) {
-            Microblock second = MicroblockGenerator.create(FaceMicroClass$.MODULE$, material, false);
+            Microblock second = MicroblockGenerator.create(FaceMicroClass.INSTANCE, material, false);
             for (int side = 0; side < 6; side++) {
                 for (int other = 0; other < 6; other++) {
                     for (int size = 1; size <= 7; size++) {
@@ -45,13 +45,13 @@ class TMicroOcclusionFunctionalTest {
         int stone = MicroMaterialRegistry.materialID("minecraft:stone");
         int glass = MicroMaterialRegistry.materialID("minecraft:glass");
         assertNotEquals(stone, glass);
-        Microblock corner = MicroblockGenerator.create(CornerMicroClass$.MODULE$, stone, false);
-        Microblock edge = MicroblockGenerator.create(EdgeMicroClass$.MODULE$, stone, false);
+        Microblock corner = MicroblockGenerator.create(CornerMicroClass.INSTANCE, stone, false);
+        Microblock edge = MicroblockGenerator.create(EdgeMicroClass.INSTANCE, stone, false);
         int[] masks = { 6, 5, 3 };
         int[] edgePositions = { 0, 2, 4, 6, 0, 4, 1, 5, 0, 1, 2, 3 };
         for (int material : new int[] { stone, glass }) {
-            Microblock otherCorner = MicroblockGenerator.create(CornerMicroClass$.MODULE$, material, false);
-            Microblock otherEdge = MicroblockGenerator.create(EdgeMicroClass$.MODULE$, material, false);
+            Microblock otherCorner = MicroblockGenerator.create(CornerMicroClass.INSTANCE, material, false);
+            Microblock otherEdge = MicroblockGenerator.create(EdgeMicroClass.INSTANCE, material, false);
             for (int[] sizes : new int[][] { { 2, 6 }, { 3, 6 }, { 7, 7 } }) {
                 boolean restricted = material != stone && sizes[0] + sizes[1] > 8;
                 for (int c = 0; c < 8; c++) {

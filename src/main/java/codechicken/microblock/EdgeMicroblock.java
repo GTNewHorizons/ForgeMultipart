@@ -9,9 +9,6 @@ public interface EdgeMicroblock extends CommonMicroblock, TEdgePart {
     void setShape(int size, int slot);
 
     @Override
-    EdgeMicroClass$ microClass();
-
-    @Override
     Cuboid6 getBounds();
 
     @Override

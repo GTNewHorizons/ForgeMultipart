@@ -1,75 +1,72 @@
 package codechicken.microblock;
 
-import net.minecraft.nbt.NBTTagCompound;
-
-import codechicken.lib.data.MCDataInput;
 import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Scale;
+import codechicken.lib.vec.Transformation;
+import codechicken.lib.vec.Vector3;
 
+/** Corner nooks: the shape class and its static bounds. */
 public final class CornerMicroClass {
+
+    public static final CommonMicroClass INSTANCE = new Type();
+
+    private static final Cuboid6[] aBounds = new Cuboid6[256];
+
+    static {
+        for (int corner = 0; corner < 8; corner++) {
+            int scaleX = (corner & 4) == 0 ? 1 : -1;
+            int scaleY = (corner & 1) == 0 ? 1 : -1;
+            int scaleZ = (corner & 2) == 0 ? 1 : -1;
+            Transformation transform = new Scale(new Vector3(scaleX, scaleY, scaleZ)).at(Vector3.center);
+
+            for (int size = 1; size < 8; size++) {
+                double distance = size / 8D;
+                aBounds[size << 4 | corner] = new Cuboid6(0, 0, 0, distance, distance, distance).apply(transform);
+            }
+        }
+    }
 
     private CornerMicroClass() {}
 
-    public static int baseTraitId() {
-        return CornerMicroClass$.MODULE$.baseTraitId();
-    }
-
-    public static int clientTraitId() {
-        return CornerMicroClass$.MODULE$.clientTraitId();
-    }
-
-    public static void register() {
-        CornerMicroClass$.MODULE$.register();
-    }
-
-    public static Microblock create(boolean client, int material) {
-        return CornerMicroClass$.MODULE$.create(client, material);
-    }
-
-    public static Microblock createPart(String name, MCDataInput packet) {
-        return CornerMicroClass$.MODULE$.createPart(name, packet);
-    }
-
-    public static Microblock createPart(String name, NBTTagCompound nbt) {
-        return CornerMicroClass$.MODULE$.createPart(name, nbt);
-    }
-
     public static int getClassId() {
-        return CornerMicroClass$.MODULE$.getClassId();
+        return INSTANCE.getClassId();
     }
 
-    public static void register(int id) {
-        CornerMicroClass$.MODULE$.register(id);
-    }
-
+    /** Shared part bounds, indexed by {@link Microblock#shape()}. Copy a box before changing it. */
     public static Cuboid6[] aBounds() {
-        return CornerMicroClass$.MODULE$.aBounds();
+        return aBounds;
     }
 
-    public static void aBounds_$eq(Cuboid6[] bounds) {
-        CornerMicroClass$.MODULE$.aBounds_$eq(bounds);
-    }
+    private static final class Type extends CommonMicroClass {
 
-    public static String getName() {
-        return CornerMicroClass$.MODULE$.getName();
-    }
+        @Override
+        public String getName() {
+            return "mcr_cnr";
+        }
 
-    public static String baseTrait() {
-        return CornerMicroClass$.MODULE$.baseTrait();
-    }
+        @Override
+        public String baseTrait() {
+            return "codechicken.microblock.CornerMicroblockTrait";
+        }
 
-    public static String clientTrait() {
-        return CornerMicroClass$.MODULE$.clientTrait();
-    }
+        @Override
+        public String clientTrait() {
+            return "codechicken.microblock.CommonMicroblockClientTrait";
+        }
 
-    public static int itemSlot() {
-        return CornerMicroClass$.MODULE$.itemSlot();
-    }
+        @Override
+        public int itemSlot() {
+            return 7;
+        }
 
-    public static CornerPlacement$ placementProperties() {
-        return CornerMicroClass$.MODULE$.placementProperties();
-    }
+        @Override
+        public PlacementProperties placementProperties() {
+            return CornerPlacement.INSTANCE;
+        }
 
-    public static float getResistanceFactor() {
-        return CornerMicroClass$.MODULE$.getResistanceFactor();
+        @Override
+        public float getResistanceFactor() {
+            return 1;
+        }
     }
 }

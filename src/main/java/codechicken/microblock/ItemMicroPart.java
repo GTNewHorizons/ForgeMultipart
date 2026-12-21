@@ -8,6 +8,7 @@ import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.MovingObjectPosition.MovingObjectType;
 import net.minecraft.util.StatCollector;
@@ -15,9 +16,9 @@ import net.minecraft.world.World;
 
 import codechicken.lib.raytracer.RayTracer;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
+import codechicken.microblock.handler.MicroblockProxy;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import scala.Tuple2;
 
 public class ItemMicroPart extends Item {
 
@@ -48,8 +49,8 @@ public class ItemMicroPart extends Item {
                 continue;
             }
             for (int size = 1; size <= 4; size <<= 1) {
-                for (Tuple2<String, IMicroMaterial> material : MicroMaterialRegistry.getIdMap()) {
-                    stacks.add(create(classId << 8 | size, material._1()));
+                for (int material = 0; material < MicroMaterialRegistry.materialCount(); material++) {
+                    stacks.add(create(classId << 8 | size, material));
                 }
             }
         }
@@ -74,13 +75,13 @@ public class ItemMicroPart extends Item {
             return false;
         }
 
-        ExecutablePlacement placement = MicroblockPlacement$.MODULE$.apply(
+        ExecutablePlacement placement = new MicroblockPlacement(
                 player,
                 hit,
                 size,
                 material,
                 !player.capabilities.isCreativeMode,
-                mcrClass.placementProperties());
+                mcrClass.placementProperties()).apply();
         if (placement == null) {
             return false;
         }
@@ -106,26 +107,40 @@ public class ItemMicroPart extends Item {
     }
 
     public static void checkTagCompound(ItemStack stack) {
-        ItemMicroPart$.MODULE$.checkTagCompound(stack);
+        if (!stack.hasTagCompound()) {
+            stack.setTagCompound(new NBTTagCompound());
+        }
     }
 
     public static ItemStack create(int damage, int material) {
-        return ItemMicroPart$.MODULE$.create(damage, material);
+        return create(damage, MicroMaterialRegistry.materialName(material));
     }
 
     public static ItemStack create(int damage, String material) {
-        return ItemMicroPart$.MODULE$.create(damage, material);
+        return create(1, damage, material);
     }
 
     public static ItemStack create(int amount, int damage, String material) {
-        return ItemMicroPart$.MODULE$.create(amount, damage, material);
+        ItemStack stack = new ItemStack(MicroblockProxy.itemMicro(), amount, damage);
+        checkTagCompound(stack);
+        stack.getTagCompound().setString("mat", material);
+        return stack;
     }
 
     public static IMicroMaterial getMaterial(ItemStack stack) {
-        return ItemMicroPart$.MODULE$.getMaterial(stack);
+        checkTagCompound(stack);
+        if (!stack.getTagCompound().hasKey("mat")) {
+            return null;
+        }
+        IMicroMaterial material = MicroMaterialRegistry.getMaterial(stack.getTagCompound().getString("mat"));
+        return material == null ? MissingMicroMaterial.INSTANCE : material;
     }
 
     public static int getMaterialID(ItemStack stack) {
-        return ItemMicroPart$.MODULE$.getMaterialID(stack);
+        checkTagCompound(stack);
+        if (!stack.getTagCompound().hasKey("mat")) {
+            return MicroMaterialRegistry.getMissingId();
+        }
+        return MicroMaterialRegistry.materialID(stack.getTagCompound().getString("mat"));
     }
 }

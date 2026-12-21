@@ -6,8 +6,8 @@ import codechicken.lib.vec.Cuboid6;
 public abstract class FaceMicroblockTrait extends CommonMicroblockTrait implements FaceMicroblock {
 
     @Override
-    public FaceMicroClass$ microClass() {
-        return FaceMicroClass$.MODULE$;
+    public CommonMicroClass microClass() {
+        return FaceMicroClass.INSTANCE;
     }
 
     @Override

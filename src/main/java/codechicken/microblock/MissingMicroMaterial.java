@@ -1,68 +1,89 @@
 package codechicken.microblock;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.Block.SoundType;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.IIcon;
 
+import codechicken.lib.render.uv.IconTransformation;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
+import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
+import codechicken.microblock.handler.MicroblockProxy;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-public final class MissingMicroMaterial {
+public final class MissingMicroMaterial implements IMicroMaterial {
+
+    public static final MissingMicroMaterial INSTANCE = new MissingMicroMaterial();
+
+    @SideOnly(Side.CLIENT)
+    private IIcon icon;
 
     private MissingMicroMaterial() {}
 
     public static String key() {
-        return MissingMicroMaterial$.MODULE$.key();
+        return "forgemicroblock:missing";
     }
 
+    @Override
     @SideOnly(Side.CLIENT)
-    public static void loadIcons() {
-        MissingMicroMaterial$.MODULE$.loadIcons();
+    public void loadIcons() {
+        icon = MicroblockProxy.renderBlocks().getIconSafe(null);
     }
 
+    @Override
     @SideOnly(Side.CLIENT)
-    public static IIcon getBreakingIcon(int side) {
-        return MissingMicroMaterial$.MODULE$.getBreakingIcon(side);
+    public IIcon getBreakingIcon(int side) {
+        return icon;
     }
 
+    @Override
     @SideOnly(Side.CLIENT)
-    public static void renderMicroFace(Vector3 pos, int pass, Cuboid6 bounds) {
-        MissingMicroMaterial$.MODULE$.renderMicroFace(pos, pass, bounds);
+    public void renderMicroFace(Vector3 pos, int pass, Cuboid6 bounds) {
+        MaterialRenderHelper.start(pos, pass, new IconTransformation(icon)).lighting().render();
     }
 
-    public static boolean isTransparent() {
-        return MissingMicroMaterial$.MODULE$.isTransparent();
+    @Override
+    public boolean isTransparent() {
+        return false;
     }
 
-    public static int getLightValue() {
-        return MissingMicroMaterial$.MODULE$.getLightValue();
+    @Override
+    public int getLightValue() {
+        return 0;
     }
 
-    public static float getStrength(EntityPlayer player) {
-        return MissingMicroMaterial$.MODULE$.getStrength(player);
+    @Override
+    public float getStrength(EntityPlayer player) {
+        return 1f;
     }
 
-    public static String getLocalizedName() {
-        return MissingMicroMaterial$.MODULE$.getLocalizedName();
+    @Override
+    public String getLocalizedName() {
+        return "Missing Material";
     }
 
-    public static ItemStack getItem() {
-        return MissingMicroMaterial$.MODULE$.getItem();
+    @Override
+    public ItemStack getItem() {
+        return new ItemStack(Blocks.stone);
     }
 
-    public static int getCutterStrength() {
-        return MissingMicroMaterial$.MODULE$.getCutterStrength();
+    @Override
+    public int getCutterStrength() {
+        return 0;
     }
 
-    public static SoundType getSound() {
-        return MissingMicroMaterial$.MODULE$.getSound();
+    @Override
+    public SoundType getSound() {
+        return Block.soundTypeStone;
     }
 
-    public static float explosionResistance(Entity entity) {
-        return MissingMicroMaterial$.MODULE$.explosionResistance(entity);
+    @Override
+    public float explosionResistance(Entity entity) {
+        return 6f;
     }
 }

@@ -13,7 +13,7 @@ import org.apache.logging.log4j.Logger;
 import codechicken.lib.packet.PacketCustom;
 import codechicken.microblock.ItemMicroPart;
 import codechicken.microblock.MicroMaterialRegistry;
-import codechicken.microblock.MicroRecipe$;
+import codechicken.microblock.MicroRecipe;
 import codechicken.microblock.compat.PosteaCompat;
 import codechicken.multipart.handler.MultipartProxy;
 import cpw.mods.fml.common.Loader;
@@ -41,7 +41,7 @@ public class MicroblockProxy_serverImpl {
     }
 
     public void init() {
-        MicroblockProxy.recipes().add(MicroRecipe$.MODULE$);
+        MicroblockProxy.recipes().add(MicroRecipe.INSTANCE);
         if (!Loader.isModLoaded("dreamcraft")) {
             CraftingManager.getInstance().addRecipe(
                     new ItemStack(MicroblockProxy.stoneRod, 4),

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.security.MessageDigest;
@@ -22,37 +21,14 @@ import org.objectweb.asm.Type;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
-import scala.MatchError;
 
 class MicroOcclusionCharacterizationTest {
 
     private static final int[] VALID_SLOTS = { 0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
             21, 22, 23, 24, 25, 26 };
-    private static final Set<String> OCCLUSION_METHODS = signatures(
-            "recalcBounds(Lcodechicken/microblock/JMicroShrinkRender;Lcodechicken/lib/vec/Cuboid6;)I",
-            "shapePriority(I)I",
-            "shrink(Lcodechicken/lib/vec/Cuboid6;Lcodechicken/lib/vec/Cuboid6;I)V",
-            "shrink(Lcodechicken/microblock/JMicroShrinkRender;Lcodechicken/lib/vec/Cuboid6;I)I",
-            "shrinkFrom(Lcodechicken/microblock/JMicroShrinkRender;Lcodechicken/microblock/JMicroShrinkRender;Lcodechicken/lib/vec/Cuboid6;)I",
-            "shrinkSide(II)I",
-            "shrinkTest(Lcodechicken/microblock/JMicroShrinkRender;Lcodechicken/microblock/JMicroShrinkRender;)Z");
 
     @Test
-    void keepsFacadeCompanionAndGeneratedTraitHelperSurfaces() throws Exception {
-        assertTrue(Modifier.isFinal(MicroOcclusion.class.getModifiers()));
-        assertEquals(0, MicroOcclusion.class.getDeclaredFields().length);
-        assertEquals(OCCLUSION_METHODS, publicDeclaredMethods(MicroOcclusion.class));
-        for (Method method : MicroOcclusion.class.getDeclaredMethods()) {
-            assertTrue(Modifier.isStatic(method.getModifiers()), method.toString());
-        }
-
-        assertTrue(Modifier.isFinal(MicroOcclusion$.class.getModifiers()));
-        assertEquals(OCCLUSION_METHODS, publicDeclaredMethods(MicroOcclusion$.class));
-        Field module = MicroOcclusion$.class.getField("MODULE$");
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertEquals(1, MicroOcclusion$.class.getDeclaredFields().length);
-
+    void keepsTraitInterfaces() throws Exception {
         assertTrait(
                 JMicroShrinkRender.class,
                 new Class<?>[0],
@@ -99,13 +75,13 @@ class MicroOcclusionCharacterizationTest {
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         for (int slot : VALID_SLOTS) {
             int priority = MicroOcclusion.shapePriority(slot);
-            assertEquals(priority, MicroOcclusion$.MODULE$.shapePriority(slot));
+            assertEquals(priority, MicroOcclusion.shapePriority(slot));
             update(digest, priority);
         }
         for (int first : VALID_SLOTS) {
             for (int second : VALID_SLOTS) {
                 int side = MicroOcclusion.shrinkSide(first, second);
-                assertEquals(side, MicroOcclusion$.MODULE$.shrinkSide(first, second));
+                assertEquals(side, MicroOcclusion.shrinkSide(first, second));
                 update(digest, side);
             }
         }
@@ -133,7 +109,7 @@ class MicroOcclusionCharacterizationTest {
                                                 secondTransparent,
                                                 Cuboid6.full);
                                         boolean shrinks = MicroOcclusion.shrinkTest(first, second);
-                                        assertEquals(shrinks, MicroOcclusion$.MODULE$.shrinkTest(first, second));
+                                        assertEquals(shrinks, MicroOcclusion.shrinkTest(first, second));
                                         digest.update((byte) (shrinks ? 1 : 0));
                                     }
                                 }
@@ -168,10 +144,10 @@ class MicroOcclusionCharacterizationTest {
     }
 
     @Test
-    void rejectsUnknownShrinkSidesWithScalaMatchError() {
+    void rejectsUnknownShrinkSidesWithScalaIllegalArgumentException() {
         Cuboid6 obstacle = Cuboid6.full.copy();
-        assertThrows(MatchError.class, () -> MicroOcclusion.shrink(Cuboid6.full.copy(), obstacle, 6));
-        assertThrows(MatchError.class, () -> MicroOcclusion$.MODULE$.shrink(Cuboid6.full.copy(), obstacle, 6));
+        assertThrows(IllegalArgumentException.class, () -> MicroOcclusion.shrink(Cuboid6.full.copy(), obstacle, 6));
+        assertThrows(IllegalArgumentException.class, () -> MicroOcclusion.shrink(Cuboid6.full.copy(), obstacle, 6));
     }
 
     @Test

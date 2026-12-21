@@ -3,7 +3,7 @@ package codechicken.microblock;
 import codechicken.multipart.PartMap;
 import codechicken.multipart.TMultiPart;
 
-/** Occlusion rules after the retained Scala super call. */
+/** Occlusion rules after the super call. */
 final class TMicroOcclusionLogic {
 
     private TMicroOcclusionLogic() {}
@@ -13,8 +13,8 @@ final class TMicroOcclusionLogic {
             return true;
         }
         TMicroOcclusion other = (TMicroOcclusion) next;
-        int shape1 = MicroOcclusion$.MODULE$.shapePriority(part.getSlot());
-        int shape2 = MicroOcclusion$.MODULE$.shapePriority(other.getSlot());
+        int shape1 = MicroOcclusion.shapePriority(part.getSlot());
+        int shape2 = MicroOcclusion.shapePriority(other.getSlot());
         if (other.getSize() + part.getSize() > 8) {
             if (shape1 == 2 && shape2 == 2) {
                 if (other.getSlot() == (part.getSlot() ^ 1)) {

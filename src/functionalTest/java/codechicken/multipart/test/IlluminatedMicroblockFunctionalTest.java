@@ -21,15 +21,15 @@ import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Rotation;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.BlockMicroMaterial;
-import codechicken.microblock.CornerMicroClass$;
-import codechicken.microblock.EdgeMicroClass$;
-import codechicken.microblock.FaceMicroClass$;
-import codechicken.microblock.HollowMicroClass$;
+import codechicken.microblock.CornerMicroClass;
+import codechicken.microblock.EdgeMicroClass;
+import codechicken.microblock.FaceMicroClass;
+import codechicken.microblock.HollowMicroClass;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockClass;
 import codechicken.microblock.MicroblockGenerator;
-import codechicken.microblock.PostMicroClass$;
+import codechicken.microblock.PostMicroClass;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.asm.ASMMixinCompiler;
 import codechicken.multipart.examples.IlluminatedMicroMaterial;
@@ -53,8 +53,8 @@ class IlluminatedMicroblockFunctionalTest {
             BitSet server = new BitSet();
             server.set(10000);
             BitSet client = (BitSet) server.clone();
-            material.addTraits(server, FaceMicroClass$.MODULE$, false);
-            material.addTraits(client, FaceMicroClass$.MODULE$, true);
+            material.addTraits(server, FaceMicroClass.INSTANCE, false);
+            material.addTraits(client, FaceMicroClass.INSTANCE, true);
             assertEquals(server, client);
             assertEquals(2, server.cardinality());
         }
@@ -94,9 +94,9 @@ class IlluminatedMicroblockFunctionalTest {
 
     @Test
     void lightAggregationUsesOnlyTraitMembersWithReferenceRoundingAndNoDetachedFilter() {
-        Microblock first = create(FaceMicroClass$.MODULE$, 16);
-        Microblock second = create(CornerMicroClass$.MODULE$, 17);
-        Microblock plain = FaceMicroClass$.MODULE$.create(false, MicroMaterialRegistry.materialID("minecraft:stone"));
+        Microblock first = create(FaceMicroClass.INSTANCE, 16);
+        Microblock second = create(CornerMicroClass.INSTANCE, 17);
+        Microblock plain = FaceMicroClass.INSTANCE.create(false, MicroMaterialRegistry.materialID("minecraft:stone"));
         TileMultipart tile = new TileMultipart();
         first.bind(tile);
         first.setShape(1, 0);
@@ -123,8 +123,8 @@ class IlluminatedMicroblockFunctionalTest {
 
     @Test
     void haloGeometryCopiesCollisionBoundsAndKeepsHollowOpeningOnEverySide() {
-        for (MicroblockClass factory : new MicroblockClass[] { FaceMicroClass$.MODULE$, CornerMicroClass$.MODULE$,
-                EdgeMicroClass$.MODULE$, PostMicroClass$.MODULE$ }) {
+        for (MicroblockClass factory : new MicroblockClass[] { FaceMicroClass.INSTANCE, CornerMicroClass.INSTANCE,
+                EdgeMicroClass.INSTANCE, PostMicroClass.INSTANCE }) {
             Microblock part = create(factory, 16);
             part.setShape(2, slot(factory));
             List<Cuboid6> original = new ArrayList<>();
@@ -138,7 +138,7 @@ class IlluminatedMicroblockFunctionalTest {
                 i++;
             }
         }
-        Microblock hollow = create(HollowMicroClass$.MODULE$, 18);
+        Microblock hollow = create(HollowMicroClass.INSTANCE, 18);
         for (int side = 0; side < 6; side++) {
             hollow.setShape(2, side);
             List<Cuboid6> halo = IlluminatedMicroblockExample.haloBoxes(hollow);
@@ -200,14 +200,14 @@ class IlluminatedMicroblockFunctionalTest {
     }
 
     private static int slot(MicroblockClass factory) {
-        if (factory == CornerMicroClass$.MODULE$) return 7;
-        if (factory == EdgeMicroClass$.MODULE$) return 15;
+        if (factory == CornerMicroClass.INSTANCE) return 7;
+        if (factory == EdgeMicroClass.INSTANCE) return 15;
         return 0;
     }
 
     private static MicroblockClass[] families() {
-        return new MicroblockClass[] { FaceMicroClass$.MODULE$, HollowMicroClass$.MODULE$, CornerMicroClass$.MODULE$,
-                EdgeMicroClass$.MODULE$, PostMicroClass$.MODULE$ };
+        return new MicroblockClass[] { FaceMicroClass.INSTANCE, HollowMicroClass.INSTANCE, CornerMicroClass.INSTANCE,
+                EdgeMicroClass.INSTANCE, PostMicroClass.INSTANCE };
     }
 
     private static Microblock create(MicroblockClass factory, int meta) {

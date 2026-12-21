@@ -11,8 +11,8 @@ public abstract class CornerMicroblockTrait extends CommonMicroblockTrait implem
     }
 
     @Override
-    public CornerMicroClass$ microClass() {
-        return CornerMicroClass$.MODULE$;
+    public CommonMicroClass microClass() {
+        return CornerMicroClass.INSTANCE;
     }
 
     @Override

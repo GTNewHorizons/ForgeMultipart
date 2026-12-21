@@ -6,12 +6,11 @@ import org.junit.jupiter.api.Test;
 
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
-import codechicken.microblock.FaceMicroClass$;
+import codechicken.microblock.FaceMicroClass;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockGenerator;
 import codechicken.microblock.PostMicroClass;
-import codechicken.microblock.PostMicroClass$;
 import codechicken.microblock.PostMicroblockClient;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
@@ -28,10 +27,10 @@ class PostMicroblockClientFunctionalTest {
             assertNull(part.renderBounds1());
             assertNull(part.renderBounds2());
             micro.setShape(2, axis);
-            Microblock crossing = MicroblockGenerator.create(PostMicroClass$.MODULE$, material, false);
+            Microblock crossing = MicroblockGenerator.create(PostMicroClass.INSTANCE, material, false);
             crossing.setShape(4, (axis + 1) % 3);
-            Microblock low = MicroblockGenerator.create(FaceMicroClass$.MODULE$, material, false);
-            Microblock high = MicroblockGenerator.create(FaceMicroClass$.MODULE$, material, false);
+            Microblock low = MicroblockGenerator.create(FaceMicroClass.INSTANCE, material, false);
+            Microblock high = MicroblockGenerator.create(FaceMicroClass.INSTANCE, material, false);
             low.setShape(1, axis * 2);
             high.setShape(1, axis * 2 + 1);
             SlotTile tile = new SlotTile();
@@ -84,6 +83,6 @@ class PostMicroblockClientFunctionalTest {
 
     private static PostMicroblockClient client(int material) {
         return (PostMicroblockClient) ClientMicroblocks
-                .create(PostMicroClass$.MODULE$, PostMicroClass.clientTrait(), material);
+                .create(PostMicroClass.INSTANCE, ClientMicroblocks.clientTrait(PostMicroClass.INSTANCE), material);
     }
 }

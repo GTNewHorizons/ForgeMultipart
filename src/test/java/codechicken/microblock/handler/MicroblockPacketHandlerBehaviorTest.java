@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import codechicken.lib.packet.PacketCustom;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.MissingMicroMaterial;
-import codechicken.microblock.MissingMicroMaterial$;
 import io.netty.buffer.Unpooled;
 
 class MicroblockPacketHandlerBehaviorTest {
@@ -36,7 +35,7 @@ class MicroblockPacketHandlerBehaviorTest {
     @Test
     void reportsEveryMissingServerMaterialInOrder() throws Exception {
         if (MicroMaterialRegistry.getMaterial(MissingMicroMaterial.key()) == null) {
-            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial$.MODULE$, MissingMicroMaterial.key());
+            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial.INSTANCE, MissingMicroMaterial.key());
         }
 
         AtomicReference<S40PacketDisconnect> disconnect = new AtomicReference<>();

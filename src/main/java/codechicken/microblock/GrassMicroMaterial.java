@@ -55,16 +55,16 @@ public class GrassMicroMaterial extends BlockMicroMaterial {
         }
 
         if (face.side == 1) {
-            MaterialRenderHelper$.MODULE$.start(pos, pass, icont()).blockColour(getColour(pass)).lighting()
+            MaterialRenderHelper.start(pos, pass, icont()).blockColour(getColour(pass)).lighting()
                     .blockAndMeta(block(), meta()).render();
         } else {
-            MaterialRenderHelper$.MODULE$.start(pos, pass, icont()).lighting().render();
+            MaterialRenderHelper.start(pos, pass, icont()).lighting().render();
         }
 
         if (face.side > 1) {
             UVTransformation overlay = (UVTransformation) new UVTranslation(0, bounds.max.y - 1)
                     .$plus$plus(sideIconT());
-            MaterialRenderHelper$.MODULE$.start(pos, pass, overlay).blockColour(getColour(pass)).lighting()
+            MaterialRenderHelper.start(pos, pass, overlay).blockColour(getColour(pass)).lighting()
                     .blockAndMeta(block(), meta()).render();
         }
     }

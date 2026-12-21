@@ -2,7 +2,7 @@ package codechicken.microblock.handler;
 
 import codechicken.microblock.AngelicaCompat;
 import codechicken.microblock.ConfigContent;
-import codechicken.microblock.DefaultContent$;
+import codechicken.microblock.DefaultContent;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.multipart.Tags;
 import cpw.mods.fml.common.Mod;
@@ -33,7 +33,7 @@ public final class MicroblockMod {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         proxy.preInit(event.getModLog());
-        DefaultContent$.MODULE$.load();
+        DefaultContent.load();
         ConfigContent.parse(event.getModConfigurationDirectory());
     }
 

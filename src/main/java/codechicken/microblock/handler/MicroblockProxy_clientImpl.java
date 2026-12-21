@@ -5,8 +5,8 @@ import net.minecraftforge.client.MinecraftForgeClient;
 
 import codechicken.lib.packet.PacketCustom;
 import codechicken.microblock.AngelicaCompat;
-import codechicken.microblock.ItemMicroPartRenderer$;
-import codechicken.microblock.ItemSawRenderer$;
+import codechicken.microblock.ItemMicroPartRenderer;
+import codechicken.microblock.ItemSawRenderer;
 import codechicken.microblock.MicroMaterialRegistry;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.relauncher.Side;
@@ -19,7 +19,7 @@ public class MicroblockProxy_clientImpl extends MicroblockProxy_serverImpl {
     public void postInit() {
         super.postInit();
         MicroMaterialRegistry.loadIcons();
-        MinecraftForgeClient.registerItemRenderer(MicroblockProxy.itemMicro, ItemMicroPartRenderer$.MODULE$);
+        MinecraftForgeClient.registerItemRenderer(MicroblockProxy.itemMicro, ItemMicroPartRenderer.INSTANCE);
         PacketCustom.assignHandler(MicroblockSPH.CHANNEL, MicroblockCPH.INSTANCE);
 
         if (Loader.isModLoaded("angelica")) {
@@ -32,7 +32,7 @@ public class MicroblockProxy_clientImpl extends MicroblockProxy_serverImpl {
     public void init() {
         super.init();
         for (Item saw : MicroblockProxy.saws) {
-            MinecraftForgeClient.registerItemRenderer(saw, ItemSawRenderer$.MODULE$);
+            MinecraftForgeClient.registerItemRenderer(saw, ItemSawRenderer.INSTANCE);
         }
     }
 }

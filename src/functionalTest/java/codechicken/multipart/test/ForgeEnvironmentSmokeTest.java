@@ -33,8 +33,8 @@ import codechicken.lib.data.MCDataInput;
 import codechicken.lib.data.MCDataOutput;
 import codechicken.lib.data.MCDataOutputWrapper;
 import codechicken.lib.vec.Cuboid6;
-import codechicken.microblock.FaceMicroClass$;
-import codechicken.microblock.HollowMicroClass$;
+import codechicken.microblock.FaceMicroClass;
+import codechicken.microblock.HollowMicroClass;
 import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockGenerator;
 import codechicken.multipart.JPartialOcclusion;
@@ -101,8 +101,8 @@ class ForgeEnvironmentSmokeTest {
      */
     @Test
     void generatedMicroblockInheritsFacePartDefaults() {
-        Microblock face = MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false);
-        Microblock hollow = MicroblockGenerator.create(HollowMicroClass$.MODULE$, 0, false);
+        Microblock face = MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false);
+        Microblock hollow = MicroblockGenerator.create(HollowMicroClass.INSTANCE, 0, false);
 
         assertTrue(face instanceof TFacePart);
         assertEquals(0, ((TFacePart) face).redstoneConductionMap());
@@ -116,7 +116,7 @@ class ForgeEnvironmentSmokeTest {
     @Test
     void generatedMicroblockInitializesAndDispatchesAnExternalJavaTrait() throws Exception {
         BitSet traits = new BitSet();
-        traits.set(FaceMicroClass$.MODULE$.baseTraitId());
+        traits.set(FaceMicroClass.INSTANCE.baseTraitId());
         traits.set(ForgeMultipartFunctionalTestMod.externalMicroblockTraitId);
         Microblock microblock = MicroblockGenerator.construct(traits, 0);
         Class<?> trait = Class.forName("codechicken.multipart.test.ExternalMicroblockTraitFixture");

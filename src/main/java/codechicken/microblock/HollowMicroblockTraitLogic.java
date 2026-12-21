@@ -1,5 +1,8 @@
 package codechicken.microblock;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import codechicken.lib.raytracer.IndexedCuboid6;
@@ -9,15 +12,6 @@ import codechicken.lib.vec.Transformation;
 import codechicken.lib.vec.Vector3;
 import codechicken.multipart.NormalOcclusionTest;
 import codechicken.multipart.TMultiPart;
-import scala.MatchError;
-import scala.Predef$;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
-import scala.collection.Seq$;
-import scala.collection.TraversableLike;
-import scala.collection.mutable.Buffer;
-import scala.collection.mutable.Buffer$;
-import scala.runtime.AbstractFunction1;
 
 /** Hollow-cover behavior behind {@link HollowMicroblockTrait}. */
 final class HollowMicroblockTraitLogic {
@@ -33,7 +27,7 @@ final class HollowMicroblockTraitLogic {
     }
 
     static List<Cuboid6> getPartialOcclusionBoxes(HollowMicroblock part) {
-        return JavaConversions.seqAsJavaList(HollowMicroClass$.MODULE$.pBoxes()[((Microblock) part).shape()]);
+        return HollowMicroClass.pBoxes()[((Microblock) part).shape()];
     }
 
     static int getHollowSize(HollowMicroblock part) {
@@ -50,7 +44,7 @@ final class HollowMicroblockTraitLogic {
 
     static Iterable<Cuboid6> getOcclusionBoxes(HollowMicroblock part) {
         int size = part.getHollowSize();
-        Cuboid6 c = HollowMicroClass$.MODULE$.occBounds()[((Microblock) part).shape()];
+        Cuboid6 c = HollowMicroClass.occBounds()[((Microblock) part).shape()];
         double d1 = 0.5 - size / 32D;
         double d2 = 0.5 + size / 32D;
         double x1 = c.min.x;
@@ -78,62 +72,30 @@ final class HollowMicroblockTraitLogic {
                         new Cuboid6(x1, d2, z1, x2, y2, z2), new Cuboid6(x1, y1, z1, x2, d1, z2) };
                 break;
             default:
-                throw new MatchError(slot);
+                throw new IllegalArgumentException("Invalid face slot: " + slot);
         }
-        return JavaConversions.seqAsJavaList(sequence(boxes));
+        return Collections.unmodifiableList(Arrays.asList(boxes));
     }
 
-    @SuppressWarnings({ "unchecked", "rawtypes" })
     static List<Cuboid6> getCollisionBoxes(HollowMicroblock part) {
         int size = part.getHollowSize();
         double d1 = 0.5 - size / 32D;
         double d2 = 0.5 + size / 32D;
         double thickness = (((Microblock) part).shape() >> 4) / 8D;
         Transformation rotation = Rotation.sideRotations[((Microblock) part).shape() & 15].at(Vector3.center);
-        Seq<Cuboid6> boxes = sequence(
-                new Cuboid6[] { new Cuboid6(0, 0, 0, 1, thickness, d1), new Cuboid6(0, 0, d2, 1, thickness, 1),
-                        new Cuboid6(0, 0, d1, d1, thickness, d2), new Cuboid6(d2, 0, d1, 1, thickness, d2) });
-        return JavaConversions.seqAsJavaList(
-                (Seq<Cuboid6>) ((TraversableLike) boxes).map(new RotateBox(rotation), Seq$.MODULE$.canBuildFrom()));
+        return Collections.unmodifiableList(
+                Arrays.asList(
+                        new Cuboid6(0, 0, 0, 1, thickness, d1).apply(rotation),
+                        new Cuboid6(0, 0, d2, 1, thickness, 1).apply(rotation),
+                        new Cuboid6(0, 0, d1, d1, thickness, d2).apply(rotation),
+                        new Cuboid6(d2, 0, d1, 1, thickness, d2).apply(rotation)));
     }
 
-    @SuppressWarnings({ "unchecked", "rawtypes" })
     static List<IndexedCuboid6> getSubParts(HollowMicroblock part) {
-        return JavaConversions.bufferAsJavaList(
-                (Buffer<IndexedCuboid6>) ((TraversableLike) JavaConversions.asScalaBuffer(part.getCollisionBoxes()))
-                        .map(new IndexBox(), Buffer$.MODULE$.canBuildFrom()));
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Seq<Cuboid6> sequence(Cuboid6[] boxes) {
-        return (Seq<Cuboid6>) Seq$.MODULE$.apply(Predef$.MODULE$.wrapRefArray(boxes));
-    }
-
-    private static final class RotateBox extends AbstractFunction1<Cuboid6, Cuboid6> implements scala.Serializable {
-
-        private static final long serialVersionUID = 0L;
-        private final Transformation rotation;
-
-        RotateBox(Transformation rotation) {
-            this.rotation = rotation;
+        List<IndexedCuboid6> subParts = new ArrayList<>();
+        for (Cuboid6 box : part.getCollisionBoxes()) {
+            subParts.add(new IndexedCuboid6(0, box));
         }
-
-        @Override
-        public Cuboid6 apply(Cuboid6 box) {
-            return box.apply(rotation);
-        }
-    }
-
-    private static final class IndexBox extends AbstractFunction1<Cuboid6, IndexedCuboid6>
-            implements scala.Serializable {
-
-        private static final long serialVersionUID = 0L;
-
-        IndexBox() {}
-
-        @Override
-        public IndexedCuboid6 apply(Cuboid6 box) {
-            return new IndexedCuboid6(0, box);
-        }
+        return subParts;
     }
 }

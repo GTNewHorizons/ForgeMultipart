@@ -13,8 +13,8 @@ public abstract class PostMicroblockTrait extends Microblock implements PostMicr
     }
 
     @Override
-    public PostMicroClass$ microClass() {
-        return PostMicroClass$.MODULE$;
+    public MicroblockClass microClass() {
+        return PostMicroClass.INSTANCE;
     }
 
     @Override

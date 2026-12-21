@@ -1,7 +1,5 @@
 package codechicken.microblock;
 
-import java.util.Arrays;
-
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
@@ -18,8 +16,6 @@ import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.microblock.handler.MicroblockProxy;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
 
 /** Standard micro material class suitable for most blocks. */
 public class BlockMicroMaterial implements IMicroMaterial {
@@ -41,52 +37,34 @@ public class BlockMicroMaterial implements IMicroMaterial {
         blockKey = (String) Block.blockRegistry.getNameForObject(block);
     }
 
-    public static int $lessinit$greater$default$2() {
-        return BlockMicroMaterial$.MODULE$.$lessinit$greater$default$2();
-    }
-
-    public static int createAndRegister$default$2() {
-        return BlockMicroMaterial$.MODULE$.createAndRegister$default$2();
-    }
-
+    /** The unlocalized block name, which older versions saved instead of {@link #materialKey(Block)}. */
     public static String oldKey(Block block) {
-        return BlockMicroMaterial$.MODULE$.oldKey(block);
+        return block.getUnlocalizedName();
     }
 
     public static String materialKey(Block block) {
-        return BlockMicroMaterial$.MODULE$.materialKey(block);
+        return Block.blockRegistry.getNameForObject(block);
     }
 
     public static String materialKey(String name, int meta) {
-        return BlockMicroMaterial$.MODULE$.materialKey(name, meta);
+        return name + (meta > 0 ? "_" + meta : "");
     }
 
     public static String materialKey(Block block, int meta) {
-        return BlockMicroMaterial$.MODULE$.materialKey(block, meta);
+        return materialKey(materialKey(block), meta);
     }
 
     public static void createAndRegister(Block block, int meta, String name) {
-        BlockMicroMaterial$.MODULE$.createAndRegister(block, meta, name);
+        MicroMaterialRegistry.registerMaterial(new BlockMicroMaterial(block, meta), materialKey(name, meta));
     }
 
     public static void createAndRegister(Block block, int meta, String name, String oldName) {
-        BlockMicroMaterial$.MODULE$.createAndRegister(block, meta, name, oldName);
+        MicroMaterialRegistry.remapName(materialKey(oldName, meta), materialKey(name, meta));
+        createAndRegister(block, meta, name);
     }
 
     public static void createAndRegister(Block block, int meta) {
-        BlockMicroMaterial$.MODULE$.createAndRegister(block, meta);
-    }
-
-    public static void createAndRegister(Block block, Seq<Object> meta) {
-        BlockMicroMaterial$.MODULE$.createAndRegister(block, meta);
-    }
-
-    public static void createAndRegister(Block block, Seq<Object> meta, String oldName) {
-        BlockMicroMaterial$.MODULE$.createAndRegister(block, meta, oldName);
-    }
-
-    public static void createAndRegister(Block block, Seq<Object> meta, String name, String oldName) {
-        BlockMicroMaterial$.MODULE$.createAndRegister(block, meta, name, oldName);
+        createAndRegister(block, meta, materialKey(block), oldKey(block));
     }
 
     /**
@@ -146,12 +124,12 @@ public class BlockMicroMaterial implements IMicroMaterial {
         Block currentBlock = Block.getBlockFromName(blockKey());
         IIcon[] icons = new IIcon[6];
         for (int side = 0; side < icons.length; side++) {
-            icons[side] = codechicken$microblock$BlockMicroMaterial$$safeIcon$1(currentBlock, side);
+            icons[side] = safeIcon(currentBlock, side);
         }
         return new MultiIconTransformation(icons);
     }
 
-    public final IIcon codechicken$microblock$BlockMicroMaterial$$safeIcon$1(Block block, int side) {
+    private IIcon safeIcon(Block block, int side) {
         try {
             return MicroblockProxy.renderBlocks().getIconSafe(block.getIcon(side, meta()));
         } catch (Exception ignored) {
@@ -161,7 +139,7 @@ public class BlockMicroMaterial implements IMicroMaterial {
 
     @Override
     public void renderMicroFace(Vector3 pos, int pass, Cuboid6 bounds) {
-        MaterialRenderHelper$.MODULE$.start(pos, pass, icont()).blockColour(getColour(pass)).lighting()
+        MaterialRenderHelper.start(pos, pass, icont()).blockColour(getColour(pass)).lighting()
                 .blockAndMeta(block(), meta()).render();
     }
 
@@ -223,10 +201,6 @@ public class BlockMicroMaterial implements IMicroMaterial {
     @Override
     public int getLightValue() {
         return block().getLightValue();
-    }
-
-    public Seq<String> toolClasses() {
-        return JavaConversions.asScalaBuffer(Arrays.asList("axe", "pickaxe", "shovel")).toList();
     }
 
     @Override

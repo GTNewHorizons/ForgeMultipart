@@ -7,7 +7,6 @@ import org.junit.jupiter.api.Test;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.HollowMicroClass;
-import codechicken.microblock.HollowMicroClass$;
 import codechicken.microblock.HollowMicroblockClient;
 import codechicken.microblock.ISidedHollowConnect;
 import codechicken.microblock.MicroMaterialRegistry;
@@ -136,7 +135,8 @@ class HollowMicroblockClientFunctionalTest {
     }
 
     private static Microblock client(int material) {
-        return ClientMicroblocks.create(HollowMicroClass$.MODULE$, HollowMicroClass.clientTrait(), material);
+        return ClientMicroblocks
+                .create(HollowMicroClass.INSTANCE, ClientMicroblocks.clientTrait(HollowMicroClass.INSTANCE), material);
     }
 
     private static HollowMicroblockClient hollow(Microblock part) {

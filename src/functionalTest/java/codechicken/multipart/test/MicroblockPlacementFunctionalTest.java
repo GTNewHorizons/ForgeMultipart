@@ -25,20 +25,19 @@ import codechicken.lib.raytracer.ExtendedMOP;
 import codechicken.lib.vec.BlockCoord;
 import codechicken.microblock.AdditionPlacement;
 import codechicken.microblock.CommonMicroblock;
-import codechicken.microblock.EdgePlacement$;
-import codechicken.microblock.EdgePlacementGrid$;
+import codechicken.microblock.EdgePlacement;
+import codechicken.microblock.EdgePlacementGrid;
 import codechicken.microblock.ExecutablePlacement;
 import codechicken.microblock.ExpandingPlacement;
-import codechicken.microblock.FaceMicroClass$;
-import codechicken.microblock.FacePlacement$;
+import codechicken.microblock.FaceMicroClass;
+import codechicken.microblock.FacePlacement;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockClass;
 import codechicken.microblock.MicroblockPlacement;
-import codechicken.microblock.MicroblockPlacement$;
 import codechicken.microblock.PlacementGrid;
 import codechicken.microblock.PlacementProperties;
-import codechicken.microblock.PostMicroClass$;
+import codechicken.microblock.PostMicroClass;
 import codechicken.microblock.PostMicroblock;
 import codechicken.multipart.ControlKeyModifer;
 import codechicken.multipart.TileMultipart;
@@ -81,7 +80,7 @@ class MicroblockPlacementFunctionalTest {
         world.setBlock(EXTERNAL_POS.x, EXTERNAL_POS.y, EXTERNAL_POS.z, Blocks.stone);
         MovingObjectPosition hit = hit(EXTERNAL_POS, 1.0);
 
-        MicroblockPlacement decision = new MicroblockPlacement(player, hit, 1, material, true, FacePlacement$.MODULE$);
+        MicroblockPlacement decision = new MicroblockPlacement(player, hit, 1, material, true, FacePlacement.INSTANCE);
         ExecutablePlacement placement = decision.apply();
 
         AdditionPlacement addition = assertInstanceOf(AdditionPlacement.class, placement);
@@ -91,7 +90,7 @@ class MicroblockPlacementFunctionalTest {
         assertSame(player, decision.player());
         assertSame(hit, decision.hit());
         assertSame(world, decision.world());
-        assertSame(FaceMicroClass$.MODULE$, decision.mcrClass());
+        assertSame(FaceMicroClass.INSTANCE, decision.mcrClass());
         assertEquals(EXTERNAL_POS, decision.pos());
         assertEquals(0, decision.slot());
         assertEquals(1, decision.oslot());
@@ -120,7 +119,7 @@ class MicroblockPlacementFunctionalTest {
                 1,
                 material,
                 true,
-                FacePlacement$.MODULE$);
+                FacePlacement.INSTANCE);
         AdditionPlacement normalPlacement = assertInstanceOf(AdditionPlacement.class, normal.apply());
         assertTrue(normal.internal());
         assertFalse(normal.doExpand());
@@ -138,7 +137,7 @@ class MicroblockPlacementFunctionalTest {
                 1,
                 material,
                 true,
-                FacePlacement$.MODULE$);
+                FacePlacement.INSTANCE);
         AdditionPlacement oppositePlacement = assertInstanceOf(AdditionPlacement.class, opposite.apply());
         assertTrue(opposite.oppMod());
         assertEquals(1, slot(oppositePlacement.part()));
@@ -152,7 +151,7 @@ class MicroblockPlacementFunctionalTest {
         TileMultipart tile = TileMultipart.addPart(world, EXPAND_POS, original);
         ExtendedMOP hit = indexedHit(EXPAND_POS, 0.25, 0);
 
-        MicroblockPlacement decision = new MicroblockPlacement(player, hit, 1, material, true, FacePlacement$.MODULE$);
+        MicroblockPlacement decision = new MicroblockPlacement(player, hit, 1, material, true, FacePlacement.INSTANCE);
         ExpandingPlacement placement = assertInstanceOf(ExpandingPlacement.class, decision.apply());
         assertTrue(decision.internal());
         assertTrue(decision.doExpand());
@@ -182,12 +181,12 @@ class MicroblockPlacementFunctionalTest {
 
             @Override
             public MicroblockClass microClass() {
-                return FaceMicroClass$.MODULE$;
+                return FaceMicroClass.INSTANCE;
             }
 
             @Override
             public PlacementGrid placementGrid() {
-                return EdgePlacementGrid$.MODULE$;
+                return EdgePlacementGrid.INSTANCE;
             }
 
             @Override
@@ -196,8 +195,13 @@ class MicroblockPlacementFunctionalTest {
             }
         };
 
-        ExecutablePlacement result = MicroblockPlacement$.MODULE$
-                .apply(player, hit(CUSTOM_POS, 1.0), 2, material, false, properties);
+        ExecutablePlacement result = new MicroblockPlacement(
+                player,
+                hit(CUSTOM_POS, 1.0),
+                2,
+                material,
+                false,
+                properties).apply();
 
         assertSame(marker, result);
     }
@@ -207,7 +211,7 @@ class MicroblockPlacementFunctionalTest {
         world.setBlock(POST_POS.x, POST_POS.y, POST_POS.z, Blocks.stone);
         MovingObjectPosition centreHit = hit(POST_POS, 1.0);
 
-        MicroblockPlacement odd = new MicroblockPlacement(player, centreHit, 1, material, true, EdgePlacement$.MODULE$);
+        MicroblockPlacement odd = new MicroblockPlacement(player, centreHit, 1, material, true, EdgePlacement.INSTANCE);
         assertEquals(-1, odd.slot());
         assertNull(odd.apply());
 
@@ -217,18 +221,18 @@ class MicroblockPlacementFunctionalTest {
                 2,
                 material,
                 true,
-                EdgePlacement$.MODULE$);
+                EdgePlacement.INSTANCE);
         AdditionPlacement placement = assertInstanceOf(AdditionPlacement.class, even.apply());
         assertEquals(POST_POS.copy().offset(1), placement.pos());
         assertInstanceOf(PostMicroblock.class, placement.part());
-        assertSame(PostMicroClass$.MODULE$, placement.part().microClass());
+        assertSame(PostMicroClass.INSTANCE, placement.part().microClass());
         assertEquals(2, placement.part().getSize());
         assertEquals(0, placement.part().getShape());
     }
 
     @Test
     void edgeCustomPlacementExpandsAMatchingPostInPlace() {
-        Microblock original = PostMicroClass$.MODULE$.create(false, material);
+        Microblock original = PostMicroClass.INSTANCE.create(false, material);
         original.setShape(2, 0);
         TileMultipart tile = TileMultipart.addPart(world, POST_EXPAND_POS, original);
 
@@ -238,7 +242,7 @@ class MicroblockPlacementFunctionalTest {
                 2,
                 material,
                 true,
-                EdgePlacement$.MODULE$);
+                EdgePlacement.INSTANCE);
         ExpandingPlacement placement = assertInstanceOf(ExpandingPlacement.class, decision.apply());
         assertTrue(decision.internal());
         assertTrue(decision.doExpand());
@@ -252,7 +256,7 @@ class MicroblockPlacementFunctionalTest {
     }
 
     private Microblock face(int size, int slot) {
-        Microblock part = FaceMicroClass$.MODULE$.create(false, material);
+        Microblock part = FaceMicroClass.INSTANCE.create(false, material);
         part.setShape(size, slot);
         return part;
     }

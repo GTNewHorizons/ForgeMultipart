@@ -116,7 +116,9 @@ public final class MicroMaterialRegistry {
 
     private static final Map<String, IMicroMaterial> typeMap = new HashMap<>();
     private static final Map<String, Integer> nameMap = new HashMap<>();
-    private static Tuple2<String, IMicroMaterial>[] idMap;
+    private static IdEntry[] idMap;
+    /** The Scala view of {@link #idMap}, built on demand for {@link #getIdMap()}. */
+    private static Tuple2<String, IMicroMaterial>[] legacyIdMap;
     private static final IDWriter idWriter = new IDWriter();
 
     private static final List<IMicroHighlightRenderer> highlightRenderers = new ArrayList<>();
@@ -169,20 +171,20 @@ public final class MicroMaterialRegistry {
      * Internal FMP lifecycle step that rebuilds material IDs. Consumers register materials during initialization and
      * enumerate the initialized map through {@link #materialCount()}; do not rebuild IDs from consumer code.
      */
-    @SuppressWarnings("unchecked")
     public static void setupIDMap() {
         List<Map.Entry<String, IMicroMaterial>> entries = new ArrayList<>(typeMap.entrySet());
         entries.sort(Comparator.comparing(Map.Entry::getKey));
 
-        idMap = new Tuple2[entries.size()];
+        idMap = new IdEntry[entries.size()];
         for (int i = 0; i < entries.size(); i++) {
-            idMap[i] = new Tuple2<>(entries.get(i).getKey(), entries.get(i).getValue());
+            idMap[i] = new IdEntry(entries.get(i).getKey(), entries.get(i).getValue());
         }
 
+        legacyIdMap = null;
         idWriter.setMax(idMap.length);
         nameMap.clear();
         for (int i = 0; i < idMap.length; i++) {
-            nameMap.put(idMap[i]._1(), i);
+            nameMap.put(idMap[i].name, i);
         }
 
         Integer missing = nameMap.get(MissingMicroMaterial.key());
@@ -221,8 +223,8 @@ public final class MicroMaterialRegistry {
      */
     public static void loadIcons() {
         if (idMap != null) {
-            for (Tuple2<String, IMicroMaterial> entry : idMap) {
-                entry._2().loadIcons();
+            for (IdEntry entry : idMap) {
+                entry.material.loadIcons();
             }
         }
     }
@@ -237,8 +239,8 @@ public final class MicroMaterialRegistry {
      */
     public static void writeIDMap(PacketCustom packet) {
         packet.writeInt(idMap.length);
-        for (Tuple2<String, IMicroMaterial> entry : idMap) {
-            packet.writeString(entry._1());
+        for (IdEntry entry : idMap) {
+            packet.writeString(entry.name);
         }
     }
 
@@ -246,11 +248,11 @@ public final class MicroMaterialRegistry {
      * Internal FMP handshake reader: replaces this client's ID map with the server's, returning missing material names.
      * Consumer part packets use {@link #readMaterialID(MCDataInput)} for an individual material ID instead.
      */
-    @SuppressWarnings("unchecked")
     public static List<String> readIDMap(PacketCustom packet) {
         int k = packet.readInt();
         idWriter.setMax(k);
-        idMap = new Tuple2[k];
+        idMap = new IdEntry[k];
+        legacyIdMap = null;
         nameMap.clear();
         List<String> missing = new ArrayList<>();
         for (int i = 0; i < k; i++) {
@@ -259,7 +261,7 @@ public final class MicroMaterialRegistry {
             if (v == null) {
                 missing.add(s);
             } else {
-                idMap[i] = new Tuple2<>(s, v);
+                idMap[i] = new IdEntry(s, v);
                 nameMap.put(s, i);
             }
         }
@@ -284,7 +286,7 @@ public final class MicroMaterialRegistry {
      *                                        handshake
      */
     public static String materialName(int id) {
-        return idMap[id]._1();
+        return idMap[id].name;
     }
 
     public static int materialID(String name) {
@@ -309,7 +311,7 @@ public final class MicroMaterialRegistry {
      *                                        handshake
      */
     public static IMicroMaterial getMaterial(int id) {
-        return idMap[id]._2();
+        return idMap[id].material;
     }
 
     /**
@@ -334,15 +336,25 @@ public final class MicroMaterialRegistry {
     }
 
     /**
-     * Returns the legacy live backing array, or null before ID-map initialization. A map replacement leaves earlier
-     * array references pointing at the old map; unresolved IDs after a failed handshake contain null.
+     * Returns the active map as Scala tuples, or null before ID-map initialization. Repeated calls share one array
+     * until the map is replaced; unresolved IDs after a failed handshake contain null. Changing the array does not
+     * change the map.
      *
-     * @deprecated For enumeration, use {@link #materialCount()}, {@link #materialName(int)} and
-     *             {@link #getMaterial(int)}. The Scala array descriptor is retained for existing consumers.
+     * @deprecated Kept only because Extra Utilities links it. Use {@link #materialCount()}, {@link #materialName(int)}
+     *             and {@link #getMaterial(int)}.
      */
     @Deprecated
+    @SuppressWarnings("unchecked")
     public static Tuple2<String, IMicroMaterial>[] getIdMap() {
-        return idMap;
+        if (legacyIdMap == null && idMap != null) {
+            Tuple2<String, IMicroMaterial>[] tuples = new Tuple2[idMap.length];
+            for (int id = 0; id < tuples.length; id++) {
+                IdEntry entry = idMap[id];
+                tuples[id] = entry == null ? null : new Tuple2<>(entry.name, entry.material);
+            }
+            legacyIdMap = tuples;
+        }
+        return legacyIdMap;
     }
 
     public static boolean renderHighlight(EntityPlayer player, MovingObjectPosition hit, CommonMicroClass mcrClass,
@@ -360,5 +372,16 @@ public final class MicroMaterialRegistry {
     private static String remapped(String name) {
         String replacement = remap.get(name);
         return replacement == null ? name : replacement;
+    }
+
+    private static final class IdEntry {
+
+        final String name;
+        final IMicroMaterial material;
+
+        IdEntry(String name, IMicroMaterial material) {
+            this.name = name;
+            this.material = material;
+        }
     }
 }

@@ -46,12 +46,10 @@ class GrassMicroMaterialCharacterizationTest {
                     "sideIconT()Lcodechicken/lib/render/uv/IconTransformation;",
                     "sideIconT_$eq(Lcodechicken/lib/render/uv/IconTransformation;)V"));
     private static final Set<String> TOP_METHODS = new TreeSet<>(
-            Arrays.asList(
-                    "$lessinit$greater$default$2()I",
-                    "renderMicroFace(Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/vec/Cuboid6;)V"));
+            Arrays.asList("renderMicroFace(Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/vec/Cuboid6;)V"));
 
     @Test
-    void keepsTheTwoClassSurfacesAndTopDefaultCompanion() throws Exception {
+    void keepsTheTwoClassSurfaces() throws Exception {
         assertEquals(BlockMicroMaterial.class, GrassMicroMaterial.class.getSuperclass());
         assertEquals(BlockMicroMaterial.class, TopMicroMaterial.class.getSuperclass());
         assertFalse(Modifier.isFinal(GrassMicroMaterial.class.getModifiers()));
@@ -74,17 +72,6 @@ class GrassMicroMaterialCharacterizationTest {
         assertEquals(1, GrassMicroMaterial.class.getDeclaredFields().length);
         assertEquals(0, TopMicroMaterial.class.getDeclaredFields().length);
 
-        assertTrue(Modifier.isPublic(TopMicroMaterial$.class.getModifiers()));
-        assertTrue(Modifier.isFinal(TopMicroMaterial$.class.getModifiers()));
-        assertEquals(1, publicDeclaredMethodSignatures(TopMicroMaterial$.class).size());
-        assertTrue(publicDeclaredMethodSignatures(TopMicroMaterial$.class).contains("$lessinit$greater$default$2()I"));
-        Field module = TopMicroMaterial$.class.getField("MODULE$");
-        assertSame(TopMicroMaterial$.class, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertSame(TopMicroMaterial$.MODULE$, module.get(null));
-        assertEquals(0, TopMicroMaterial.$lessinit$greater$default$2());
-        assertEquals(0, TopMicroMaterial$.MODULE$.$lessinit$greater$default$2());
     }
 
     @Test

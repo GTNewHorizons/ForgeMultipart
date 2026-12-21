@@ -10,7 +10,7 @@ import codechicken.multipart.TNormalOcclusion;
 /** A centre post; implemented by {@link PostMicroblockTrait}. */
 public interface PostMicroblock extends JPartialOcclusion, TNormalOcclusion {
 
-    PostMicroClass$ microClass();
+    MicroblockClass microClass();
 
     Cuboid6 getBounds();
 

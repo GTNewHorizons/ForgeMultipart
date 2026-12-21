@@ -31,7 +31,6 @@ import codechicken.lib.vec.Transformation;
 import codechicken.lib.vec.Translation;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
-import scala.MatchError;
 
 /** Executes original frozen forwarders, replacing only GPU-facing services with a call recorder. */
 public class HollowMicroblockClientCharacterizationTest {
@@ -201,7 +200,9 @@ public class HollowMicroblockClientCharacterizationTest {
         assertEquals(Arrays.asList("hollow", "material"), f.events);
         for (int side : new int[] { -1, 6, 32 }) {
             f.set("slot", int.class, side);
-            assertThrows(MatchError.class, () -> f.client.renderHollow(null, 0, f.bounds, 0, false, null));
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> f.client.renderHollow(null, 0, f.bounds, 0, false, null));
         }
         f.set("slot", int.class, 0);
         int[] calls = { 0 };
@@ -371,7 +372,7 @@ public class HollowMicroblockClientCharacterizationTest {
         }
 
         @Override
-        public HollowMicroClass$ microClass() {
+        public CommonMicroClass microClass() {
             throw new AssertionError("class must not be read");
         }
 

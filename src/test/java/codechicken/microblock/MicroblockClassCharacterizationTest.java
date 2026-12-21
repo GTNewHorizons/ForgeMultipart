@@ -54,10 +54,6 @@ class MicroblockClassCharacterizationTest {
             "placementProperties()Lcodechicken/microblock/PlacementProperties;",
             "register(I)V",
             "registerMicroClass(Lcodechicken/microblock/CommonMicroClass;I)V");
-    private static final Set<String> COMMON_COMPANION_METHODS = signatures(
-            "classes()[Lcodechicken/microblock/CommonMicroClass;",
-            "getMicroClass(I)Lcodechicken/microblock/CommonMicroClass;",
-            "registerMicroClass(Lcodechicken/microblock/CommonMicroClass;I)V");
 
     @Test
     void keepsClassHierarchyCallableSurfaceAndSideAnnotations() throws Exception {
@@ -70,36 +66,29 @@ class MicroblockClassCharacterizationTest {
         assertConstructor(MicroblockClass.class);
         assertConstructor(CommonMicroClass.class);
 
-        assertTrue(Modifier.isPublic(CommonMicroClass$.class.getModifiers()));
-        assertTrue(Modifier.isFinal(CommonMicroClass$.class.getModifiers()));
-        assertEquals(COMMON_COMPANION_METHODS, publicDeclaredMethods(CommonMicroClass$.class));
-
         assertField(MicroblockClass.class, "baseTraitId", int.class, Modifier.PRIVATE | Modifier.FINAL);
         Field clientTraitId = assertField(MicroblockClass.class, "clientTraitId", int.class, Modifier.PRIVATE);
         assertEquals(Side.CLIENT, clientTraitId.getAnnotation(SideOnly.class).value());
         assertField(MicroblockClass.class, "bitmap$0", boolean.class, Modifier.PRIVATE | Modifier.VOLATILE);
         assertEquals(3, MicroblockClass.class.getDeclaredFields().length);
         assertField(CommonMicroClass.class, "classId", int.class, Modifier.PRIVATE);
-        assertEquals(1, CommonMicroClass.class.getDeclaredFields().length);
+        assertField(
+                CommonMicroClass.class,
+                "classes",
+                CommonMicroClass[].class,
+                Modifier.PRIVATE | Modifier.STATIC | Modifier.FINAL);
+        assertEquals(2, CommonMicroClass.class.getDeclaredFields().length);
 
         SideOnly clientTrait = MicroblockClass.class.getDeclaredMethod("clientTrait").getAnnotation(SideOnly.class);
         assertEquals(Side.CLIENT, clientTrait.value());
 
-        Field module = assertField(
-                CommonMicroClass$.class,
-                "MODULE$",
-                CommonMicroClass$.class,
-                Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL);
-        assertSame(CommonMicroClass$.MODULE$, module.get(null));
-        assertField(CommonMicroClass$.class, "classes", CommonMicroClass[].class, Modifier.PRIVATE | Modifier.FINAL);
-        assertEquals(2, CommonMicroClass$.class.getDeclaredFields().length);
     }
 
     @Test
     void registersAndLooksUpCommonClassesBeforeRejectingDuplicates() throws Exception {
         int id = 251;
         CommonMicroClass[] classes = CommonMicroClass.classes();
-        assertSame(classes, CommonMicroClass$.MODULE$.classes());
+        assertSame(classes, CommonMicroClass.classes());
         CommonMicroClass original = classes[id];
         assertNull(original);
 
@@ -114,7 +103,7 @@ class MicroblockClassCharacterizationTest {
             assertEquals(0, first.idDuringRegistration);
             assertEquals(id, first.getClassId());
             assertSame(first, CommonMicroClass.getMicroClass(id << 8 | 0xA5));
-            assertSame(first, CommonMicroClass$.MODULE$.getMicroClass(id << 8 | 0x5A));
+            assertSame(first, CommonMicroClass.getMicroClass(id << 8 | 0x5A));
 
             IllegalArgumentException duplicate = assertThrows(
                     IllegalArgumentException.class,

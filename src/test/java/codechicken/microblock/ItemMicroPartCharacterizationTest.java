@@ -1,6 +1,5 @@
 package codechicken.microblock;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -8,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
@@ -45,50 +43,22 @@ class ItemMicroPartCharacterizationTest {
                     "create(ILjava/lang/String;)Lnet/minecraft/item/ItemStack;",
                     "getMaterial(Lnet/minecraft/item/ItemStack;)Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;",
                     "getMaterialID(Lnet/minecraft/item/ItemStack;)I"));
-    private static final Set<String> RENDERER = new TreeSet<>(
-            Arrays.asList(
-                    "handleRenderType(Lnet/minecraft/item/ItemStack;Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;)Z",
-                    "renderHighlight(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/MovingObjectPosition;)Z",
-                    "renderItem(Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;Lnet/minecraft/item/ItemStack;[Ljava/lang/Object;)V",
-                    "renderItem(Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;Lnet/minecraft/item/ItemStack;Lscala/collection/Seq;)V",
-                    "shouldUseRenderHelper(Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;Lnet/minecraft/item/ItemStack;Lnet/minecraftforge/client/IItemRenderer$ItemRendererHelper;)Z"));
 
     @BeforeAll
     static void registerMaterial() {
         if (MicroMaterialRegistry.getMaterial(MissingMicroMaterial.key()) == null) {
-            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial$.MODULE$, MissingMicroMaterial.key());
+            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial.INSTANCE, MissingMicroMaterial.key());
         }
         if (MicroMaterialRegistry.getMaterial(MATERIAL) == null) {
-            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial$.MODULE$, MATERIAL);
+            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial.INSTANCE, MATERIAL);
         }
-        MicroMaterialRegistry$.MODULE$.setupIDMap();
+        MicroMaterialRegistry.setupIDMap();
     }
 
     @Test
-    void keepsTheItemCompanionAndRendererSurfaces() throws Exception {
+    void keepsTheItemSurface() throws Exception {
         assertEquals(ITEM_METHODS, publicDeclaredMethods(ItemMicroPart.class, false));
         assertEquals(HELPERS, publicDeclaredMethods(ItemMicroPart.class, true));
-        assertEquals(HELPERS, publicDeclaredMethods(ItemMicroPart$.class, false));
-        assertEquals(RENDERER, publicDeclaredMethods(ItemMicroPartRenderer$.class, false));
-
-        Set<String> facade = new TreeSet<>(RENDERER);
-        facade.remove(
-                "renderItem(Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;Lnet/minecraft/item/ItemStack;[Ljava/lang/Object;)V");
-        assertEquals(facade, publicDeclaredMethods(ItemMicroPartRenderer.class, true));
-        assertArrayEquals(new Class<?>[] { IItemRenderer.class }, ItemMicroPartRenderer$.class.getInterfaces());
-
-        Field itemModule = ItemMicroPart$.class.getField("MODULE$");
-        assertTrue(Modifier.isStatic(itemModule.getModifiers()));
-        assertTrue(Modifier.isFinal(itemModule.getModifiers()));
-        assertSame(ItemMicroPart$.MODULE$, itemModule.get(null));
-
-        Field rendererModule = ItemMicroPartRenderer$.class.getField("MODULE$");
-        assertTrue(Modifier.isStatic(rendererModule.getModifiers()));
-        assertTrue(Modifier.isFinal(rendererModule.getModifiers()));
-        assertSame(ItemMicroPartRenderer$.MODULE$, rendererModule.get(null));
-
-        ItemMicroPartRenderer$.class
-                .getDeclaredMethod("renderItem", IItemRenderer.ItemRenderType.class, ItemStack.class, Object[].class);
     }
 
     @Test
@@ -113,7 +83,7 @@ class ItemMicroPartCharacterizationTest {
         assertEquals(MicroMaterialRegistry.getMissingId(), ItemMicroPart.getMaterialID(blank));
 
         blank.getTagCompound().setString("mat", "test:no_such_material");
-        assertSame(MissingMicroMaterial$.MODULE$, ItemMicroPart.getMaterial(blank));
+        assertSame(MissingMicroMaterial.INSTANCE, ItemMicroPart.getMaterial(blank));
 
         blank.getTagCompound().setString("mat", MATERIAL);
         assertSame(MicroMaterialRegistry.getMaterial(MATERIAL), ItemMicroPart.getMaterial(blank));
@@ -151,15 +121,15 @@ class ItemMicroPartCharacterizationTest {
 
         assertEquals("Unnamed", item.getItemStackDisplayName(stack));
         assertFalse(item.onItemUse(stack, null, null, 0, 0, 0, 0, 0, 0, 0));
-        assertTrue(ItemMicroPartRenderer.handleRenderType(stack, IItemRenderer.ItemRenderType.INVENTORY));
+        assertTrue(ItemMicroPartRenderer.INSTANCE.handleRenderType(stack, IItemRenderer.ItemRenderType.INVENTORY));
         assertTrue(
-                ItemMicroPartRenderer.shouldUseRenderHelper(
+                ItemMicroPartRenderer.INSTANCE.shouldUseRenderHelper(
                         IItemRenderer.ItemRenderType.INVENTORY,
                         stack,
                         IItemRenderer.ItemRendererHelper.INVENTORY_BLOCK));
         assertFalse(ItemMicroPartRenderer.renderHighlight(null, stack, null));
         assertDoesNotThrow(
-                () -> ((IItemRenderer) ItemMicroPartRenderer$.MODULE$)
+                () -> ItemMicroPartRenderer.INSTANCE
                         .renderItem(IItemRenderer.ItemRenderType.INVENTORY, stack, new Object[0]));
     }
 

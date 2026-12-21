@@ -7,7 +7,7 @@ import net.minecraftforge.client.event.TextureStitchEvent;
 import org.lwjgl.opengl.GL11;
 
 import codechicken.lib.render.RenderUtils;
-import codechicken.microblock.ItemMicroPartRenderer$;
+import codechicken.microblock.ItemMicroPartRenderer;
 import codechicken.microblock.MicroMaterialRegistry;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
@@ -35,7 +35,7 @@ public final class MicroblockEventHandler {
                 && event.target.typeOfHit == MovingObjectType.BLOCK) {
             GL11.glPushMatrix();
             RenderUtils.translateToWorldCoords(event.player, event.partialTicks);
-            if (ItemMicroPartRenderer$.MODULE$.renderHighlight(event.player, event.currentItem, event.target)) {
+            if (ItemMicroPartRenderer.renderHighlight(event.player, event.currentItem, event.target)) {
                 event.setCanceled(true);
             }
             GL11.glPopMatrix();

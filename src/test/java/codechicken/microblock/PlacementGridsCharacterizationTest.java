@@ -1,61 +1,14 @@
 package codechicken.microblock;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.Arrays;
-import java.util.Set;
-import java.util.TreeSet;
 
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.Type;
 
 import codechicken.lib.vec.Rotation;
 import codechicken.lib.vec.Vector3;
 import codechicken.multipart.PartMap;
 
 class PlacementGridsCharacterizationTest {
-
-    private static final Set<String> GRID_METHODS = signatures(
-            "drawLines()V",
-            "getHitSlot(Lcodechicken/lib/vec/Vector3;I)I",
-            "glTransformFace(Lcodechicken/lib/vec/Vector3;I)V",
-            "render(Lcodechicken/lib/vec/Vector3;I)V");
-    private static final Set<String> HELPER_METHODS = signatures(
-            "$init$(Lcodechicken/microblock/PlacementGrid;)V",
-            "drawLines(Lcodechicken/microblock/PlacementGrid;)V",
-            "glTransformFace(Lcodechicken/microblock/PlacementGrid;Lcodechicken/lib/vec/Vector3;I)V",
-            "render(Lcodechicken/microblock/PlacementGrid;Lcodechicken/lib/vec/Vector3;I)V");
-
-    @Test
-    void keepsTheGridHierarchyAndCallableSurface() throws Exception {
-        assertTrue(PlacementGrid.class.isInterface());
-        assertEquals(GRID_METHODS, publicDeclaredMethods(PlacementGrid.class));
-
-        assertSame(Object.class, FaceEdgeGrid.class.getSuperclass());
-        assertEquals(Arrays.asList(PlacementGrid.class), Arrays.asList(FaceEdgeGrid.class.getInterfaces()));
-        assertEquals(GRID_METHODS, publicDeclaredMethods(FaceEdgeGrid.class));
-        assertTrue(Modifier.isPublic(FaceEdgeGrid.class.getConstructor(double.class).getModifiers()));
-        Field size = FaceEdgeGrid.class.getDeclaredField("size");
-        assertSame(double.class, size.getType());
-        assertTrue(Modifier.isPrivate(size.getModifiers()));
-        assertTrue(Modifier.isFinal(size.getModifiers()));
-
-        assertCompanion(FacePlacementGrid$.class, FaceEdgeGrid.class, signatures(), "MODULE$");
-        assertCompanion(CornerPlacementGrid$.class, Object.class, GRID_METHODS, "MODULE$");
-        assertCompanion(EdgePlacementGrid$.class, Object.class, GRID_METHODS, "MODULE$");
-        assertFacade(FacePlacementGrid.class);
-        assertFacade(CornerPlacementGrid.class);
-        assertFacade(EdgePlacementGrid.class);
-
-        assertSame(FacePlacementGrid$.MODULE$, FacePlacementGrid$.class.getField("MODULE$").get(null));
-        assertSame(CornerPlacementGrid$.MODULE$, CornerPlacementGrid$.class.getField("MODULE$").get(null));
-        assertSame(EdgePlacementGrid$.MODULE$, EdgePlacementGrid$.class.getField("MODULE$").get(null));
-    }
 
     @Test
     void faceGridKeepsCenterAxisTieAndStrictBoundarySelection() {
@@ -93,7 +46,7 @@ class PlacementGridsCharacterizationTest {
                 for (double v : new double[] { -0.2, 0.2 }) {
                     assertEquals(
                             expected[side][index++],
-                            CornerPlacementGrid.getHitSlot(cornerPoint(side, u, v), side));
+                            CornerPlacementGrid.INSTANCE.getHitSlot(cornerPoint(side, u, v), side));
                 }
             }
         }
@@ -121,13 +74,12 @@ class PlacementGridsCharacterizationTest {
     private static void assertFaceSlot(int expected, int side, double u, double v) {
         Vector3 hit = point(side, u, v);
         assertEquals(expected, FacePlacementGrid.getHitSlot(hit, side));
-        assertEquals(expected, FacePlacementGrid$.MODULE$.getHitSlot(hit, side));
+        assertEquals(expected, FacePlacementGrid.INSTANCE.getHitSlot(hit, side));
     }
 
     private static void assertEdgeSlot(int expected, int side, double u, double v) {
         Vector3 hit = point(side, u, v);
-        assertEquals(expected, EdgePlacementGrid.getHitSlot(hit, side));
-        assertEquals(expected, EdgePlacementGrid$.MODULE$.getHitSlot(hit, side));
+        assertEquals(expected, EdgePlacementGrid.INSTANCE.getHitSlot(hit, side));
     }
 
     private static Vector3 point(int side, double u, double v) {
@@ -151,47 +103,4 @@ class PlacementGridsCharacterizationTest {
                 0.5 + axis1.z * u + axis2.z * v);
     }
 
-    private static void assertCompanion(Class<?> type, Class<?> superclass, Set<String> methods, String moduleName)
-            throws Exception {
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isFinal(type.getModifiers()));
-        assertSame(superclass, type.getSuperclass());
-        assertEquals(methods, publicDeclaredMethods(type));
-        Field module = type.getField(moduleName);
-        assertSame(type, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-    }
-
-    private static void assertFacade(Class<?> type) {
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isFinal(type.getModifiers()));
-        assertSame(Object.class, type.getSuperclass());
-        assertEquals(
-                signatures(
-                        "drawLines()V",
-                        "getHitSlot(Lcodechicken/lib/vec/Vector3;I)I",
-                        "glTransformFace(Lcodechicken/lib/vec/Vector3;I)V",
-                        "render(Lcodechicken/lib/vec/Vector3;I)V"),
-                publicDeclaredMethods(type));
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                assertTrue(Modifier.isStatic(method.getModifiers()));
-            }
-        }
-    }
-
-    private static Set<String> signatures(String... signatures) {
-        return new TreeSet<>(Arrays.asList(signatures));
-    }
-
-    private static Set<String> publicDeclaredMethods(Class<?> type) {
-        Set<String> signatures = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                signatures.add(method.getName() + Type.getMethodDescriptor(method));
-            }
-        }
-        return signatures;
-    }
 }

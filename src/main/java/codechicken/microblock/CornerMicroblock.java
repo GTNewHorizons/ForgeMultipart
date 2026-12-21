@@ -8,9 +8,6 @@ public interface CornerMicroblock extends CommonMicroblock {
     void setShape(int size, int slot);
 
     @Override
-    CornerMicroClass$ microClass();
-
-    @Override
     Cuboid6 getBounds();
 
     @Override

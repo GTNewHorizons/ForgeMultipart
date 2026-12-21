@@ -2,23 +2,18 @@ package codechicken.microblock;
 
 import codechicken.lib.vec.Vector3;
 
+/** The placement grid for face covers. Other mods draw it and pick slots with it through these statics. */
 public final class FacePlacementGrid {
+
+    public static final PlacementGrid INSTANCE = new FaceEdgeGrid(1 / 4d);
 
     private FacePlacementGrid() {}
 
-    public static void glTransformFace(Vector3 hit, int side) {
-        FacePlacementGrid$.MODULE$.glTransformFace(hit, side);
-    }
-
     public static void render(Vector3 hit, int side) {
-        FacePlacementGrid$.MODULE$.render(hit, side);
+        INSTANCE.render(hit, side);
     }
 
     public static int getHitSlot(Vector3 hit, int side) {
-        return FacePlacementGrid$.MODULE$.getHitSlot(hit, side);
-    }
-
-    public static void drawLines() {
-        FacePlacementGrid$.MODULE$.drawLines();
+        return INSTANCE.getHitSlot(hit, side);
     }
 }

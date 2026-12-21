@@ -73,20 +73,12 @@ class MicroblockPlacementCharacterizationTest {
             "world()Lnet/minecraft/world/World;");
 
     @Test
-    void keepsTheSixClassHierarchyAndCallableSurface() throws Exception {
+    void keepsTheClassHierarchyAndCallableSurface() throws Exception {
         assertClass(ExecutablePlacement.class, Object.class, true, false, EXECUTABLE_METHODS);
         assertClass(AdditionPlacement.class, ExecutablePlacement.class, false, false, CONCRETE_METHODS);
         assertClass(ExpandingPlacement.class, ExecutablePlacement.class, false, false, CONCRETE_METHODS);
         assertClass(PlacementProperties.class, Object.class, true, false, PROPERTY_METHODS);
         assertClass(MicroblockPlacement.class, Object.class, false, false, PLACEMENT_METHODS);
-        assertClass(
-                MicroblockPlacement$.class,
-                Object.class,
-                false,
-                true,
-                signatures(
-                        "apply(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/MovingObjectPosition;IIZLcodechicken/microblock/PlacementProperties;)Lcodechicken/microblock/ExecutablePlacement;"));
-
         assertConstructor(ExecutablePlacement.class, BlockCoord.class, Microblock.class);
         assertConstructor(AdditionPlacement.class, BlockCoord.class, Microblock.class);
         assertConstructor(ExpandingPlacement.class, BlockCoord.class, Microblock.class, Microblock.class);
@@ -100,11 +92,6 @@ class MicroblockPlacementCharacterizationTest {
                 boolean.class,
                 PlacementProperties.class);
 
-        Field module = MicroblockPlacement$.class.getField("MODULE$");
-        assertSame(MicroblockPlacement$.class, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertSame(MicroblockPlacement$.MODULE$, module.get(null));
     }
 
     @Test

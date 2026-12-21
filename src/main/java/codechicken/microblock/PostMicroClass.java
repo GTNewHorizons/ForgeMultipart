@@ -1,59 +1,55 @@
 package codechicken.microblock;
 
-import net.minecraft.nbt.NBTTagCompound;
-
-import codechicken.lib.data.MCDataInput;
 import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Rotation;
+import codechicken.lib.vec.Transformation;
+import codechicken.lib.vec.Vector3;
 
+/** Centre posts: the shape class and its static bounds. */
 public final class PostMicroClass {
+
+    public static final MicroblockClass INSTANCE = new Type();
+
+    private static final Cuboid6[] aBounds = new Cuboid6[256];
+
+    static {
+        for (int axis = 0; axis < 3; axis++) {
+            Transformation transform = Rotation.sideRotations[axis << 1].at(Vector3.center);
+            for (int size = 2; size < 8; size += 2) {
+                double min = 0.5 - size / 16D;
+                double max = 0.5 + size / 16D;
+                aBounds[size << 4 | axis] = new Cuboid6(min, 0, min, max, 1, max).apply(transform);
+            }
+        }
+    }
 
     private PostMicroClass() {}
 
-    public static int baseTraitId() {
-        return PostMicroClass$.MODULE$.baseTraitId();
-    }
-
-    public static int clientTraitId() {
-        return PostMicroClass$.MODULE$.clientTraitId();
-    }
-
-    public static void register() {
-        PostMicroClass$.MODULE$.register();
-    }
-
-    public static Microblock create(boolean client, int material) {
-        return PostMicroClass$.MODULE$.create(client, material);
-    }
-
-    public static Microblock createPart(String name, MCDataInput packet) {
-        return PostMicroClass$.MODULE$.createPart(name, packet);
-    }
-
-    public static Microblock createPart(String name, NBTTagCompound nbt) {
-        return PostMicroClass$.MODULE$.createPart(name, nbt);
-    }
-
+    /** Shared part bounds, indexed by {@link Microblock#shape()}. Copy a box before changing it. */
     public static Cuboid6[] aBounds() {
-        return PostMicroClass$.MODULE$.aBounds();
+        return aBounds;
     }
 
-    public static void aBounds_$eq(Cuboid6[] bounds) {
-        PostMicroClass$.MODULE$.aBounds_$eq(bounds);
-    }
+    private static final class Type extends MicroblockClass {
 
-    public static String getName() {
-        return PostMicroClass$.MODULE$.getName();
-    }
+        @Override
+        public String getName() {
+            return "mcr_post";
+        }
 
-    public static String baseTrait() {
-        return PostMicroClass$.MODULE$.baseTrait();
-    }
+        @Override
+        public String baseTrait() {
+            return "codechicken.microblock.PostMicroblockTrait";
+        }
 
-    public static String clientTrait() {
-        return PostMicroClass$.MODULE$.clientTrait();
-    }
+        @Override
+        public String clientTrait() {
+            return "codechicken.microblock.PostMicroblockClientTrait";
+        }
 
-    public static float getResistanceFactor() {
-        return PostMicroClass$.MODULE$.getResistanceFactor();
+        @Override
+        public float getResistanceFactor() {
+            return 0.5F;
+        }
     }
 }

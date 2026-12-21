@@ -41,7 +41,6 @@ import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import scala.collection.JavaConversions;
 
 class BlockMicroMaterialCharacterizationTest {
 
@@ -107,15 +106,10 @@ class BlockMicroMaterialCharacterizationTest {
             "pass_$eq(I)V",
             "render()V",
             "start(Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/render/uv/UVTransformation;)Lcodechicken/microblock/MaterialRenderHelper$;");
-    private static final Set<String> MATERIAL_COMPANION_METHODS = signatures(
-            "$lessinit$greater$default$2()I",
+    private static final Set<String> MATERIAL_STATIC_METHODS = signatures(
             "createAndRegister(Lnet/minecraft/block/Block;I)V",
             "createAndRegister(Lnet/minecraft/block/Block;ILjava/lang/String;)V",
             "createAndRegister(Lnet/minecraft/block/Block;ILjava/lang/String;Ljava/lang/String;)V",
-            "createAndRegister(Lnet/minecraft/block/Block;Lscala/collection/Seq;)V",
-            "createAndRegister(Lnet/minecraft/block/Block;Lscala/collection/Seq;Ljava/lang/String;)V",
-            "createAndRegister(Lnet/minecraft/block/Block;Lscala/collection/Seq;Ljava/lang/String;Ljava/lang/String;)V",
-            "createAndRegister$default$2()I",
             "materialKey(Lnet/minecraft/block/Block;)Ljava/lang/String;",
             "materialKey(Lnet/minecraft/block/Block;I)Ljava/lang/String;",
             "materialKey(Ljava/lang/String;I)Ljava/lang/String;",
@@ -124,7 +118,6 @@ class BlockMicroMaterialCharacterizationTest {
             "block()Lnet/minecraft/block/Block;",
             "blockKey()Ljava/lang/String;",
             "canRenderInPass(I)Z",
-            "codechicken$microblock$BlockMicroMaterial$$safeIcon$1(Lnet/minecraft/block/Block;I)Lnet/minecraft/util/IIcon;",
             "explosionResistance(Lnet/minecraft/entity/Entity;)F",
             "getBreakingColour(ILnet/minecraft/world/IBlockAccess;III)I",
             "getBreakingIcon(I)Lnet/minecraft/util/IIcon;",
@@ -140,11 +133,10 @@ class BlockMicroMaterialCharacterizationTest {
             "isTransparent()Z",
             "loadIcons()V",
             "meta()I",
-            "renderMicroFace(Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/vec/Cuboid6;)V",
-            "toolClasses()Lscala/collection/Seq;");
+            "renderMicroFace(Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/vec/Cuboid6;)V");
 
     @Test
-    void keepsTheFiveRetainedClassSurfacesAndStateShapes() throws Exception {
+    void keepsTheClassSurfacesAndStateShapes() throws Exception {
         assertClass(ThreadState.class, Object.class, false, THREAD_STATE_METHODS);
         assertField(ThreadState.class, "pass", int.class, false, false);
         assertField(ThreadState.class, "builder", CCRenderPipeline.PipelineBuilder.class, false, false);
@@ -159,7 +151,7 @@ class BlockMicroMaterialCharacterizationTest {
         assertFalse(Modifier.isFinal(BlockMicroMaterial.class.getModifiers()));
         assertSame(Object.class, BlockMicroMaterial.class.getSuperclass());
         assertEquals(Arrays.asList(IMicroMaterial.class), Arrays.asList(BlockMicroMaterial.class.getInterfaces()));
-        Set<String> materialMethods = new TreeSet<>(MATERIAL_COMPANION_METHODS);
+        Set<String> materialMethods = new TreeSet<>(MATERIAL_STATIC_METHODS);
         materialMethods.addAll(MATERIAL_INSTANCE_METHODS);
         assertEquals(materialMethods, publicDeclaredMethods(BlockMicroMaterial.class));
         assertTrue(Modifier.isPublic(BlockMicroMaterial.class.getConstructor(Block.class, int.class).getModifiers()));
@@ -174,8 +166,6 @@ class BlockMicroMaterialCharacterizationTest {
         assertTrue(Modifier.isVolatile(stale.getModifiers()));
         assertEquals(5, BlockMicroMaterial.class.getDeclaredFields().length);
 
-        assertClass(BlockMicroMaterial$.class, Object.class, true, MATERIAL_COMPANION_METHODS);
-        assertModule(BlockMicroMaterial$.class, BlockMicroMaterial$.MODULE$);
     }
 
     @Test
@@ -189,9 +179,6 @@ class BlockMicroMaterialCharacterizationTest {
                 assertNull(annotation, method.toString());
             }
         }
-        Method safeIcon = BlockMicroMaterial.class
-                .getDeclaredMethod("codechicken$microblock$BlockMicroMaterial$$safeIcon$1", Block.class, int.class);
-        assertTrue(Modifier.isFinal(safeIcon.getModifiers()));
     }
 
     @Test
@@ -206,10 +193,6 @@ class BlockMicroMaterialCharacterizationTest {
         assertEquals("example", BlockMicroMaterial.materialKey("example", 0));
         assertEquals("example", BlockMicroMaterial.materialKey("example", -1));
         assertEquals("example_2", BlockMicroMaterial.materialKey("example", 2));
-        assertEquals(0, BlockMicroMaterial.$lessinit$greater$default$2());
-        assertEquals(0, BlockMicroMaterial.createAndRegister$default$2());
-        assertEquals(0, BlockMicroMaterial$.MODULE$.$lessinit$greater$default$2());
-        assertEquals(0, BlockMicroMaterial$.MODULE$.createAndRegister$default$2());
 
         assertEquals(!block.isOpaqueCube(), stone.isTransparent());
         assertEquals(block.getLightValue(), stone.getLightValue());
@@ -218,7 +201,6 @@ class BlockMicroMaterialCharacterizationTest {
         assertEquals(block.getExplosionResistance(null), stone.explosionResistance(null));
         assertEquals(block.canRenderInPass(1), stone.canRenderInPass(1));
         assertEquals((block.getBlockColor() << 8) | 0xFF, stone.getColour(-1));
-        assertEquals(Arrays.asList("axe", "pickaxe", "shovel"), JavaConversions.seqAsJavaList(stone.toolClasses()));
 
         assertNull(stone.icont());
         MultiIconTransformation icons = new MultiIconTransformation((net.minecraft.util.IIcon) null);
@@ -357,7 +339,7 @@ class BlockMicroMaterialCharacterizationTest {
             }
         };
         assertSame(icon, material.getBreakingIcon(2));
-        assertSame(icon, material.codechicken$microblock$BlockMicroMaterial$$safeIcon$1(block, 4));
+        assertSame(icon, material.getBreakingIcon(4));
         assertEquals(Arrays.asList(2, 23, 4, 23), reads);
     }
 

@@ -14,16 +14,6 @@ public class FaceEdgeGrid implements PlacementGrid {
     }
 
     @Override
-    public void render(Vector3 hit, int side) {
-        PlacementGrid.super.render(hit, side);
-    }
-
-    @Override
-    public void glTransformFace(Vector3 hit, int side) {
-        PlacementGrid.super.glTransformFace(hit, side);
-    }
-
-    @Override
     public void drawLines() {
         GL11.glVertex3d(-0.5, 0, -0.5);
         GL11.glVertex3d(-0.5, 0, 0.5);

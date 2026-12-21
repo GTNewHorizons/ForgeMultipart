@@ -1,30 +1,33 @@
 package codechicken.microblock;
 
-public final class FacePlacement {
+public final class FacePlacement extends PlacementProperties {
+
+    public static final FacePlacement INSTANCE = new FacePlacement();
 
     private FacePlacement() {}
 
-    public static ExecutablePlacement customPlacement(MicroblockPlacement placement) {
-        return FacePlacement$.MODULE$.customPlacement(placement);
+    @Override
+    public MicroblockClass microClass() {
+        return FaceMicroClass.INSTANCE;
     }
 
-    public static FaceMicroClass$ microClass() {
-        return FacePlacement$.MODULE$.microClass();
+    @Override
+    public PlacementGrid placementGrid() {
+        return FacePlacementGrid.INSTANCE;
     }
 
-    public static FacePlacementGrid$ placementGrid() {
-        return FacePlacement$.MODULE$.placementGrid();
+    @Override
+    public int opposite(int slot, int side) {
+        return slot ^ 1;
     }
 
-    public static int opposite(int slot, int side) {
-        return FacePlacement$.MODULE$.opposite(slot, side);
+    @Override
+    public boolean expand(int slot, int side) {
+        return sneakOpposite(slot, side);
     }
 
-    public static boolean expand(int slot, int side) {
-        return FacePlacement$.MODULE$.expand(slot, side);
-    }
-
-    public static boolean sneakOpposite(int slot, int side) {
-        return FacePlacement$.MODULE$.sneakOpposite(slot, side);
+    @Override
+    public boolean sneakOpposite(int slot, int side) {
+        return slot == (side ^ 1);
     }
 }

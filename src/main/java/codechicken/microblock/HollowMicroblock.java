@@ -12,9 +12,6 @@ import codechicken.multipart.TNormalOcclusion;
 public interface HollowMicroblock extends CommonMicroblock, TFacePart, TNormalOcclusion {
 
     @Override
-    HollowMicroClass$ microClass();
-
-    @Override
     Cuboid6 getBounds();
 
     @Override

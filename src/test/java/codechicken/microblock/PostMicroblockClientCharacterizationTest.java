@@ -352,7 +352,7 @@ class PostMicroblockClientCharacterizationTest {
         }
 
         @Override
-        public PostMicroClass$ microClass() {
+        public MicroblockClass microClass() {
             throw new AssertionError("class must not be read");
         }
 

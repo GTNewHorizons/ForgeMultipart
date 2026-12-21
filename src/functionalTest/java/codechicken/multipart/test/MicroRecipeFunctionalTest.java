@@ -24,7 +24,6 @@ import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.MicroRecipe;
 import codechicken.microblock.Saw;
 import codechicken.microblock.handler.MicroblockProxy;
-import scala.Tuple3;
 
 /**
  * Recipe behavior needs Forge startup because the item and material registries are initialized by the mod lifecycle.
@@ -62,9 +61,9 @@ class MicroRecipeFunctionalTest {
     @Test
     void recipeMetadataMaterialLookupAndCreationRoundTrip() {
         int material = glassMaterial();
-        ItemStack recipeOutput = MicroRecipe.getRecipeOutput();
+        ItemStack recipeOutput = MicroRecipe.INSTANCE.getRecipeOutput();
 
-        assertEquals(9, MicroRecipe.getRecipeSize());
+        assertEquals(9, MicroRecipe.INSTANCE.getRecipeSize());
         assertMicro(recipeOutput, 1, 0, 1, MicroMaterialRegistry.materialID("minecraft:stone"));
 
         ItemStack source = MicroMaterialRegistry.getMaterial(material).getItem();
@@ -93,8 +92,8 @@ class MicroRecipeFunctionalTest {
         assertMicro(MicroRecipe.getHollowResult(crafting), 8, 1, 1, material);
         assertStack(MicroRecipe.getGluingResult(crafting), 1, 0, 8, material);
         assertMicro(MicroRecipe.getCraftingResult(crafting), 8, 1, 1, material);
-        assertTrue(MicroRecipe.matches(crafting, null));
-        assertFalse(MicroRecipe.matches(grid(), null));
+        assertTrue(MicroRecipe.INSTANCE.matches(crafting, null));
+        assertFalse(MicroRecipe.INSTANCE.matches(grid(), null));
     }
 
     @Test
@@ -125,10 +124,7 @@ class MicroRecipeFunctionalTest {
         raw.setInventorySlotContents(3, MicroMaterialRegistry.getMaterial(material).getItem());
         raw.setInventorySlotContents(8, new ItemStack(laterSaw));
 
-        Tuple3<Saw, Object, Object> found = MicroRecipe.getSaw(raw);
-        assertSame(firstSaw, found._1());
-        assertEquals(0, ((Number) found._2()).intValue());
-        assertEquals(0, ((Number) found._3()).intValue());
+        assertNull(MicroRecipe.getThinningResult(raw));
         raw.setInventorySlotContents(8, null);
 
         assertStack(MicroRecipe.getThinningResult(raw), 2, 0, 4, material);

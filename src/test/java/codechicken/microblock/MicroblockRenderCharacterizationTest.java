@@ -6,9 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -25,7 +22,6 @@ import net.minecraft.util.IIcon;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -38,41 +34,10 @@ import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 
 class MicroblockRenderCharacterizationTest {
 
-    private static final Set<String> METHODS = signatures(
-            "face()Ljava/lang/ThreadLocal;",
-            "renderCuboid(Lcodechicken/lib/vec/Vector3;Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;ILcodechicken/lib/vec/Cuboid6;I)V",
-            "renderHighlight(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/MovingObjectPosition;Lcodechicken/microblock/CommonMicroClass;II)V",
-            "renderItem(Lcodechicken/microblock/Microblock;II)V");
-
-    @Test
-    void keepsFacadeAndCompanionSurfaces() throws Exception {
-        assertTrue(Modifier.isPublic(MicroblockRender.class.getModifiers()));
-        assertTrue(Modifier.isFinal(MicroblockRender.class.getModifiers()));
-        assertEquals(METHODS, publicDeclaredMethods(MicroblockRender.class));
-        assertEquals(0, MicroblockRender.class.getDeclaredFields().length);
-        for (Method method : MicroblockRender.class.getDeclaredMethods()) {
-            assertTrue(Modifier.isStatic(method.getModifiers()), method.toString());
-        }
-
-        assertTrue(Modifier.isPublic(MicroblockRender$.class.getModifiers()));
-        assertTrue(Modifier.isFinal(MicroblockRender$.class.getModifiers()));
-        assertEquals(METHODS, publicDeclaredMethods(MicroblockRender$.class));
-
-        Field module = MicroblockRender$.class.getField("MODULE$");
-        assertSame(MicroblockRender$.class, module.getType());
-        assertEquals(Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL, module.getModifiers());
-        assertSame(MicroblockRender$.MODULE$, module.get(null));
-
-        Field face = MicroblockRender$.class.getDeclaredField("face");
-        assertSame(ThreadLocal.class, face.getType());
-        assertEquals(Modifier.PRIVATE | Modifier.FINAL, face.getModifiers());
-        assertEquals(2, MicroblockRender$.class.getDeclaredFields().length);
-    }
-
     @Test
     void keepsBlockFacesThreadLocal() throws InterruptedException {
         ThreadLocal<BlockFace> faces = MicroblockRender.face();
-        assertSame(faces, MicroblockRender$.MODULE$.face());
+        assertSame(faces, MicroblockRender.face());
 
         BlockFace local = faces.get();
         assertSame(local, faces.get());
@@ -94,7 +59,7 @@ class MicroblockRenderCharacterizationTest {
         assertCalls(material.calls, 6, pos, 7, bounds);
 
         material.calls.clear();
-        MicroblockRender$.MODULE$.renderCuboid(pos, material, -1, bounds, 0b101010);
+        MicroblockRender.renderCuboid(pos, material, -1, bounds, 0b101010);
         assertCalls(material.calls, 3, pos, -1, bounds);
 
         material.calls.clear();
@@ -105,7 +70,7 @@ class MicroblockRenderCharacterizationTest {
     @Test
     void keepsTransformedClientCallsAndNoPlacementExit() throws IOException {
         ClassNode type = new ClassNode();
-        new ClassReader(MicroblockRender$.class.getName()).accept(type, 0);
+        new ClassReader(MicroblockRender.class.getName()).accept(type, 0);
 
         MethodNode item = method(type, "renderItem", "(Lcodechicken/microblock/Microblock;II)V");
         assertCall(item, Opcodes.INVOKEVIRTUAL, "codechicken/microblock/Microblock", "setShape", "(II)V");
@@ -126,7 +91,7 @@ class MicroblockRenderCharacterizationTest {
                 type,
                 "renderHighlight",
                 "(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/MovingObjectPosition;Lcodechicken/microblock/CommonMicroClass;II)V");
-        int placement = callIndex(highlight, "codechicken/microblock/MicroblockPlacement$", "apply");
+        int placement = callIndex(highlight, "codechicken/microblock/MicroblockPlacement", "apply");
         int earlyReturn = opcodeIndexAfter(highlight, Opcodes.RETURN, placement);
         int firstGlCall = ownerCallIndex(highlight, "org/lwjgl/opengl/GL11", placement);
         assertTrue(placement >= 0);
@@ -147,16 +112,6 @@ class MicroblockRenderCharacterizationTest {
             assertEquals(pass, call.pass);
             assertSame(bounds, call.bounds);
         }
-    }
-
-    private static Set<String> publicDeclaredMethods(Class<?> type) {
-        Set<String> methods = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                methods.add(method.getName() + Type.getMethodDescriptor(method));
-            }
-        }
-        return methods;
     }
 
     private static Set<String> signatures(String... signatures) {

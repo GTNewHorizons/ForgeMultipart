@@ -2,14 +2,10 @@ package codechicken.microblock;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
@@ -19,82 +15,13 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 
-import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.TFacePart;
 import codechicken.multipart.TNormalOcclusion;
 
 class HollowMicroblockCharacterizationTest {
 
-    private static final Set<String> PLACEMENT_FACADE_METHODS = signatures(
-            "customPlacement(Lcodechicken/microblock/MicroblockPlacement;)Lcodechicken/microblock/ExecutablePlacement;",
-            "expand(II)Z",
-            "microClass()Lcodechicken/microblock/HollowMicroClass$;",
-            "opposite(II)I",
-            "placementGrid()Lcodechicken/microblock/HollowPlacement$HollowPlacementGrid$;",
-            "sneakOpposite(II)Z");
-    private static final Set<String> PLACEMENT_COMPANION_METHODS = signatures(
-            "expand(II)Z",
-            "microClass()Lcodechicken/microblock/HollowMicroClass$;",
-            "microClass()Lcodechicken/microblock/MicroblockClass;",
-            "opposite(II)I",
-            "placementGrid()Lcodechicken/microblock/HollowPlacement$HollowPlacementGrid$;",
-            "placementGrid()Lcodechicken/microblock/PlacementGrid;",
-            "sneakOpposite(II)Z");
-    private static final Set<String> CLASS_FACADE_METHODS = signatures(
-            "baseTrait()Ljava/lang/String;",
-            "baseTraitId()I",
-            "clientTrait()Ljava/lang/String;",
-            "clientTraitId()I",
-            "create(ZI)Lcodechicken/microblock/Microblock;",
-            "createPart(Ljava/lang/String;Lcodechicken/lib/data/MCDataInput;)Lcodechicken/microblock/Microblock;",
-            "createPart(Ljava/lang/String;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/microblock/Microblock;",
-            "getClassId()I",
-            "getName()Ljava/lang/String;",
-            "getResistanceFactor()F",
-            "itemSlot()I",
-            "occBounds()[Lcodechicken/lib/vec/Cuboid6;",
-            "occBounds_$eq([Lcodechicken/lib/vec/Cuboid6;)V",
-            "pBoxes()[Lscala/collection/Seq;",
-            "pBoxes_$eq([Lscala/collection/Seq;)V",
-            "placementProperties()Lcodechicken/microblock/HollowPlacement$;",
-            "register()V",
-            "register(I)V");
-    private static final Set<String> CLASS_COMPANION_METHODS = signatures(
-            "baseTrait()Ljava/lang/String;",
-            "clientTrait()Ljava/lang/String;",
-            "getName()Ljava/lang/String;",
-            "getResistanceFactor()F",
-            "itemSlot()I",
-            "occBounds()[Lcodechicken/lib/vec/Cuboid6;",
-            "occBounds_$eq([Lcodechicken/lib/vec/Cuboid6;)V",
-            "pBoxes()[Lscala/collection/Seq;",
-            "pBoxes_$eq([Lscala/collection/Seq;)V",
-            "placementProperties()Lcodechicken/microblock/HollowPlacement$;",
-            "placementProperties()Lcodechicken/microblock/PlacementProperties;");
-
     @Test
-    void keepsFacadesNestedGridCompanionAndGeneratedTraitSurfaces() throws Exception {
-        assertFacade(HollowPlacement.class, PLACEMENT_FACADE_METHODS);
-        assertCompanion(HollowPlacement$.class, PlacementProperties.class, PLACEMENT_COMPANION_METHODS, 1);
-
-        Class<?> grid = HollowPlacement.HollowPlacementGrid$.class;
-        assertTrue(Modifier.isPublic(grid.getModifiers()));
-        assertFalse(Modifier.isFinal(grid.getModifiers()));
-        assertSame(FaceEdgeGrid.class, grid.getSuperclass());
-        assertEquals(0, publicDeclaredMethods(grid).size());
-        Field gridModule = grid.getField("MODULE$");
-        assertSame(grid, gridModule.getType());
-        assertTrue(Modifier.isStatic(gridModule.getModifiers()));
-        assertTrue(Modifier.isFinal(gridModule.getModifiers()));
-        assertEquals(1, grid.getDeclaredFields().length);
-        Constructor<?> constructor = grid.getConstructor();
-        assertTrue(Modifier.isPublic(constructor.getModifiers()));
-
-        assertFacade(HollowMicroClass.class, CLASS_FACADE_METHODS);
-        assertCompanion(HollowMicroClass$.class, CommonMicroClass.class, CLASS_COMPANION_METHODS, 3);
-        assertMutablePrivateArray(HollowMicroClass$.class.getDeclaredField("pBoxes"), scala.collection.Seq[].class);
-        assertMutablePrivateArray(HollowMicroClass$.class.getDeclaredField("occBounds"), Cuboid6[].class);
-
+    void keepsTraitInterfaces() {
         assertTrait(
                 HollowMicroblock.class,
                 new Class<?>[] { CommonMicroblock.class, TFacePart.class, TNormalOcclusion.class },
@@ -106,7 +33,6 @@ class HollowMicroblockCharacterizationTest {
                         "getOcclusionBoxes()Ljava/lang/Iterable;",
                         "getPartialOcclusionBoxes()Ljava/util/List;",
                         "getSubParts()Ljava/util/List;",
-                        "microClass()Lcodechicken/microblock/HollowMicroClass$;",
                         "occlusionTest(Lcodechicken/multipart/TMultiPart;)Z",
                         "redstoneConductionMap()I",
                         "solid(I)Z"));
@@ -125,58 +51,25 @@ class HollowMicroblockCharacterizationTest {
     }
 
     @Test
-    void keepsPlacementRulesAndNestedGridIdentity() {
-        HollowPlacement$ placement = HollowPlacement$.MODULE$;
-        assertSame(HollowPlacement.HollowPlacementGrid$.MODULE$, placement.placementGrid());
-        assertSame(HollowPlacement.HollowPlacementGrid$.MODULE$, HollowPlacement.placementGrid());
+    void keepsHollowPlacementRules() {
+        PlacementProperties placement = HollowPlacement.INSTANCE;
         assertNull(placement.customPlacement(null));
-        assertNull(HollowPlacement.customPlacement(null));
 
         for (int slot = -3; slot < 27; slot++) {
             for (int side = 0; side < 6; side++) {
                 assertEquals(slot ^ 1, placement.opposite(slot, side));
-                assertEquals(slot ^ 1, HollowPlacement.opposite(slot, side));
                 boolean opposite = slot == (side ^ 1);
                 assertEquals(opposite, placement.sneakOpposite(slot, side));
-                assertEquals(opposite, HollowPlacement.sneakOpposite(slot, side));
                 assertEquals(opposite, placement.expand(slot, side));
-                assertEquals(opposite, HollowPlacement.expand(slot, side));
             }
         }
-    }
-
-    private static void assertFacade(Class<?> type, Set<String> methods) {
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isFinal(type.getModifiers()));
-        assertSame(Object.class, type.getSuperclass());
-        assertEquals(0, type.getDeclaredFields().length);
-        assertEquals(methods, publicDeclaredMethods(type));
-    }
-
-    private static void assertCompanion(Class<?> type, Class<?> superclass, Set<String> methods, int fieldCount)
-            throws Exception {
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isFinal(type.getModifiers()));
-        assertSame(superclass, type.getSuperclass());
-        assertEquals(methods, publicDeclaredMethods(type));
-        Field module = type.getField("MODULE$");
-        assertSame(type, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertEquals(fieldCount, type.getDeclaredFields().length);
-    }
-
-    private static void assertMutablePrivateArray(Field field, Class<?> type) {
-        assertSame(type, field.getType());
-        assertTrue(Modifier.isPrivate(field.getModifiers()));
-        assertFalse(Modifier.isFinal(field.getModifiers()));
     }
 
     private static void assertTrait(Class<?> type, Class<?>[] interfaces, Set<String> methods) {
         assertTrue(type.isInterface());
         assertArrayEquals(interfaces, type.getInterfaces());
         Set<String> declared = publicDeclaredMethods(type);
-        // Java interfaces carry covariant bridges as synthetic defaults; Scala traits did not.
+        // Covariant overrides leave synthetic bridges on the interface.
         for (Method method : type.getDeclaredMethods())
             if (method.isBridge()) declared.remove(method.getName() + Type.getMethodDescriptor(method));
         assertEquals(methods, declared);

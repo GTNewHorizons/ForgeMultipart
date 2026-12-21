@@ -1,14 +1,11 @@
 package codechicken.microblock;
 
+import java.util.Collections;
 import java.util.List;
 
 import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.NormalOcclusionTest;
 import codechicken.multipart.TMultiPart;
-import scala.Predef$;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
-import scala.collection.Seq$;
 
 /** Post behavior behind {@link PostMicroblockTrait}. */
 final class PostMicroblockTraitLogic {
@@ -19,10 +16,8 @@ final class PostMicroblockTraitLogic {
         return PostMicroClass.aBounds()[((Microblock) part).shape()];
     }
 
-    @SuppressWarnings("unchecked")
     static List<Cuboid6> getOcclusionBoxes(PostMicroblock part) {
-        return JavaConversions.seqAsJavaList(
-                (Seq<Cuboid6>) Seq$.MODULE$.apply(Predef$.MODULE$.wrapRefArray(new Cuboid6[] { part.getBounds() })));
+        return Collections.singletonList(part.getBounds());
     }
 
     static List<Cuboid6> getPartialOcclusionBoxes(PostMicroblock part) {
@@ -47,7 +42,7 @@ final class PostMicroblockTraitLogic {
     }
 
     static float getResistanceFactor(PostMicroblock part) {
-        return PostMicroClass.getResistanceFactor();
+        return PostMicroClass.INSTANCE.getResistanceFactor();
     }
 
     static boolean canPlaceTorchOnTop(PostMicroblock part) {

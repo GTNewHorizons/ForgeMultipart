@@ -18,7 +18,7 @@ import net.minecraftforge.oredict.OreDictionary;
 
 import org.junit.jupiter.api.Test;
 
-import codechicken.microblock.MicroRecipe$;
+import codechicken.microblock.MicroRecipe;
 import codechicken.microblock.handler.MicroblockMod;
 import codechicken.microblock.handler.MicroblockProxy;
 import codechicken.microblock.handler.MicroblockProxy_clientImpl;
@@ -56,7 +56,7 @@ class MicroblockProxyFunctionalTest {
 
         @SuppressWarnings("unchecked")
         List<IRecipe> recipes = CraftingManager.getInstance().getRecipeList();
-        int microRecipe = recipes.indexOf(MicroRecipe$.MODULE$);
+        int microRecipe = recipes.indexOf(MicroRecipe.INSTANCE);
         int stoneRod = recipeIndex(recipes, MicroblockProxy.stoneRod(), 4);
         int sawStone = recipeIndex(recipes, MicroblockProxy.sawStone(), 1);
         int sawIron = recipeIndex(recipes, MicroblockProxy.sawIron(), 1);

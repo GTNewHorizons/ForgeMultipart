@@ -1,73 +1,68 @@
 package codechicken.microblock;
 
-import net.minecraft.nbt.NBTTagCompound;
-
-import codechicken.lib.data.MCDataInput;
 import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Rotation;
+import codechicken.lib.vec.Transformation;
+import codechicken.lib.vec.Vector3;
 
-public class FaceMicroClass {
+/** Face covers: the shape class and its static bounds. */
+public final class FaceMicroClass {
 
-    public static int baseTraitId() {
-        return FaceMicroClass$.MODULE$.baseTraitId();
+    public static final CommonMicroClass INSTANCE = new Type();
+
+    private static final Cuboid6[] aBounds = new Cuboid6[256];
+
+    static {
+        for (int side = 0; side < 6; side++) {
+            Transformation transform = Rotation.sideRotations[side].at(Vector3.center);
+            for (int thickness = 1; thickness < 8; thickness++) {
+                double distance = thickness / 8D;
+                aBounds[thickness << 4 | side] = new Cuboid6(0, 0, 0, 1, distance, 1).apply(transform);
+            }
+        }
     }
 
-    public static int clientTraitId() {
-        return FaceMicroClass$.MODULE$.clientTraitId();
-    }
-
-    public static void register() {
-        FaceMicroClass$.MODULE$.register();
-    }
-
-    public static Microblock create(boolean client, int material) {
-        return FaceMicroClass$.MODULE$.create(client, material);
-    }
-
-    public static Microblock createPart(String name, MCDataInput packet) {
-        return FaceMicroClass$.MODULE$.createPart(name, packet);
-    }
-
-    public static Microblock createPart(String name, NBTTagCompound nbt) {
-        return FaceMicroClass$.MODULE$.createPart(name, nbt);
-    }
+    private FaceMicroClass() {}
 
     public static int getClassId() {
-        return FaceMicroClass$.MODULE$.getClassId();
+        return INSTANCE.getClassId();
     }
 
-    public static void register(int id) {
-        FaceMicroClass$.MODULE$.register(id);
-    }
-
+    /** Shared part bounds, indexed by {@link Microblock#shape()}. Copy a box before changing it. */
     public static Cuboid6[] aBounds() {
-        return FaceMicroClass$.MODULE$.aBounds();
+        return aBounds;
     }
 
-    public static void aBounds_$eq(Cuboid6[] bounds) {
-        FaceMicroClass$.MODULE$.aBounds_$eq(bounds);
-    }
+    private static final class Type extends CommonMicroClass {
 
-    public static String getName() {
-        return FaceMicroClass$.MODULE$.getName();
-    }
+        @Override
+        public String getName() {
+            return "mcr_face";
+        }
 
-    public static int itemSlot() {
-        return FaceMicroClass$.MODULE$.itemSlot();
-    }
+        @Override
+        public int itemSlot() {
+            return 3;
+        }
 
-    public static String baseTrait() {
-        return FaceMicroClass$.MODULE$.baseTrait();
-    }
+        @Override
+        public String baseTrait() {
+            return "codechicken.microblock.FaceMicroblockTrait";
+        }
 
-    public static String clientTrait() {
-        return FaceMicroClass$.MODULE$.clientTrait();
-    }
+        @Override
+        public String clientTrait() {
+            return "codechicken.microblock.FaceMicroblockClientTrait";
+        }
 
-    public static FacePlacement$ placementProperties() {
-        return FaceMicroClass$.MODULE$.placementProperties();
-    }
+        @Override
+        public PlacementProperties placementProperties() {
+            return FacePlacement.INSTANCE;
+        }
 
-    public static float getResistanceFactor() {
-        return FaceMicroClass$.MODULE$.getResistanceFactor();
+        @Override
+        public float getResistanceFactor() {
+            return 1;
+        }
     }
 }

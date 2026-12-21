@@ -13,13 +13,11 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.client.IItemRenderer;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,7 +32,6 @@ import org.objectweb.asm.tree.MethodNode;
 
 import codechicken.lib.config.ConfigFile;
 import codechicken.lib.config.ConfigTag;
-import codechicken.lib.render.CCModel;
 import codechicken.microblock.examples.SawStrengthExample;
 
 class ItemSawCharacterizationTest {
@@ -46,17 +43,9 @@ class ItemSawCharacterizationTest {
             "harvestLevel()I",
             "hasContainerItem()Z",
             "setHarvestLevel(I)V");
-    private static final Set<String> RENDERER_METHODS = signatures(
-            "blade()Lcodechicken/lib/render/CCModel;",
-            "handle()Lcodechicken/lib/render/CCModel;",
-            "handleRenderType(Lnet/minecraft/item/ItemStack;Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;)Z",
-            "holder()Lcodechicken/lib/render/CCModel;",
-            "models()Ljava/util/Map;",
-            "renderItem(Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;Lnet/minecraft/item/ItemStack;Lscala/collection/Seq;)V",
-            "shouldUseRenderHelper(Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;Lnet/minecraft/item/ItemStack;Lnet/minecraftforge/client/IItemRenderer$ItemRendererHelper;)Z");
 
     @Test
-    void keepsItemAndRendererSurfaces() throws Exception {
+    void keepsTheItemSurface() throws Exception {
         assertTrue(Modifier.isPublic(ItemSaw.class.getModifiers()));
         assertFalse(Modifier.isFinal(ItemSaw.class.getModifiers()));
         assertEquals(ITEM_METHODS, publicDeclaredMethods(ItemSaw.class));
@@ -73,32 +62,6 @@ class ItemSawCharacterizationTest {
         assertFalse(Modifier.isFinal(harvestLevel.getModifiers()));
         assertEquals(1, ItemSaw.class.getDeclaredFields().length);
 
-        assertTrue(Modifier.isPublic(ItemSawRenderer.class.getModifiers()));
-        assertTrue(Modifier.isFinal(ItemSawRenderer.class.getModifiers()));
-        assertEquals(RENDERER_METHODS, publicDeclaredMethods(ItemSawRenderer.class));
-        assertEquals(0, ItemSawRenderer.class.getDeclaredFields().length);
-        for (Method method : ItemSawRenderer.class.getDeclaredMethods()) {
-            assertTrue(Modifier.isStatic(method.getModifiers()), method.toString());
-        }
-
-        assertTrue(Modifier.isPublic(ItemSawRenderer$.class.getModifiers()));
-        assertTrue(Modifier.isFinal(ItemSawRenderer$.class.getModifiers()));
-        assertEquals(Arrays.asList(IItemRenderer.class), Arrays.asList(ItemSawRenderer$.class.getInterfaces()));
-        Set<String> companionMethods = new TreeSet<>(RENDERER_METHODS);
-        companionMethods.add(
-                "renderItem(Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;Lnet/minecraft/item/ItemStack;[Ljava/lang/Object;)V");
-        assertEquals(companionMethods, publicDeclaredMethods(ItemSawRenderer$.class));
-
-        assertField(
-                ItemSawRenderer$.class,
-                "MODULE$",
-                ItemSawRenderer$.class,
-                Modifier.PUBLIC | Modifier.STATIC | Modifier.FINAL);
-        assertField(ItemSawRenderer$.class, "models", Map.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField(ItemSawRenderer$.class, "handle", CCModel.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField(ItemSawRenderer$.class, "holder", CCModel.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField(ItemSawRenderer$.class, "blade", CCModel.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertEquals(5, ItemSawRenderer$.class.getDeclaredFields().length);
     }
 
     @Test
@@ -168,7 +131,7 @@ class ItemSawCharacterizationTest {
     @Test
     void keepsRendererSelectionAndUnsupportedTypeNoOp() throws IOException {
         ClassNode type = new ClassNode();
-        new ClassReader(ItemSawRenderer$.class.getName()).accept(type, 0);
+        new ClassReader(ItemSawRenderer.class.getName()).accept(type, 0);
 
         MethodNode handles = method(
                 type,
@@ -192,7 +155,7 @@ class ItemSawCharacterizationTest {
         MethodNode render = method(
                 type,
                 "renderItem",
-                "(Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;Lnet/minecraft/item/ItemStack;Lscala/collection/Seq;)V");
+                "(Lnet/minecraftforge/client/IItemRenderer$ItemRenderType;Lnet/minecraft/item/ItemStack;[Ljava/lang/Object;)V");
         String enumOwner = "net/minecraftforge/client/IItemRenderer$ItemRenderType";
         String enumDescriptor = "L" + enumOwner + ";";
         for (String renderType : Arrays.asList("INVENTORY", "ENTITY", "EQUIPPED_FIRST_PERSON", "EQUIPPED")) {
@@ -209,12 +172,6 @@ class ItemSawCharacterizationTest {
             sawTag.getTag("durability").setIntValue(durability);
         }
         return new ItemSaw(sawTag, harvestLevel);
-    }
-
-    private static void assertField(Class<?> owner, String name, Class<?> type, int modifiers) throws Exception {
-        Field field = owner.getDeclaredField(name);
-        assertSame(type, field.getType());
-        assertEquals(modifiers, field.getModifiers());
     }
 
     private static Set<String> publicDeclaredMethods(Class<?> type) {

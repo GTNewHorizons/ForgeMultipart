@@ -1,5 +1,6 @@
 package codechicken.microblock;
 
+import java.util.Collections;
 import java.util.List;
 
 import net.minecraft.init.Blocks;
@@ -8,10 +9,6 @@ import net.minecraft.util.IIcon;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
-import scala.Predef$;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
-import scala.collection.Seq$;
 
 /** Implementation behind the common microblock traits. */
 final class MicroblockTraitLogic {
@@ -56,10 +53,8 @@ final class MicroblockTraitLogic {
         return 1 << part.getSlot();
     }
 
-    @SuppressWarnings("unchecked")
     static List<Cuboid6> getPartialOcclusionBoxes(CommonMicroblock part) {
-        return JavaConversions.seqAsJavaList(
-                (Seq<Cuboid6>) Seq$.MODULE$.apply(Predef$.MODULE$.wrapRefArray(new Cuboid6[] { part.getBounds() })));
+        return Collections.singletonList(part.getBounds());
     }
 
     static int itemClassID(CommonMicroblock part) {

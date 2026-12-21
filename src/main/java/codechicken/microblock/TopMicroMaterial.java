@@ -11,10 +11,6 @@ import codechicken.lib.vec.Vector3;
 
 public class TopMicroMaterial extends BlockMicroMaterial {
 
-    public static int $lessinit$greater$default$2() {
-        return TopMicroMaterial$.MODULE$.$lessinit$greater$default$2();
-    }
-
     public TopMicroMaterial(Block block, int meta) {
         super(block, meta);
     }
@@ -27,7 +23,7 @@ public class TopMicroMaterial extends BlockMicroMaterial {
             icons = (UVTransformation) new UVTranslation(0, bounds.max.y - 1).$plus$plus(icons);
         }
 
-        MaterialRenderHelper$.MODULE$.start(pos, pass, icons).blockColour(getColour(pass)).lighting()
+        MaterialRenderHelper.start(pos, pass, icons).blockColour(getColour(pass)).lighting()
                 .blockAndMeta(block(), meta()).render();
     }
 }

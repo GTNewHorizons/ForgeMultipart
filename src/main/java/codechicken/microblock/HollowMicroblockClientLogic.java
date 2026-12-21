@@ -18,7 +18,6 @@ import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.multipart.TMultiPart;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
-import scala.MatchError;
 
 /** Client rendering behind {@link HollowMicroblockClientTrait}. */
 final class HollowMicroblockClientLogic {
@@ -137,7 +136,7 @@ final class HollowMicroblockClientLogic {
                 f.render(pos, material, pass, new Cuboid6(x1, y1, z1, x2, d1, z2), sideMask & 0x3d | 2 | internalMask);
                 break;
             default:
-                throw new MatchError(slot);
+                throw new IllegalArgumentException("Invalid face slot: " + slot);
         }
     }
 

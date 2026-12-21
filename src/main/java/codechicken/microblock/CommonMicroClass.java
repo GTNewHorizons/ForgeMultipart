@@ -2,18 +2,28 @@ package codechicken.microblock;
 
 public abstract class CommonMicroClass extends MicroblockClass {
 
+    private static final CommonMicroClass[] classes = new CommonMicroClass[256];
+
     private int classId;
 
     public static CommonMicroClass[] classes() {
-        return CommonMicroClass$.MODULE$.classes();
+        return classes;
     }
 
     public static CommonMicroClass getMicroClass(int modelId) {
-        return CommonMicroClass$.MODULE$.getMicroClass(modelId);
+        return classes[modelId >> 8];
     }
 
     public static void registerMicroClass(CommonMicroClass microClass, int id) {
-        CommonMicroClass$.MODULE$.registerMicroClass(microClass, id);
+        if (classes[id] != null) {
+            throw new IllegalArgumentException(
+                    "Microblock class id " + id
+                            + " is already taken by "
+                            + classes[id].getName()
+                            + " when adding "
+                            + microClass.getName());
+        }
+        classes[id] = microClass;
     }
 
     public int getClassId() {
@@ -27,6 +37,6 @@ public abstract class CommonMicroClass extends MicroblockClass {
     public void register(int id) {
         register();
         classId = id;
-        CommonMicroClass$.MODULE$.registerMicroClass(this, id);
+        registerMicroClass(this, id);
     }
 }

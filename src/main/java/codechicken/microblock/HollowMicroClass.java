@@ -1,84 +1,87 @@
 package codechicken.microblock;
 
-import net.minecraft.nbt.NBTTagCompound;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
-import codechicken.lib.data.MCDataInput;
 import codechicken.lib.vec.Cuboid6;
-import scala.collection.Seq;
+import codechicken.lib.vec.Rotation;
+import codechicken.lib.vec.Transformation;
+import codechicken.lib.vec.Vector3;
 
+/** Hollow covers: the shape class and its static bounds. */
 public final class HollowMicroClass {
+
+    public static final CommonMicroClass INSTANCE = new Type();
+
+    @SuppressWarnings("unchecked")
+    private static final List<Cuboid6>[] pBoxes = new List[256];
+    private static final Cuboid6[] occBounds = new Cuboid6[256];
+
+    static {
+        for (int side = 0; side < 6; side++) {
+            Transformation transform = Rotation.sideRotations[side].at(Vector3.center);
+            for (int size = 1; size < 8; size++) {
+                double thickness = size / 8D;
+                double width = 1 / 8D;
+                int shape = size << 4 | side;
+                pBoxes[shape] = Collections.unmodifiableList(
+                        Arrays.asList(
+                                new Cuboid6(0, 0, 0, width, thickness, 1).apply(transform),
+                                new Cuboid6(1 - width, 0, 0, 1, thickness, 1).apply(transform),
+                                new Cuboid6(width, 0, 0, 1 - width, thickness, width).apply(transform),
+                                new Cuboid6(width, 0, 1 - width, 1 - width, thickness, 1).apply(transform)));
+                occBounds[shape] = new Cuboid6(1 / 8D, 0, 1 / 8D, 7 / 8D, thickness, 7 / 8D).apply(transform);
+            }
+        }
+    }
 
     private HollowMicroClass() {}
 
-    public static int baseTraitId() {
-        return HollowMicroClass$.MODULE$.baseTraitId();
-    }
-
-    public static int clientTraitId() {
-        return HollowMicroClass$.MODULE$.clientTraitId();
-    }
-
-    public static void register() {
-        HollowMicroClass$.MODULE$.register();
-    }
-
-    public static Microblock create(boolean client, int material) {
-        return HollowMicroClass$.MODULE$.create(client, material);
-    }
-
-    public static Microblock createPart(String name, MCDataInput packet) {
-        return HollowMicroClass$.MODULE$.createPart(name, packet);
-    }
-
-    public static Microblock createPart(String name, NBTTagCompound nbt) {
-        return HollowMicroClass$.MODULE$.createPart(name, nbt);
-    }
-
     public static int getClassId() {
-        return HollowMicroClass$.MODULE$.getClassId();
+        return INSTANCE.getClassId();
     }
 
-    public static void register(int id) {
-        HollowMicroClass$.MODULE$.register(id);
+    /** The four walls of each shape around its widest hole, indexed by {@link Microblock#shape()}. */
+    public static List<Cuboid6>[] pBoxes() {
+        return pBoxes;
     }
 
-    public static Seq<Cuboid6>[] pBoxes() {
-        return HollowMicroClass$.MODULE$.pBoxes();
-    }
-
-    public static void pBoxes_$eq(Seq<Cuboid6>[] bounds) {
-        HollowMicroClass$.MODULE$.pBoxes_$eq(bounds);
-    }
-
+    /** The bounds of each shape inside its outer rim, indexed by {@link Microblock#shape()}. */
     public static Cuboid6[] occBounds() {
-        return HollowMicroClass$.MODULE$.occBounds();
+        return occBounds;
     }
 
-    public static void occBounds_$eq(Cuboid6[] bounds) {
-        HollowMicroClass$.MODULE$.occBounds_$eq(bounds);
-    }
+    private static final class Type extends CommonMicroClass {
 
-    public static String getName() {
-        return HollowMicroClass$.MODULE$.getName();
-    }
+        @Override
+        public String getName() {
+            return "mcr_hllw";
+        }
 
-    public static String baseTrait() {
-        return HollowMicroClass$.MODULE$.baseTrait();
-    }
+        @Override
+        public String baseTrait() {
+            return "codechicken.microblock.HollowMicroblockTrait";
+        }
 
-    public static String clientTrait() {
-        return HollowMicroClass$.MODULE$.clientTrait();
-    }
+        @Override
+        public String clientTrait() {
+            return "codechicken.microblock.HollowMicroblockClientTrait";
+        }
 
-    public static int itemSlot() {
-        return HollowMicroClass$.MODULE$.itemSlot();
-    }
+        @Override
+        public int itemSlot() {
+            return 3;
+        }
 
-    public static HollowPlacement$ placementProperties() {
-        return HollowMicroClass$.MODULE$.placementProperties();
-    }
+        @Override
+        public PlacementProperties placementProperties() {
+            return HollowPlacement.INSTANCE;
+        }
 
-    public static float getResistanceFactor() {
-        return HollowMicroClass$.MODULE$.getResistanceFactor();
+        @Override
+        public float getResistanceFactor() {
+            return 1;
+        }
     }
 }

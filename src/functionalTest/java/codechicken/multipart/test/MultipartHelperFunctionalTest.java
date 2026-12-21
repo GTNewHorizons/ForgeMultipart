@@ -27,13 +27,11 @@ import org.junit.jupiter.api.Test;
 import codechicken.lib.data.MCDataInput;
 import codechicken.lib.packet.PacketCustom;
 import codechicken.lib.vec.Cuboid6;
-import codechicken.microblock.FaceMicroClass$;
+import codechicken.microblock.FaceMicroClass;
 import codechicken.microblock.HollowMicroClass;
-import codechicken.microblock.HollowMicroClass$;
 import codechicken.microblock.HollowMicroblockClient;
 import codechicken.microblock.MicroblockGenerator;
 import codechicken.microblock.PostMicroClass;
-import codechicken.microblock.PostMicroClass$;
 import codechicken.microblock.PostMicroblockClient;
 import codechicken.multipart.MultiPartRegistry;
 import codechicken.multipart.MultipartHelper;
@@ -79,13 +77,17 @@ class MultipartHelperFunctionalTest {
         }, WORLD_DEPENDENT_PART);
         registerPreviewFactory(
                 PREVIEW_SERVER_FACE,
-                () -> MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false));
+                () -> MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false));
         registerPreviewFactory(
                 PREVIEW_HOLLOW_PROBE,
-                () -> ClientMicroblocks.create(HollowMicroClass$.MODULE$, HollowMicroClass.clientTrait(), 0));
+                () -> ClientMicroblocks.create(
+                        HollowMicroClass.INSTANCE,
+                        ClientMicroblocks.clientTrait(HollowMicroClass.INSTANCE),
+                        0));
         registerPreviewFactory(
                 PREVIEW_POST_PROBE,
-                () -> ClientMicroblocks.create(PostMicroClass$.MODULE$, PostMicroClass.clientTrait(), 0));
+                () -> ClientMicroblocks
+                        .create(PostMicroClass.INSTANCE, ClientMicroblocks.clientTrait(PostMicroClass.INSTANCE), 0));
     }
 
     @Test

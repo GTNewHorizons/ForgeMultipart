@@ -10,8 +10,8 @@ import codechicken.multipart.TMultiPart;
 public abstract class HollowMicroblockTrait extends CommonMicroblockTrait implements HollowMicroblock {
 
     @Override
-    public HollowMicroClass$ microClass() {
-        return HollowMicroClass$.MODULE$;
+    public CommonMicroClass microClass() {
+        return HollowMicroClass.INSTANCE;
     }
 
     @Override

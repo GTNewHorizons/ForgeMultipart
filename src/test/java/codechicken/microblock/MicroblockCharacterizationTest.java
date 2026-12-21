@@ -52,7 +52,6 @@ class MicroblockCharacterizationTest {
 
     private static final String MATERIAL_NAME = "test:microblock_base";
     private static final Set<String> BASE_METHODS = signatures(
-            "$lessinit$greater$default$1()I",
             "doesTick()Z",
             "drawBreaking(Lnet/minecraft/client/renderer/RenderBlocks;)V",
             "explosionResistance(Lnet/minecraft/entity/Entity;)F",
@@ -104,18 +103,18 @@ class MicroblockCharacterizationTest {
     @BeforeAll
     static void registerMaterialAndAllocateClass() throws Exception {
         if (MicroMaterialRegistry.getMaterial(MissingMicroMaterial.key()) == null) {
-            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial$.MODULE$, MissingMicroMaterial.key());
+            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial.INSTANCE, MissingMicroMaterial.key());
         }
         if (MicroMaterialRegistry.getMaterial(MATERIAL_NAME) == null) {
             MicroMaterialRegistry.registerMaterial(MATERIAL, MATERIAL_NAME);
         }
-        MicroMaterialRegistry$.MODULE$.setupIDMap();
+        MicroMaterialRegistry.setupIDMap();
         materialId = MicroMaterialRegistry.materialID(MATERIAL_NAME);
         microClass = allocateInstance(TestMicroClass.class);
     }
 
     @Test
-    void keepsTheBaseCompanionAndThreeMixinSurfaces() throws Exception {
+    void keepsTheBaseAndThreeTraitInterfaceSurfaces() throws Exception {
         assertTrue(Modifier.isPublic(Microblock.class.getModifiers()));
         assertTrue(Modifier.isAbstract(Microblock.class.getModifiers()));
         assertSame(TMultiPart.class, Microblock.class.getSuperclass());
@@ -126,15 +125,6 @@ class MicroblockCharacterizationTest {
         assertField(Microblock.class, "material", int.class);
         assertField(Microblock.class, "shape", byte.class);
         assertEquals(2, Microblock.class.getDeclaredFields().length);
-
-        assertTrue(Modifier.isFinal(Microblock$.class.getModifiers()));
-        assertEquals(signatures("$lessinit$greater$default$1()I"), publicDeclaredMethods(Microblock$.class));
-        Field module = Microblock$.class.getField("MODULE$");
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertSame(Microblock$.MODULE$, module.get(null));
-        assertEquals(0, Microblock.$lessinit$greater$default$1());
-        assertEquals(0, Microblock$.MODULE$.$lessinit$greater$default$1());
 
         assertTrait(
                 MicroblockClient.class,

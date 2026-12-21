@@ -7,9 +7,6 @@ import codechicken.multipart.TFacePart;
 public interface FaceMicroblock extends CommonMicroblock, TFacePart {
 
     @Override
-    FaceMicroClass$ microClass();
-
-    @Override
     Cuboid6 getBounds();
 
     @Override

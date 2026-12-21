@@ -1,5 +1,6 @@
 package codechicken.multipart.test;
 
+import java.lang.reflect.Method;
 import java.util.BitSet;
 
 import codechicken.lib.vec.Cuboid6;
@@ -16,6 +17,17 @@ import codechicken.microblock.TMicroOcclusionClient;
 final class ClientMicroblocks {
 
     private ClientMicroblocks() {}
+
+    /** The concrete shape classes keep their overrides, so only the call through MicroblockClass has to be avoided. */
+    static String clientTrait(MicroblockClass type) {
+        try {
+            Method clientTrait = type.getClass().getDeclaredMethod("clientTrait");
+            clientTrait.setAccessible(true);
+            return (String) clientTrait.invoke(type);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
 
     static Microblock create(MicroblockClass type, String clientTrait, int material) {
         BitSet traits = new BitSet();

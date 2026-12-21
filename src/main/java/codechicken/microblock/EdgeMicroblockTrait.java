@@ -11,8 +11,8 @@ public abstract class EdgeMicroblockTrait extends CommonMicroblockTrait implemen
     }
 
     @Override
-    public EdgeMicroClass$ microClass() {
-        return EdgeMicroClass$.MODULE$;
+    public CommonMicroClass microClass() {
+        return EdgeMicroClass.INSTANCE;
     }
 
     @Override

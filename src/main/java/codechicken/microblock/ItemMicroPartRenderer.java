@@ -3,28 +3,67 @@ package codechicken.microblock;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.MovingObjectPosition;
+import net.minecraftforge.client.IItemRenderer;
 import net.minecraftforge.client.IItemRenderer.ItemRenderType;
 import net.minecraftforge.client.IItemRenderer.ItemRendererHelper;
 
-import scala.collection.Seq;
+import org.lwjgl.opengl.GL11;
 
-public final class ItemMicroPartRenderer {
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.render.TextureUtils;
+import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
+
+public final class ItemMicroPartRenderer implements IItemRenderer {
+
+    public static final ItemMicroPartRenderer INSTANCE = new ItemMicroPartRenderer();
 
     private ItemMicroPartRenderer() {}
 
-    public static boolean handleRenderType(ItemStack item, ItemRenderType type) {
-        return ItemMicroPartRenderer$.MODULE$.handleRenderType(item, type);
+    @Override
+    public boolean handleRenderType(ItemStack item, ItemRenderType type) {
+        return true;
     }
 
-    public static boolean shouldUseRenderHelper(ItemRenderType type, ItemStack item, ItemRendererHelper helper) {
-        return ItemMicroPartRenderer$.MODULE$.shouldUseRenderHelper(type, item, helper);
+    @Override
+    public boolean shouldUseRenderHelper(ItemRenderType type, ItemStack item, ItemRendererHelper helper) {
+        return true;
     }
 
-    public static void renderItem(ItemRenderType type, ItemStack item, Seq<Object> data) {
-        ItemMicroPartRenderer$.MODULE$.renderItem(type, item, data);
+    @Override
+    public void renderItem(ItemRenderType type, ItemStack item, Object... data) {
+        IMicroMaterial material = ItemMicroPart.getMaterial(item);
+        CommonMicroClass mcrClass = CommonMicroClass.getMicroClass(item.getItemDamage());
+        int size = item.getItemDamage() & 0xFF;
+        if (material == null || mcrClass == null) {
+            return;
+        }
+
+        GL11.glPushMatrix();
+        if (type == ItemRenderType.ENTITY) {
+            GL11.glScaled(0.5, 0.5, 0.5);
+        }
+        if (type == ItemRenderType.INVENTORY || type == ItemRenderType.ENTITY) {
+            GL11.glTranslatef(-0.5F, -0.5F, -0.5F);
+        }
+        TextureUtils.bindAtlas(0);
+        CCRenderState state = CCRenderState.instance();
+        state.resetInstance();
+        state.useNormals = true;
+        state.pullLightmapInstance();
+        state.startDrawingInstance();
+        Microblock part = mcrClass.create(true, ItemMicroPart.getMaterialID(item));
+        MicroblockRender.renderItem(part, size, mcrClass.itemSlot());
+        state.drawInstance();
+        GL11.glPopMatrix();
     }
 
     public static boolean renderHighlight(EntityPlayer player, ItemStack stack, MovingObjectPosition hit) {
-        return ItemMicroPartRenderer$.MODULE$.renderHighlight(player, stack, hit);
+        int material = ItemMicroPart.getMaterialID(stack);
+        CommonMicroClass mcrClass = CommonMicroClass.getMicroClass(stack.getItemDamage());
+        int size = stack.getItemDamage() & 0xFF;
+        if (material < 0 || mcrClass == null) {
+            return false;
+        }
+        return MicroMaterialRegistry.renderHighlight(player, hit, mcrClass, size, material);
     }
 }

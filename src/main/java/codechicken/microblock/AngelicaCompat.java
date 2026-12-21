@@ -6,30 +6,21 @@ import net.minecraft.client.renderer.Tessellator;
 
 import com.gtnewhorizon.gtnhlib.client.renderer.CapturingTessellator;
 
-import scala.Unit$;
-import scala.runtime.BoxedUnit;
-
 public class AngelicaCompat {
 
-    public Object setShaderMaterialOverride(Block block, int meta) {
+    public void setShaderMaterialOverride(Block block, int meta) {
         try {
             if (Tessellator.instance instanceof CapturingTessellator) {
                 Iris.setShaderMaterialOverride(block, meta);
             }
-            return BoxedUnit.UNIT;
-        } catch (ClassCastException ignored) {
-            return Unit$.MODULE$;
-        }
+        } catch (ClassCastException ignored) {}
     }
 
-    public Object resetShaderMaterialOverride() {
+    public void resetShaderMaterialOverride() {
         try {
             if (Tessellator.instance instanceof CapturingTessellator) {
                 Iris.resetShaderMaterialOverride();
             }
-            return BoxedUnit.UNIT;
-        } catch (ClassCastException ignored) {
-            return Unit$.MODULE$;
-        }
+        } catch (ClassCastException ignored) {}
     }
 }

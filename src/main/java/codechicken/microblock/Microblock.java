@@ -27,10 +27,6 @@ public abstract class Microblock extends TMultiPart implements TCuboidPart {
     private int material;
     private byte shape;
 
-    public static int $lessinit$greater$default$1() {
-        return Microblock$.MODULE$.$lessinit$greater$default$1();
-    }
-
     public Microblock(int material) {
         this.material = material;
     }
