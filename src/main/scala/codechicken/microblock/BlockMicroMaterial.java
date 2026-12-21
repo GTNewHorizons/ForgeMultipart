@@ -166,12 +166,22 @@ public class BlockMicroMaterial implements IMicroMaterial {
     }
 
     public int getColour(int pass) {
+        Block materialBlock = block();
+        int materialMeta = meta();
+
         if (pass == -1) {
-            return (block().getBlockColor() << 8) | 0xFF;
+            return (materialBlock.getRenderColor(materialMeta) << 8) | 0xFF;
         }
         CCRenderState state = CCRenderState.instance();
         BlockCoord pos = state.lightMatrix.pos;
-        return (block().colorMultiplier(state.lightMatrix.access, pos.x, pos.y, pos.z) << 8) | 0xFF;
+        IBlockAccess materialAccess = new MaterialBlockAccess(
+                state.lightMatrix.access,
+                materialBlock,
+                materialMeta,
+                pos.x,
+                pos.y,
+                pos.z);
+        return (materialBlock.colorMultiplier(materialAccess, pos.x, pos.y, pos.z) << 8) | 0xFF;
     }
 
     @Override
