@@ -3,13 +3,13 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
 == CONSUMERS ==
   146	ProjRed-4.13.6-GTNH.jar
   38	extrautilities-1.2.12.jar
-  18	OpenComputers-1.13.5-GTNH.jar
+  18	OpenComputers-1.13.6-GTNH.jar
   18	ProjectBlue-1.3.3-GTNH.jar
-  9	appliedenergistics2-1.0.27.jar
+  9	appliedenergistics2-1.0.29.jar
   7	buildcraft-compat-7.2.0.jar
   6	ForgeRelocationFMP-0.3.1.jar
-  5	gregtech-5.09.55.88.jar
-  4	Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+  5	gregtech-5.09.55.98.jar
+  4	Schematica-1.13.5-GTNH.jar
   4	ThaumicTinkerer-2.13.8.jar
   4	WR-CBE-1.8.4.jar
   4	chisel-2.18.6-GTNH.jar
@@ -21,7 +21,7 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   2	Galacticraft-3.5.7-GTNH.jar
   2	Waila-1.20.4.jar
   2	etfuturum-2.7.10-GTNH.jar
-  2	matter-manipulator-0.2.12-GTNH.jar
+  2	matter-manipulator-0.2.13-GTNH.jar
   1	BiomesOPlenty-1.7.10-2.1.0.2308-universal.jar
   1	BloodMagic-1.10.6.jar
   1	Natura-2.9.2.jar
@@ -30,45 +30,45 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
 
 == INHERITED TYPES (downstream extends/implements - abstract method descriptors are load-bearing) == (36)
   codechicken/multipart/MultiPartRegistry$IPartFactory2
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, chisel-2.18.6-GTNH.jar
   codechicken/multipart/MultiPartRegistry$IPartConverter
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/JCuboidPart
-      <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TFacePart
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TMultiPart
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TSlottedPart
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/IRandomDisplayTick
-      <- ProjRed-4.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- ProjRed-4.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/microblock/BlockMicroMaterial
       <- ProjRed-4.13.6-GTNH.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/microblock/ISidedHollowConnect
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/IRedstonePart
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
   codechicken/multipart/JIconHitEffects
       <- ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/multipart/JNormalOcclusion
-      <- WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TCuboidPart
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TNormalOcclusion
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/minecraft/McMetaPart
       <- ThaumicTinkerer-2.13.8.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/IFaceRedstonePart
       <- ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/multipart/IMaskedRedstonePart
-      <- ProjRed-4.13.6-GTNH.jar, appliedenergistics2-1.0.27.jar
+      <- ProjRed-4.13.6-GTNH.jar, appliedenergistics2-1.0.29.jar
   codechicken/multipart/INeighborTileChange
       <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/JPartialOcclusion
       <- WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TIconHitEffects
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar
   codechicken/microblock/IMicroMaterialRender
       <- extrautilities-1.2.12.jar
   codechicken/microblock/JMicroShrinkRender
@@ -90,85 +90,89 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/multipart/MultiPartRegistry$IPartFactory
       <- extrautilities-1.2.12.jar
   codechicken/multipart/TEdgePart
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/TItemMultiPart
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/minecraft/ButtonPart
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/minecraft/McSidedMetaPart
-      <- appliedenergistics2-1.0.27.jar
+      <- appliedenergistics2-1.0.29.jar
   codechicken/multipart/minecraft/PartMetaAccess
       <- extrautilities-1.2.12.jar
   codechicken/multipart/minecraft/TorchPart
       <- chisel-2.18.6-GTNH.jar
 
-== REFERENCED MEMBERS (exact descriptors that must keep linking) == (230)
+== REFERENCED MEMBERS (exact descriptors that must keep linking) == (235)
   codechicken/multipart/TileMultipart.jPartList ()Ljava/util/List;
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar, gregtech-5.09.55.88.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, Schematica-1.13.5-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar, gregtech-5.09.55.98.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/microblock/BlockMicroMaterial.<init> (Lnet/minecraft/block/Block;I)V
       <- BiomesOPlenty-1.7.10-2.1.0.2308-universal.jar, BloodArsenal-1.6.0.jar, Botania-1.14.5-GTNH.jar, Galacticraft-3.5.7-GTNH.jar, Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
   codechicken/microblock/MicroMaterialRegistry.registerMaterial (Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;Ljava/lang/String;)V
       <- BiomesOPlenty-1.7.10-2.1.0.2308-universal.jar, BloodArsenal-1.6.0.jar, Botania-1.14.5-GTNH.jar, Galacticraft-3.5.7-GTNH.jar, Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
   codechicken/multipart/TileMultipart.addPart (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;Lcodechicken/multipart/TMultiPart;)Lcodechicken/multipart/TileMultipart;
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/MultiPartRegistry.registerPartFactory (Lcodechicken/multipart/MultiPartRegistry$IPartFactory2;[Ljava/lang/String;)V
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, chisel-2.18.6-GTNH.jar
   codechicken/multipart/MultiPartRegistry.registerConverter (Lcodechicken/multipart/MultiPartRegistry$IPartConverter;)V
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/NormalOcclusionTest.apply (Lcodechicken/multipart/JNormalOcclusion;Lcodechicken/multipart/TMultiPart;)Z
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TMultiPart.getType ()Ljava/lang/String;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, ThaumicTinkerer-2.13.8.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar, gregtech-5.09.55.88.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- Schematica-1.13.5-GTNH.jar, ThaumicTinkerer-2.13.8.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar, gregtech-5.09.55.98.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/TileMultipart.partMap (I)Lcodechicken/multipart/TMultiPart;
-      <- ForgeRelocationFMP-0.3.1.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar, gregtech-5.09.55.88.jar
+      <- ForgeRelocationFMP-0.3.1.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar, gregtech-5.09.55.98.jar
   codechicken/multipart/TileMultipart.remPart (Lcodechicken/multipart/TMultiPart;)Lcodechicken/multipart/TileMultipart;
-      <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/microblock/BlockMicroMaterial.createAndRegister (Lnet/minecraft/block/Block;I)V
-      <- Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, TConstruct-1.15.10-GTNH.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, TConstruct-1.15.10-GTNH.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/multipart/IconHitEffects.addHitEffects (Lcodechicken/multipart/JIconHitEffects;Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/client/particle/EffectRenderer;)V
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/multipart/JCuboidPart.<init> ()V
-      <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TMultiPart.<init> ()V
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TileMultipart.canAddPart (Lcodechicken/multipart/TMultiPart;)Z
-      <- OpenComputers-1.13.5-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
+      <- OpenComputers-1.13.6-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TileMultipart.func_70296_d ()V
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/TileMultipart.notifyPartChange (Lcodechicken/multipart/TMultiPart;)V
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/microblock/MicroMaterialRegistry.getMaterial (Ljava/lang/String;)Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;
       <- ProjectBlue-1.3.3-GTNH.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
   codechicken/multipart/IconHitEffects.addDestroyEffects (Lcodechicken/multipart/JIconHitEffects;Lnet/minecraft/client/particle/EffectRenderer;)V
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/multipart/JNormalOcclusion.getOcclusionBoxes ()Ljava/lang/Iterable;
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
+  codechicken/multipart/MultiPartRegistry.loadPart (Ljava/lang/String;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TMultiPart;
+      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar, buildcraft-compat-7.2.0.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/MultipartGenerator.registerPassThroughInterface (Ljava/lang/String;)V
-      <- ForgeRelocationFMP-0.3.1.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TMultiPart.getDrops ()Ljava/lang/Iterable;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, buildcraft-compat-7.2.0.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- Schematica-1.13.5-GTNH.jar, buildcraft-compat-7.2.0.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.13-GTNH.jar
+  codechicken/multipart/TMultiPart.load (Lnet/minecraft/nbt/NBTTagCompound;)V
+      <- OpenComputers-1.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar, buildcraft-compat-7.2.0.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/TSlottedPart.getSlotMask ()I
-      <- OpenComputers-1.13.5-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, gregtech-5.09.55.88.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar, gregtech-5.09.55.98.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/TileMultipart.canPlacePart (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;Lcodechicken/multipart/TMultiPart;)Z
       <- ForgeRelocationFMP-0.3.1.jar, ProjectBlue-1.3.3-GTNH.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TileMultipart.canReplacePart (Lcodechicken/multipart/TMultiPart;Lcodechicken/multipart/TMultiPart;)Z
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/multipart/TileMultipart.field_145848_d I
-      <- WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/TileMultipart.field_145849_e I
-      <- WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/TileMultipart.field_145851_c I
-      <- WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/TileMultipart.func_145831_w ()Lnet/minecraft/world/World;
-      <- ProjRed-4.13.6-GTNH.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
+      <- ProjRed-4.13.6-GTNH.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
   codechicken/multipart/TileMultipart.getOrConvertTile (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;)Lcodechicken/multipart/TileMultipart;
-      <- OpenComputers-1.13.5-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
+      <- OpenComputers-1.13.6-GTNH.jar, appliedenergistics2-1.0.29.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TileMultipart.markRender ()V
-      <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/microblock/Microblock.getMaterial ()I
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
+      <- Schematica-1.13.5-GTNH.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
   codechicken/microblock/Microblock.getSize ()I
-      <- ForgeRelocationFMP-0.3.1.jar, ProjRed-4.13.6-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- ForgeRelocationFMP-0.3.1.jar, ProjRed-4.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar
   codechicken/microblock/Microblock.shape ()B
       <- ProjRed-4.13.6-GTNH.jar, buildcraft-compat-7.2.0.jar, guidenh-1.4.16.jar
   codechicken/microblock/handler/MicroblockProxy.sawDiamond ()Lnet/minecraft/item/Item;
@@ -178,23 +182,19 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/multipart/IRedstonePart.weakPowerLevel (I)I
       <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/multipart/JCuboidPart.collisionBoxes (Lcodechicken/multipart/TCuboidPart;)Ljava/lang/Iterable;
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/JCuboidPart.renderBreaking (Lcodechicken/multipart/TCuboidPart;Lnet/minecraft/client/renderer/RenderBlocks;)V
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/JCuboidPart.subParts (Lcodechicken/multipart/TCuboidPart;)Ljava/lang/Iterable;
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
-  codechicken/multipart/MultiPartRegistry.loadPart (Ljava/lang/String;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TMultiPart;
-      <- ProjRed-4.13.6-GTNH.jar, buildcraft-compat-7.2.0.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/RedstoneInteractions.getPowerTo (Lcodechicken/multipart/TMultiPart;I)I
       <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/multipart/TMultiPart.getCollisionBoxes ()Ljava/lang/Iterable;
       <- ForgeRelocationFMP-0.3.1.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
-  codechicken/multipart/TMultiPart.load (Lnet/minecraft/nbt/NBTTagCompound;)V
-      <- OpenComputers-1.13.5-GTNH.jar, buildcraft-compat-7.2.0.jar, matter-manipulator-0.2.12-GTNH.jar
   codechicken/multipart/TMultiPart.occlusionTest (Lcodechicken/multipart/TMultiPart;)Z
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.save (Lnet/minecraft/nbt/NBTTagCompound;)V
-      <- OpenComputers-1.13.5-GTNH.jar, buildcraft-compat-7.2.0.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, buildcraft-compat-7.2.0.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/TileMultipart.dropItem (Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lcodechicken/lib/vec/Vector3;)V
       <- ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/multipart/minecraft/McMetaPart.<init> (I)V
@@ -206,7 +206,7 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/FaceMicroClass.aBounds ()[Lcodechicken/lib/vec/Cuboid6;
       <- ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/microblock/ItemMicroPart.create (II)Lnet/minecraft/item/ItemStack;
-      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar
   codechicken/microblock/ItemMicroPart.getMaterialID (Lnet/minecraft/item/ItemStack;)I
       <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/microblock/MicroMaterialRegistry$IMicroMaterial.getItem ()Lnet/minecraft/item/ItemStack;
@@ -222,9 +222,9 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/Microblock.getIMaterial ()Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;
       <- ProjRed-4.13.6-GTNH.jar, guidenh-1.4.16.jar
   codechicken/microblock/Microblock.getShape ()I
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, buildcraft-compat-7.2.0.jar
+      <- Schematica-1.13.5-GTNH.jar, buildcraft-compat-7.2.0.jar
   codechicken/microblock/Microblock.microClass ()Lcodechicken/microblock/MicroblockClass;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, guidenh-1.4.16.jar
+      <- Schematica-1.13.5-GTNH.jar, guidenh-1.4.16.jar
   codechicken/microblock/Microblock.shape_$eq (B)V
       <- buildcraft-compat-7.2.0.jar, guidenh-1.4.16.jar
   codechicken/microblock/MicroblockRender.renderCuboid (Lcodechicken/lib/vec/Vector3;Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;ILcodechicken/lib/vec/Cuboid6;I)V
@@ -232,33 +232,35 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/Saw.getCuttingStrength (Lnet/minecraft/item/ItemStack;)I
       <- IguanaTweaksTConstruct-2.8.1.jar, extrautilities-1.2.12.jar
   codechicken/multipart/BlockMultipart.hitPartIndex (Lnet/minecraft/util/MovingObjectPosition;)I
-      <- ProjRed-4.13.6-GTNH.jar, gregtech-5.09.55.88.jar
+      <- ProjRed-4.13.6-GTNH.jar, gregtech-5.09.55.98.jar
   codechicken/multipart/JPartialOcclusion.getPartialOcclusionBoxes ()Ljava/lang/Iterable;
       <- ForgeRelocationFMP-0.3.1.jar, WitchingGadgets-1.9.7-GTNH.jar
+  codechicken/multipart/MultipartGenerator.generateCompositeTile (Lnet/minecraft/tileentity/TileEntity;Ljava/lang/Iterable;Z)Lcodechicken/multipart/TileMultipart;
+      <- Schematica-1.13.5-GTNH.jar, guidenh-1.4.16.jar
   codechicken/multipart/MultipartGenerator.registerPassThroughInterface (Ljava/lang/String;ZZ)V
       <- WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/MultipartHelper.createTileFromNBT (Lnet/minecraft/world/World;Lnet/minecraft/nbt/NBTTagCompound;)Lnet/minecraft/tileentity/TileEntity;
       <- BloodMagic-1.10.6.jar, guidenh-1.4.16.jar
   codechicken/multipart/MultipartHelper.sendDescPacket (Lnet/minecraft/world/World;Lnet/minecraft/tileentity/TileEntity;)V
-      <- BloodMagic-1.10.6.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- BloodMagic-1.10.6.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/NormalOcclusionTest.testBoxes (Ljava/lang/Iterable;Ljava/lang/Iterable;)Z
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/PartMap.edgeBetween (II)I
       <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
   codechicken/multipart/RedstoneInteractions.getPowerTo (Lnet/minecraft/world/World;IIIII)I
       <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TMultiPart.activate (Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/item/ItemStack;)Z
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.onWorldJoin ()V
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.readDesc (Lcodechicken/lib/data/MCDataInput;)V
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.tile ()Lcodechicken/multipart/TileMultipart;
       <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
   codechicken/multipart/TMultiPart.world ()Lnet/minecraft/world/World;
       <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
   codechicken/multipart/TMultiPart.writeDesc (Lcodechicken/lib/data/MCDataOutput;)V
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.x ()I
       <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
   codechicken/multipart/TMultiPart.y ()I
@@ -269,10 +271,12 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
       <- ProjectBlue-1.3.3-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TileMultipart.func_145838_q ()Lnet/minecraft/block/Block;
       <- ForgeRelocationFMP-0.3.1.jar, ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/TileMultipart.loadPartList (Ljava/util/Collection;)V
+      <- Schematica-1.13.5-GTNH.jar, guidenh-1.4.16.jar
   codechicken/multipart/TileMultipart.notifyNeighborChange (I)V
       <- ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/multipart/TileMultipart.onMoved ()V
-      <- ForgeRelocationFMP-0.3.1.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/handler/MultipartProxy.block ()Lcodechicken/multipart/BlockMultipart;
       <- ProjRed-4.13.6-GTNH.jar, buildcraft-compat-7.2.0.jar
   codechicken/multipart/minecraft/McMetaPart.<init> ()V
@@ -300,9 +304,9 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/CommonMicroClass.getClassId ()I
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/microblock/CommonMicroClass.getMicroClass (I)Lcodechicken/microblock/CommonMicroClass;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/CommonMicroClass.placementProperties ()Lcodechicken/microblock/PlacementProperties;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/CommonMicroblock.getBounds ()Lcodechicken/lib/vec/Cuboid6;
       <- extrautilities-1.2.12.jar
   codechicken/microblock/CommonMicroblock.getMaterial ()I
@@ -312,9 +316,9 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/EdgeMicroClass.getClassId ()I
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/microblock/ExecutablePlacement.part ()Lcodechicken/microblock/Microblock;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/ExecutablePlacement.pos ()Lcodechicken/lib/vec/BlockCoord;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/FaceMicroClass.getClassId ()I
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/microblock/FacePlacementGrid.getHitSlot (Lcodechicken/lib/vec/Vector3;I)I
@@ -384,11 +388,11 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/Microblock.getCollisionBoxes ()Ljava/lang/Iterable;
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/microblock/Microblock.getDrops ()Ljava/util/List;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/Microblock.itemClassID ()I
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/Microblock.renderStatic (Lcodechicken/lib/vec/Vector3;I)Z
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/Microblock.tile ()Lcodechicken/multipart/TileMultipart;
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/microblock/Microblock.x ()I
@@ -402,9 +406,13 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/MicroblockGenerator.registerTrait (Ljava/lang/String;)I
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/microblock/MicroblockPlacement.<init> (Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/MovingObjectPosition;IIZLcodechicken/microblock/PlacementProperties;)V
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/MicroblockPlacement.apply ()Lcodechicken/microblock/ExecutablePlacement;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
+  codechicken/microblock/PostMicroblockClient.recalcBounds ()V
+      <- Schematica-1.13.5-GTNH.jar
+  codechicken/microblock/TMicroOcclusionClient.recalcBounds ()V
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/handler/MicroblockProxy.createSaw (Lcodechicken/lib/config/ConfigFile;Ljava/lang/String;I)Lnet/minecraft/item/Item;
       <- IguanaTweaksTConstruct-2.8.1.jar
   codechicken/microblock/handler/MicroblockProxy.itemMicro ()Lcodechicken/microblock/ItemMicroPart;
@@ -432,7 +440,7 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/multipart/IconHitEffects.addDestroyEffects (Lcodechicken/multipart/JIconHitEffects;Lnet/minecraft/client/particle/EffectRenderer;Z)V
       <- extrautilities-1.2.12.jar
   codechicken/multipart/JCuboidPart.bind (Lcodechicken/multipart/TileMultipart;)V
-      <- appliedenergistics2-1.0.27.jar
+      <- appliedenergistics2-1.0.29.jar
   codechicken/multipart/JCuboidPart.harvest (Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/entity/player/EntityPlayer;)V
       <- extrautilities-1.2.12.jar
   codechicken/multipart/JCuboidPart.load (Lnet/minecraft/nbt/NBTTagCompound;)V
@@ -451,66 +459,68 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
       <- WR-CBE-1.8.4.jar
   codechicken/multipart/JItemMultiPart.onItemUse (Lcodechicken/multipart/TItemMultiPart;Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;IIIIFFF)Z
       <- ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/MultiPartRegistry$IPartFactory2.createPartForClientPreview (Ljava/lang/String;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TMultiPart;
+      <- Schematica-1.13.5-GTNH.jar
+  codechicken/multipart/MultiPartRegistry.getPartFactory (Ljava/lang/String;)Lcodechicken/multipart/MultiPartRegistry$IPartFactory2;
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/multipart/MultiPartRegistry.registerParts (Lcodechicken/multipart/MultiPartRegistry$IPartFactory;[Ljava/lang/String;)V
       <- extrautilities-1.2.12.jar
-  codechicken/multipart/MultipartGenerator.generateCompositeTile (Lnet/minecraft/tileentity/TileEntity;Ljava/lang/Iterable;Z)Lcodechicken/multipart/TileMultipart;
-      <- guidenh-1.4.16.jar
   codechicken/multipart/MultipartHelper.createPreviewTileFromNBT (Lnet/minecraft/world/World;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TileMultipart;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/multipart/MultipartRenderer.renderWorldBlock (Lnet/minecraft/world/IBlockAccess;IIILnet/minecraft/block/Block;ILnet/minecraft/client/renderer/RenderBlocks;)Z
       <- guidenh-1.4.16.jar
   codechicken/multipart/NormallyOccludedPart.<init> (Lcodechicken/lib/vec/Cuboid6;)V
-      <- appliedenergistics2-1.0.27.jar
+      <- appliedenergistics2-1.0.29.jar
   codechicken/multipart/PartMap.face (I)Lcodechicken/multipart/PartMap;
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/PartMap.i I
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/PartMap.mask I
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/PartMap.values ()[Lcodechicken/multipart/PartMap;
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/RedstoneInteractions.connectionMask (Lcodechicken/multipart/TMultiPart;I)I
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/RedstoneInteractions.otherConnectionMask (Lnet/minecraft/world/IBlockAccess;IIIIZ)I
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TFacePart.solid (I)Z
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.getSubParts ()Ljava/lang/Iterable;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/multipart/TMultiPart.getWriteStream ()Lcodechicken/lib/data/MCDataOutput;
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.invalidateConvertedTile ()V
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.onAdded ()V
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.onNeighborChanged ()V
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.onPartChanged (Lcodechicken/multipart/TMultiPart;)V
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.onRemoved ()V
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.onWorldSeparate ()V
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/TMultiPart.update ()V
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TileMultipart.createFromNBT (Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TileMultipart;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/multipart/TileMultipart.field_145847_g I
       <- guidenh-1.4.16.jar
   codechicken/multipart/TileMultipart.field_145854_h Lnet/minecraft/block/Block;
       <- guidenh-1.4.16.jar
   codechicken/multipart/TileMultipart.func_145829_t ()V
-      <- matter-manipulator-0.2.12-GTNH.jar
+      <- matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/TileMultipart.func_145834_a (Lnet/minecraft/world/World;)V
       <- guidenh-1.4.16.jar
   codechicken/multipart/TileMultipart.func_145837_r ()Z
       <- ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/TileMultipart.func_145839_a (Lnet/minecraft/nbt/NBTTagCompound;)V
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/multipart/TileMultipart.getTile (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;)Lcodechicken/multipart/TileMultipart;
       <- ForgeRelocationFMP-0.3.1.jar
   codechicken/multipart/TileMultipart.internalPartChange (Lcodechicken/multipart/TMultiPart;)V
       <- ProjRed-4.13.6-GTNH.jar
-  codechicken/multipart/TileMultipart.loadPartList (Ljava/util/Collection;)V
-      <- guidenh-1.4.16.jar
   codechicken/multipart/TileMultipart.multiPartChange (Ljava/util/Collection;)V
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TileMultipart.notifyTileChange ()V
@@ -518,9 +528,9 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/multipart/TileMultipart.partList ()Lscala/collection/Seq;
       <- extrautilities-1.2.12.jar
   codechicken/multipart/TileMultipart.refreshInventorySlots ()V
-      <- appliedenergistics2-1.0.27.jar
+      <- appliedenergistics2-1.0.29.jar
   codechicken/multipart/TileMultipart.refreshPartSlots (Lcodechicken/multipart/TMultiPart;)V
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/handler/MultipartProxy.config ()Lcodechicken/lib/config/ConfigFile;
       <- IguanaTweaksTConstruct-2.8.1.jar
   codechicken/multipart/handler/MultipartSaveLoad.loadingWorld ()Lnet/minecraft/world/World;
@@ -542,7 +552,7 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/multipart/minecraft/McMetaPart.update ()V
       <- WitchingGadgets-1.9.7-GTNH.jar
   codechicken/multipart/minecraft/McSidedMetaPart.<init> (I)V
-      <- appliedenergistics2-1.0.27.jar
+      <- appliedenergistics2-1.0.29.jar
   codechicken/multipart/minecraft/McSidedMetaPart.onNeighborChanged ()V
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/minecraft/PartMetaAccess.func_147438_o (III)Lnet/minecraft/tileentity/TileEntity;
@@ -564,51 +574,53 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/multipart/scalatraits/TRedstoneTile.weakPowerLevel (I)I
       <- extrautilities-1.2.12.jar
 
-== OTHER REFERENCED TYPES (new/cast/instanceof/field descriptors) == (62)
+== OTHER REFERENCED TYPES (new/cast/instanceof/field descriptors) == (64)
   codechicken/multipart/TileMultipart
-      <- BloodMagic-1.10.6.jar, ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, gregtech-5.09.55.88.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- BloodMagic-1.10.6.jar, ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, Schematica-1.13.5-GTNH.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, gregtech-5.09.55.98.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/TMultiPart
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, gregtech-5.09.55.88.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, Schematica-1.13.5-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, gregtech-5.09.55.98.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.13-GTNH.jar
+  codechicken/multipart/MultiPartRegistry
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, Schematica-1.13.5-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/microblock/MicroMaterialRegistry
       <- BiomesOPlenty-1.7.10-2.1.0.2308-universal.jar, BloodArsenal-1.6.0.jar, Botania-1.14.5-GTNH.jar, Galacticraft-3.5.7-GTNH.jar, Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
   codechicken/microblock/MicroMaterialRegistry$IMicroMaterial
       <- BiomesOPlenty-1.7.10-2.1.0.2308-universal.jar, BloodArsenal-1.6.0.jar, Botania-1.14.5-GTNH.jar, Galacticraft-3.5.7-GTNH.jar, Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
-  codechicken/multipart/MultiPartRegistry
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, matter-manipulator-0.2.12-GTNH.jar
   codechicken/microblock/BlockMicroMaterial
-      <- BiomesOPlenty-1.7.10-2.1.0.2308-universal.jar, BloodArsenal-1.6.0.jar, Botania-1.14.5-GTNH.jar, Galacticraft-3.5.7-GTNH.jar, Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, TConstruct-1.15.10-GTNH.jar, ThaumicTinkerer-2.13.8.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
-  codechicken/microblock/Microblock
-      <- ForgeRelocationFMP-0.3.1.jar, ProjRed-4.13.6-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
+      <- BiomesOPlenty-1.7.10-2.1.0.2308-universal.jar, BloodArsenal-1.6.0.jar, Botania-1.14.5-GTNH.jar, Galacticraft-3.5.7-GTNH.jar, Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, TConstruct-1.15.10-GTNH.jar, ThaumicTinkerer-2.13.8.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
   codechicken/multipart/MultipartGenerator
-      <- ForgeRelocationFMP-0.3.1.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
+      <- ForgeRelocationFMP-0.3.1.jar, Schematica-1.13.5-GTNH.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
+  codechicken/microblock/Microblock
+      <- ForgeRelocationFMP-0.3.1.jar, ProjRed-4.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
   codechicken/multipart/NormalOcclusionTest
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/multipart/IconHitEffects
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/multipart/BlockMultipart
-      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, gregtech-5.09.55.88.jar, guidenh-1.4.16.jar
+      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar, gregtech-5.09.55.98.jar, guidenh-1.4.16.jar
   codechicken/multipart/JNormalOcclusion
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/MultipartHelper
-      <- BloodMagic-1.10.6.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- BloodMagic-1.10.6.jar, Schematica-1.13.5-GTNH.jar, guidenh-1.4.16.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/RedstoneInteractions
       <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TSlottedPart
-      <- OpenComputers-1.13.5-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, gregtech-5.09.55.88.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar, gregtech-5.09.55.98.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/microblock/ItemMicroPart
-      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, extrautilities-1.2.12.jar
+      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/microblock/ItemSaw
       <- IguanaTweaksTConstruct-2.8.1.jar, ProjectBlue-1.3.3-GTNH.jar, endercore-0.6.1.jar
   codechicken/microblock/handler/MicroblockProxy
       <- IguanaTweaksTConstruct-2.8.1.jar, ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/JCuboidPart
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/MultiPartRegistry$IPartFactory2
+      <- ForgeRelocationFMP-0.3.1.jar, ProjectBlue-1.3.3-GTNH.jar, Schematica-1.13.5-GTNH.jar
   codechicken/multipart/PartMap
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
   codechicken/multipart/handler/MultipartProxy
       <- IguanaTweaksTConstruct-2.8.1.jar, ProjRed-4.13.6-GTNH.jar, buildcraft-compat-7.2.0.jar
   codechicken/microblock/CommonMicroClass
-      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar
   codechicken/microblock/CommonMicroblock
       <- ForgeRelocationFMP-0.3.1.jar, extrautilities-1.2.12.jar
   codechicken/microblock/FaceMicroClass
@@ -623,8 +635,6 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
       <- ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/multipart/JPartialOcclusion
       <- ForgeRelocationFMP-0.3.1.jar, WitchingGadgets-1.9.7-GTNH.jar
-  codechicken/multipart/MultiPartRegistry$IPartFactory2
-      <- ForgeRelocationFMP-0.3.1.jar, ProjectBlue-1.3.3-GTNH.jar
   codechicken/multipart/minecraft/ButtonPart
       <- ProjRed-4.13.6-GTNH.jar, etfuturum-2.7.10-GTNH.jar
   codechicken/multipart/minecraft/McMetaPart
@@ -634,9 +644,9 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/EdgeMicroClass
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/microblock/ExecutablePlacement
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/ExpandingPlacement
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/FaceMicroblockClient
       <- extrautilities-1.2.12.jar
   codechicken/microblock/FacePlacementGrid
@@ -660,7 +670,11 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/MicroRecipe
       <- extrautilities-1.2.12.jar
   codechicken/microblock/MicroblockPlacement
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
+  codechicken/microblock/PostMicroblockClient
+      <- Schematica-1.13.5-GTNH.jar
+  codechicken/microblock/TMicroOcclusionClient
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/multipart/IFaceRedstonePart
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/IRedstoneTile
@@ -672,9 +686,9 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/multipart/MultipartRenderer
       <- guidenh-1.4.16.jar
   codechicken/multipart/NormallyOccludedPart
-      <- appliedenergistics2-1.0.27.jar
+      <- appliedenergistics2-1.0.29.jar
   codechicken/multipart/TFacePart
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/TileMultipartClient
       <- guidenh-1.4.16.jar
   codechicken/multipart/handler/MultipartSaveLoad
@@ -692,7 +706,7 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
 
 == STRING CONSTANTS (reflection / registration candidates) == (3)
   codechicken.multipart.TileMultipart
-      <- Galacticraft-3.5.7-GTNH.jar, appliedenergistics2-1.0.27.jar
+      <- Galacticraft-3.5.7-GTNH.jar, appliedenergistics2-1.0.29.jar
   codechicken.multipart.BlockMultipart
       <- Waila-1.20.4.jar
   codechicken.multipart.minecraft.ButtonPart
@@ -700,37 +714,37 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
 
 == IMPLEMENTED INTERFACES (subset of inherited types that must stay interfaces) == (26)
   codechicken/multipart/MultiPartRegistry$IPartFactory2
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, chisel-2.18.6-GTNH.jar
   codechicken/multipart/MultiPartRegistry$IPartConverter
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TFacePart
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TSlottedPart
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/IRandomDisplayTick
-      <- ProjRed-4.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- ProjRed-4.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/microblock/ISidedHollowConnect
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/IRedstonePart
-      <- OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
   codechicken/multipart/JIconHitEffects
       <- ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/multipart/JNormalOcclusion
-      <- WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TCuboidPart
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TNormalOcclusion
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/IFaceRedstonePart
       <- ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/multipart/IMaskedRedstonePart
-      <- ProjRed-4.13.6-GTNH.jar, appliedenergistics2-1.0.27.jar
+      <- ProjRed-4.13.6-GTNH.jar, appliedenergistics2-1.0.29.jar
   codechicken/multipart/INeighborTileChange
       <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/JPartialOcclusion
       <- WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TIconHitEffects
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar
   codechicken/microblock/IMicroMaterialRender
       <- extrautilities-1.2.12.jar
   codechicken/microblock/JMicroShrinkRender
@@ -748,15 +762,15 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/multipart/MultiPartRegistry$IPartFactory
       <- extrautilities-1.2.12.jar
   codechicken/multipart/TEdgePart
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/TItemMultiPart
       <- ProjRed-4.13.6-GTNH.jar
 
-== INTERFACE METHOD REFERENCES (subset of members whose owner must stay an interface) == (31)
+== INTERFACE METHOD REFERENCES (subset of members whose owner must stay an interface) == (34)
   codechicken/multipart/JNormalOcclusion.getOcclusionBoxes ()Ljava/lang/Iterable;
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TSlottedPart.getSlotMask ()I
-      <- OpenComputers-1.13.5-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar, gregtech-5.09.55.88.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar, gregtech-5.09.55.98.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/IRedstonePart.strongPowerLevel (I)I
       <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/multipart/IRedstonePart.weakPowerLevel (I)I
@@ -793,6 +807,10 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/microblock/MicroMaterialRegistry$IMicroMaterial.renderMicroFace (Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/vec/Cuboid6;)V
       <- extrautilities-1.2.12.jar
+  codechicken/microblock/PostMicroblockClient.recalcBounds ()V
+      <- Schematica-1.13.5-GTNH.jar
+  codechicken/microblock/TMicroOcclusionClient.recalcBounds ()V
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/multipart/IFaceRedstonePart.getFace ()I
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/IFaceRedstonePart.strongPowerLevel (I)I
@@ -807,8 +825,10 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/IRedstoneTile.openConnections (I)I
       <- ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/MultiPartRegistry$IPartFactory2.createPartForClientPreview (Ljava/lang/String;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TMultiPart;
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/multipart/TFacePart.solid (I)Z
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/minecraft/IPartMeta.getPos ()Lcodechicken/lib/vec/BlockCoord;
       <- extrautilities-1.2.12.jar
   codechicken/multipart/minecraft/IPartMeta.getWorld ()Lnet/minecraft/world/World;
@@ -816,41 +836,41 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/multipart/scalatraits/TRedstoneTile.weakPowerLevel (I)I
       <- extrautilities-1.2.12.jar
 
-== STATIC REFERENCES (subset of members that must stay static) == (79)
+== STATIC REFERENCES (subset of members that must stay static) == (80)
   codechicken/microblock/MicroMaterialRegistry.registerMaterial (Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;Ljava/lang/String;)V
       <- BiomesOPlenty-1.7.10-2.1.0.2308-universal.jar, BloodArsenal-1.6.0.jar, Botania-1.14.5-GTNH.jar, Galacticraft-3.5.7-GTNH.jar, Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
   codechicken/multipart/TileMultipart.addPart (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;Lcodechicken/multipart/TMultiPart;)Lcodechicken/multipart/TileMultipart;
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, buildcraft-compat-7.2.0.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/MultiPartRegistry.registerPartFactory (Lcodechicken/multipart/MultiPartRegistry$IPartFactory2;[Ljava/lang/String;)V
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WR-CBE-1.8.4.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, chisel-2.18.6-GTNH.jar
   codechicken/multipart/MultiPartRegistry.registerConverter (Lcodechicken/multipart/MultiPartRegistry$IPartConverter;)V
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ThaumicTinkerer-2.13.8.jar, WitchingGadgets-1.9.7-GTNH.jar, appliedenergistics2-1.0.29.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/NormalOcclusionTest.apply (Lcodechicken/multipart/JNormalOcclusion;Lcodechicken/multipart/TMultiPart;)Z
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/microblock/BlockMicroMaterial.createAndRegister (Lnet/minecraft/block/Block;I)V
-      <- Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, TConstruct-1.15.10-GTNH.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- Natura-2.9.2.jar, ProjRed-4.13.6-GTNH.jar, TConstruct-1.15.10-GTNH.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/multipart/IconHitEffects.addHitEffects (Lcodechicken/multipart/JIconHitEffects;Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/client/particle/EffectRenderer;)V
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar, extrautilities-1.2.12.jar
   codechicken/microblock/MicroMaterialRegistry.getMaterial (Ljava/lang/String;)Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;
       <- ProjectBlue-1.3.3-GTNH.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar, guidenh-1.4.16.jar
   codechicken/multipart/IconHitEffects.addDestroyEffects (Lcodechicken/multipart/JIconHitEffects;Lnet/minecraft/client/particle/EffectRenderer;)V
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
+  codechicken/multipart/MultiPartRegistry.loadPart (Ljava/lang/String;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TMultiPart;
+      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar, buildcraft-compat-7.2.0.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/MultipartGenerator.registerPassThroughInterface (Ljava/lang/String;)V
-      <- ForgeRelocationFMP-0.3.1.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.27.jar, extrautilities-1.2.12.jar
+      <- ForgeRelocationFMP-0.3.1.jar, WR-CBE-1.8.4.jar, appliedenergistics2-1.0.29.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TileMultipart.canPlacePart (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;Lcodechicken/multipart/TMultiPart;)Z
       <- ForgeRelocationFMP-0.3.1.jar, ProjectBlue-1.3.3-GTNH.jar, buildcraft-compat-7.2.0.jar, extrautilities-1.2.12.jar
   codechicken/multipart/TileMultipart.getOrConvertTile (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;)Lcodechicken/multipart/TileMultipart;
-      <- OpenComputers-1.13.5-GTNH.jar, appliedenergistics2-1.0.27.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
+      <- OpenComputers-1.13.6-GTNH.jar, appliedenergistics2-1.0.29.jar, chisel-2.18.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/microblock/handler/MicroblockProxy.sawDiamond ()Lnet/minecraft/item/Item;
       <- IguanaTweaksTConstruct-2.8.1.jar, ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/JCuboidPart.collisionBoxes (Lcodechicken/multipart/TCuboidPart;)Ljava/lang/Iterable;
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/JCuboidPart.renderBreaking (Lcodechicken/multipart/TCuboidPart;Lnet/minecraft/client/renderer/RenderBlocks;)V
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/JCuboidPart.subParts (Lcodechicken/multipart/TCuboidPart;)Ljava/lang/Iterable;
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar, ProjRed-4.13.6-GTNH.jar
-  codechicken/multipart/MultiPartRegistry.loadPart (Ljava/lang/String;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TMultiPart;
-      <- ProjRed-4.13.6-GTNH.jar, buildcraft-compat-7.2.0.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar, ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/RedstoneInteractions.getPowerTo (Lcodechicken/multipart/TMultiPart;I)I
       <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/multipart/TileMultipart.dropItem (Lnet/minecraft/item/ItemStack;Lnet/minecraft/world/World;Lcodechicken/lib/vec/Vector3;)V
@@ -858,7 +878,7 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/FaceMicroClass.aBounds ()[Lcodechicken/lib/vec/Cuboid6;
       <- ProjRed-4.13.6-GTNH.jar, WR-CBE-1.8.4.jar
   codechicken/microblock/ItemMicroPart.create (II)Lnet/minecraft/item/ItemStack;
-      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- ProjRed-4.13.6-GTNH.jar, Schematica-1.13.5-GTNH.jar
   codechicken/microblock/ItemMicroPart.getMaterialID (Lnet/minecraft/item/ItemStack;)I
       <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/microblock/MicroMaterialRegistry.getMaterial (I)Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;
@@ -870,15 +890,17 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/MicroblockRender.renderCuboid (Lcodechicken/lib/vec/Vector3;Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;ILcodechicken/lib/vec/Cuboid6;I)V
       <- ProjRed-4.13.6-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/BlockMultipart.hitPartIndex (Lnet/minecraft/util/MovingObjectPosition;)I
-      <- ProjRed-4.13.6-GTNH.jar, gregtech-5.09.55.88.jar
+      <- ProjRed-4.13.6-GTNH.jar, gregtech-5.09.55.98.jar
+  codechicken/multipart/MultipartGenerator.generateCompositeTile (Lnet/minecraft/tileentity/TileEntity;Ljava/lang/Iterable;Z)Lcodechicken/multipart/TileMultipart;
+      <- Schematica-1.13.5-GTNH.jar, guidenh-1.4.16.jar
   codechicken/multipart/MultipartGenerator.registerPassThroughInterface (Ljava/lang/String;ZZ)V
       <- WitchingGadgets-1.9.7-GTNH.jar, extrautilities-1.2.12.jar
   codechicken/multipart/MultipartHelper.createTileFromNBT (Lnet/minecraft/world/World;Lnet/minecraft/nbt/NBTTagCompound;)Lnet/minecraft/tileentity/TileEntity;
       <- BloodMagic-1.10.6.jar, guidenh-1.4.16.jar
   codechicken/multipart/MultipartHelper.sendDescPacket (Lnet/minecraft/world/World;Lnet/minecraft/tileentity/TileEntity;)V
-      <- BloodMagic-1.10.6.jar, matter-manipulator-0.2.12-GTNH.jar
+      <- BloodMagic-1.10.6.jar, matter-manipulator-0.2.13-GTNH.jar
   codechicken/multipart/NormalOcclusionTest.testBoxes (Ljava/lang/Iterable;Ljava/lang/Iterable;)Z
-      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.5-GTNH.jar
+      <- ForgeRelocationFMP-0.3.1.jar, OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/PartMap.edgeBetween (II)I
       <- ProjRed-4.13.6-GTNH.jar, ProjectBlue-1.3.3-GTNH.jar
   codechicken/multipart/RedstoneInteractions.getPowerTo (Lnet/minecraft/world/World;IIIII)I
@@ -890,7 +912,7 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
   codechicken/microblock/BlockMicroMaterial.materialKey (Lnet/minecraft/block/Block;I)Ljava/lang/String;
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/microblock/CommonMicroClass.getMicroClass (I)Lcodechicken/microblock/CommonMicroClass;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/microblock/CornerMicroClass.getClassId ()I
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/microblock/EdgeMicroClass.getClassId ()I
@@ -945,24 +967,24 @@ Scanned 243 jars (1 excluded as ForgeMultipart itself)
       <- extrautilities-1.2.12.jar
   codechicken/multipart/JItemMultiPart.onItemUse (Lcodechicken/multipart/TItemMultiPart;Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;IIIIFFF)Z
       <- ProjRed-4.13.6-GTNH.jar
+  codechicken/multipart/MultiPartRegistry.getPartFactory (Ljava/lang/String;)Lcodechicken/multipart/MultiPartRegistry$IPartFactory2;
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/multipart/MultiPartRegistry.registerParts (Lcodechicken/multipart/MultiPartRegistry$IPartFactory;[Ljava/lang/String;)V
       <- extrautilities-1.2.12.jar
-  codechicken/multipart/MultipartGenerator.generateCompositeTile (Lnet/minecraft/tileentity/TileEntity;Ljava/lang/Iterable;Z)Lcodechicken/multipart/TileMultipart;
-      <- guidenh-1.4.16.jar
   codechicken/multipart/MultipartHelper.createPreviewTileFromNBT (Lnet/minecraft/world/World;Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TileMultipart;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/multipart/MultipartRenderer.renderWorldBlock (Lnet/minecraft/world/IBlockAccess;IIILnet/minecraft/block/Block;ILnet/minecraft/client/renderer/RenderBlocks;)Z
       <- guidenh-1.4.16.jar
   codechicken/multipart/PartMap.face (I)Lcodechicken/multipart/PartMap;
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/PartMap.values ()[Lcodechicken/multipart/PartMap;
-      <- OpenComputers-1.13.5-GTNH.jar
+      <- OpenComputers-1.13.6-GTNH.jar
   codechicken/multipart/RedstoneInteractions.connectionMask (Lcodechicken/multipart/TMultiPart;I)I
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/RedstoneInteractions.otherConnectionMask (Lnet/minecraft/world/IBlockAccess;IIIIZ)I
       <- ProjRed-4.13.6-GTNH.jar
   codechicken/multipart/TileMultipart.createFromNBT (Lnet/minecraft/nbt/NBTTagCompound;)Lcodechicken/multipart/TileMultipart;
-      <- Schematica-1.13.4-GTNH-algent-fmp-java2.5+81621ca4bc.jar
+      <- Schematica-1.13.5-GTNH.jar
   codechicken/multipart/TileMultipart.getTile (Lnet/minecraft/world/World;Lcodechicken/lib/vec/BlockCoord;)Lcodechicken/multipart/TileMultipart;
       <- ForgeRelocationFMP-0.3.1.jar
   codechicken/multipart/handler/MultipartProxy.config ()Lcodechicken/lib/config/ConfigFile;

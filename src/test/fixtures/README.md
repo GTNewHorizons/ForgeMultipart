@@ -13,13 +13,14 @@ since 2.1.0 its Scala-shaped rows no longer resolve.
 excluded). It is a superset of the `+678` member, inherited-type and other-type rows; only reflective strings
 that GuideNH replaced with direct links dropped out. Also kept for history.
 
-`gtnh-daily-899-consumers.txt` scans GTNH daily `2026-12-19+899` (243 jars, `ForgeMultipart-2.0.1.jar` excluded), with
-Schematica replaced by a build of its merged Java API migration (#38), released since as `1.13.5-GTNH`. It adds three
-sections that older scans lack: implemented interfaces, members called through an `InterfaceMethodref`, and members
-used statically. `AbiResolutionTest` resolves every row against the compiled classes, including field types,
-visibility and static or instance use, and checks that each owner stays a class or an interface as its callers expect.
-Rows dropped on purpose go in the test's `REMOVED` allowlist with a reason. Make a new scan with `tools/AbiScan.java`;
-see the verification section of `docs/migration/MAINTAINERS.md`.
+`gtnh-daily-910-consumers.txt` covers GTNH daily `2026-12-21+910` (243 jars, ForgeMultipart itself excluded). It scans
+the jars of daily `2026-12-19+899` with the five changed mods that use ForgeMultipart updated: Applied Energistics 2,
+GregTech, Matter Manipulator, OpenComputers and Schematica. The other mods that changed or were added in between do
+not reference it. It adds three sections that older scans lack: implemented interfaces, members called through an
+`InterfaceMethodref`, and members used statically. `AbiResolutionTest` resolves every row against the compiled
+classes, including field types, visibility and static or instance use, and checks that each owner stays a class or an
+interface as its callers expect. Rows dropped on purpose go in the test's `REMOVED` allowlist with a reason. Make a
+new scan with `tools/AbiScan.java`; see the verification section of `docs/migration/MAINTAINERS.md`.
 
 `inherited-abstract-methods.txt` lists, for every type inherited downstream, the abstract methods an implementer must
 provide, as of FMP 2.0.1. `AbiResolutionTest` writes the current set to `build/abi/` and fails on any addition.

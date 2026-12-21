@@ -13,7 +13,7 @@ Scala types, `X$` companion objects and `$class` helpers that 2.0.x kept for old
 **If you migrated to the [Java API](API.md) in 2.0.x, there is nothing to do.** A jar that still links the old API
 fails with `NoSuchMethodError` or `NoClassDefFoundError`.
 
-Who is affected: a scan of the 243 mod jars in GTNH daily `2026-12-19+899` found one mod still linking anything
+Who is affected: a scan of the mod jars in GTNH daily `2026-12-21+910` found one mod still linking anything
 Scala-shaped, Extra Utilities 1.2.12. The two methods it needs are [kept for now](#kept-for-extra-utilities). Every
 other FMP reference in that pack resolves against 2.1.0, checked on each build by `AbiResolutionTest`. A pack
 also needs Schematica `1.13.5-GTNH` or newer, the first release that uses the Java API.

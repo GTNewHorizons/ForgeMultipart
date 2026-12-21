@@ -40,7 +40,7 @@ import org.objectweb.asm.tree.MethodNode;
  */
 class AbiResolutionTest {
 
-    private static final Path FIXTURE = Paths.get("src/test/fixtures/abi/gtnh-daily-899-consumers.txt");
+    private static final Path FIXTURE = Paths.get("src/test/fixtures/abi/gtnh-daily-910-consumers.txt");
     private static final Path ABSTRACT_BASELINE = Paths.get("src/test/fixtures/abi/inherited-abstract-methods.txt");
     private static final Path ABSTRACT_OUTPUT = Paths.get("build/abi/inherited-abstract-methods.txt");
 
