@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Field;
+import java.util.Map;
+
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -40,6 +43,26 @@ class MicroRecipeFunctionalTest {
         assertMicro(MicroRecipe.getCraftingResult(crafting), 2, 0, 4, material);
         crafting.setInventorySlotContents(3, MicroRecipe.getCraftingResult(crafting));
         assertMicro(MicroRecipe.getCraftingResult(crafting), 2, 0, 2, material);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void cuttingABlockWithARemappedMaterialUsesTheReplacement() throws ReflectiveOperationException {
+        String oldName = "minecraft:sponge";
+        ItemStack sponge = new ItemStack(Blocks.sponge);
+        int oldId = MicroMaterialRegistry.materialID(oldName);
+        int newId = MicroMaterialRegistry.materialID("minecraft:stone");
+        assertEquals(oldId, MicroRecipe.findMaterial(sponge));
+
+        Field remap = MicroMaterialRegistry.class.getDeclaredField("remap");
+        remap.setAccessible(true);
+        MicroMaterialRegistry.remapName(oldName, "minecraft:stone");
+        try {
+            assertEquals(newId, MicroRecipe.findMaterial(sponge));
+        } finally {
+            ((Map<String, String>) remap.get(null)).remove(oldName);
+        }
+        assertEquals(oldId, MicroRecipe.findMaterial(sponge));
     }
 
     @Test

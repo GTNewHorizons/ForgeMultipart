@@ -199,7 +199,10 @@ public final class MicroRecipe {
         return create(2, microClass, size / 2, material);
     }
 
-    /** The ID of the material cut from exactly this item, or -1. Never returns the missing-material placeholder. */
+    /**
+     * The ID of the material cut from exactly this item, after remapping, or -1. Never returns the missing-material
+     * placeholder.
+     */
     public static int findMaterial(ItemStack item) {
         for (int id = 0; id < MicroMaterialRegistry.materialCount(); id++) {
             IMicroMaterial material = MicroMaterialRegistry.getMaterial(id);
@@ -211,7 +214,8 @@ public final class MicroRecipe {
             if (Objects.equals(item.getItem(), materialItem.getItem())
                     && item.getItemDamage() == materialItem.getItemDamage()
                     && ItemStack.areItemStackTagsEqual(item, materialItem)) {
-                return id;
+                // Through the name, so that a remapped material gives its replacement.
+                return MicroMaterialRegistry.materialID(MicroMaterialRegistry.materialName(id));
             }
         }
         return -1;
