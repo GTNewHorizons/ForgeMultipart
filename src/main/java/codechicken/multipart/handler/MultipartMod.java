@@ -1,45 +1,51 @@
 package codechicken.multipart.handler;
 
+import codechicken.multipart.ControlKeyModifer;
+import codechicken.multipart.MultiPartRegistry;
 import codechicken.multipart.Tags;
 import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.SidedProxy;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.event.FMLPostInitializationEvent;
 import cpw.mods.fml.common.event.FMLPreInitializationEvent;
 import cpw.mods.fml.common.event.FMLServerAboutToStartEvent;
 import cpw.mods.fml.common.event.FMLServerStoppedEvent;
 
-@Mod(
-        modid = "ForgeMultipart",
-        name = "Forge Multipart",
-        acceptedMinecraftVersions = "[1.7.10]",
-        version = Tags.VERSION,
-        modLanguage = "scala")
+@Mod(modid = "ForgeMultipart", name = "Forge Multipart", acceptedMinecraftVersions = "[1.7.10]", version = Tags.VERSION)
 public final class MultipartMod {
 
-    private MultipartMod() {}
+    @SidedProxy(
+            modId = "ForgeMultipart",
+            clientSide = "codechicken.multipart.handler.MultipartProxy_clientImpl",
+            serverSide = "codechicken.multipart.handler.MultipartProxy_serverImpl")
+    static MultipartProxy_serverImpl proxy;
 
     @Mod.EventHandler
-    public static void preInit(FMLPreInitializationEvent event) {
-        MultipartMod$.MODULE$.preInit(event);
+    public void preInit(FMLPreInitializationEvent event) {
+        proxy.preInit(event.getModConfigurationDirectory(), event.getModLog());
     }
 
     @Mod.EventHandler
-    public static void init(FMLInitializationEvent event) {
-        MultipartMod$.MODULE$.init(event);
+    public void init(FMLInitializationEvent event) {
+        proxy.init();
     }
 
     @Mod.EventHandler
-    public static void postInit(FMLPostInitializationEvent event) {
-        MultipartMod$.MODULE$.postInit(event);
+    public void postInit(FMLPostInitializationEvent event) {
+        if (MultiPartRegistry.required()) {
+            MultiPartRegistry.postInit();
+            proxy.postInit();
+        }
     }
 
     @Mod.EventHandler
-    public static void beforeServerStart(FMLServerAboutToStartEvent event) {
-        MultipartMod$.MODULE$.beforeServerStart(event);
+    public void beforeServerStart(FMLServerAboutToStartEvent event) {
+        MultiPartRegistry.beforeServerStart();
     }
 
     @Mod.EventHandler
-    public static void serverStopped(FMLServerStoppedEvent event) {
-        MultipartMod$.MODULE$.serverStopped(event);
+    public void serverStopped(FMLServerStoppedEvent event) {
+        MultipartSaveLoad.setLoadingWorld(null);
+        ControlKeyModifer.map().clear();
     }
 }

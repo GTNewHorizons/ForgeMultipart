@@ -61,8 +61,8 @@ class MultipartGeneratorCharacterizationTest {
         assertCall(
                 MultipartGenerator.class,
                 "registerTileClass",
-                Opcodes.INVOKEVIRTUAL,
-                "codechicken/multipart/handler/MultipartProxy$",
+                Opcodes.INVOKESTATIC,
+                "codechicken/multipart/handler/MultipartProxy",
                 "onTileClassBuilt",
                 "(Ljava/lang/Class;)V");
         assertCall(

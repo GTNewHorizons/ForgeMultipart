@@ -1,10 +1,8 @@
 package codechicken.microblock.handler;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
@@ -14,9 +12,9 @@ import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 
-import codechicken.microblock.AngelicaCompat;
 import codechicken.multipart.Tags;
 import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.SidedProxy;
 
 class MicroblockModCharacterizationTest {
 
@@ -26,7 +24,6 @@ class MicroblockModCharacterizationTest {
     private static final Set<String> PUBLIC_METHODS = new TreeSet<>(
             Arrays.asList(
                     "angelicaCompat()Lcodechicken/microblock/AngelicaCompat;",
-                    "angelicaCompat_$eq(Lcodechicken/microblock/AngelicaCompat;)V",
                     "beforeServerStart(Lcpw/mods/fml/common/event/FMLServerAboutToStartEvent;)V",
                     "handleIMC(Lcpw/mods/fml/common/event/FMLInterModComms$IMCEvent;)V",
                     "init(Lcpw/mods/fml/common/event/FMLInitializationEvent;)V",
@@ -35,40 +32,8 @@ class MicroblockModCharacterizationTest {
                     "preInit(Lcpw/mods/fml/common/event/FMLPreInitializationEvent;)V"));
 
     @Test
-    void keepsBothAnnotatedSingletonTypesAndPublicMethods() throws Exception {
-        assertModType(MicroblockMod.class, true);
-        assertModType(MicroblockMod$.class, false);
-
-        assertEquals(0, MicroblockMod.class.getFields().length);
-        Field module = MicroblockMod$.class.getField("MODULE$");
-        assertSame(MicroblockMod$.class, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertSame(MicroblockMod$.MODULE$, module.get(null));
-
-        Field compat = MicroblockMod$.class.getDeclaredField("angelicaCompat");
-        assertSame(AngelicaCompat.class, compat.getType());
-        assertTrue(Modifier.isPrivate(compat.getModifiers()));
-    }
-
-    @Test
-    void staticAndCompanionAccessorsShareAngelicaCompat() {
-        AngelicaCompat original = MicroblockMod.angelicaCompat();
-        AngelicaCompat marker = new AngelicaCompat();
-        try {
-            assertSame(original, MicroblockMod$.MODULE$.angelicaCompat());
-
-            MicroblockMod.angelicaCompat_$eq(marker);
-            assertSame(marker, MicroblockMod$.MODULE$.angelicaCompat());
-
-            MicroblockMod$.MODULE$.angelicaCompat_$eq(original);
-            assertSame(original, MicroblockMod.angelicaCompat());
-        } finally {
-            MicroblockMod.angelicaCompat_$eq(original);
-        }
-    }
-
-    private static void assertModType(Class<?> type, boolean staticMethods) {
+    void isAPlainJavaModWithItsOwnSidedProxy() throws Exception {
+        Class<?> type = MicroblockMod.class;
         assertTrue(Modifier.isPublic(type.getModifiers()));
         assertTrue(Modifier.isFinal(type.getModifiers()));
         assertEquals(PUBLIC_METHODS, publicMethodSignatures(type));
@@ -79,7 +44,7 @@ class MicroblockModCharacterizationTest {
         assertEquals("[1.7.10]", mod.acceptedMinecraftVersions());
         assertEquals("required-after:CodeChickenCore@[1.5.3,);required-after:ForgeMultipart", mod.dependencies());
         assertEquals(Tags.VERSION, mod.version());
-        assertEquals("scala", mod.modLanguage());
+        assertEquals("java", mod.modLanguage());
 
         for (Method method : type.getDeclaredMethods()) {
             if (Modifier.isPublic(method.getModifiers())) {
@@ -87,9 +52,18 @@ class MicroblockModCharacterizationTest {
                         EVENT_METHOD_NAMES.contains(method.getName()),
                         method.isAnnotationPresent(Mod.EventHandler.class),
                         method.toString());
-                assertEquals(staticMethods, Modifier.isStatic(method.getModifiers()));
+                assertEquals(
+                        !EVENT_METHOD_NAMES.contains(method.getName()),
+                        Modifier.isStatic(method.getModifiers()),
+                        method.toString());
             }
         }
+
+        // Three mods share this jar, so the injection must name its mod.
+        SidedProxy proxy = type.getDeclaredField("proxy").getAnnotation(SidedProxy.class);
+        assertEquals("ForgeMicroblock", proxy.modId());
+        assertEquals(MicroblockProxy_clientImpl.class.getName(), proxy.clientSide());
+        assertEquals(MicroblockProxy_serverImpl.class.getName(), proxy.serverSide());
     }
 
     private static Set<String> publicMethodSignatures(Class<?> type) {

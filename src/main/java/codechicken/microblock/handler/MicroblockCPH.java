@@ -1,26 +1,43 @@
 package codechicken.microblock.handler;
 
+import java.util.List;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.play.INetHandlerPlayClient;
+import net.minecraft.network.play.server.S40PacketDisconnect;
+import net.minecraft.util.ChatComponentTranslation;
 
 import codechicken.lib.packet.PacketCustom;
+import codechicken.lib.packet.PacketCustom.IClientPacketHandler;
+import codechicken.microblock.MicroMaterialRegistry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
-public final class MicroblockCPH {
+public final class MicroblockCPH implements IClientPacketHandler {
+
+    public static final MicroblockCPH INSTANCE = new MicroblockCPH();
 
     private MicroblockCPH() {}
 
-    public static String registryChannel() {
-        return MicroblockCPH$.MODULE$.registryChannel();
-    }
-
+    @Override
     @SideOnly(Side.CLIENT)
-    public static void handlePacket(PacketCustom packet, Minecraft minecraft, INetHandlerPlayClient netHandler) {
-        MicroblockCPH$.MODULE$.handlePacket(packet, minecraft, netHandler);
+    public void handlePacket(PacketCustom packet, Minecraft minecraft, INetHandlerPlayClient netHandler) {
+        int type = packet.getType();
+        if (type == 1) {
+            if (!minecraft.isSingleplayer()) {
+                handleMaterialRegistration(packet, netHandler);
+            }
+            return;
+        }
+        throw new IllegalArgumentException("Unknown packet type: " + type);
     }
 
     public static void handleMaterialRegistration(PacketCustom packet, INetHandlerPlayClient netHandler) {
-        MicroblockCPH$.MODULE$.handleMaterialRegistration(packet, netHandler);
+        List<String> missing = MicroMaterialRegistry.readIDMap(packet);
+        if (!missing.isEmpty()) {
+            netHandler.handleDisconnect(
+                    new S40PacketDisconnect(
+                            new ChatComponentTranslation("microblock.missing", String.join(", ", missing))));
+        }
     }
 }

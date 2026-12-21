@@ -1,99 +1,101 @@
 package codechicken.microblock.handler;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.CraftingManager;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraftforge.oredict.ShapedOreRecipe;
 
 import org.apache.logging.log4j.Logger;
 
 import codechicken.lib.config.ConfigFile;
 import codechicken.microblock.ItemMicroPart;
+import codechicken.microblock.ItemSaw;
+import cpw.mods.fml.common.registry.GameRegistry;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
+/** Shared mod state. Side-specific behaviour lives in the {@link MicroblockMod#proxy} instance. */
 public final class MicroblockProxy {
+
+    static Logger logger;
+    static ItemMicroPart itemMicro;
+    static Item sawStone;
+    static Item sawIron;
+    static Item sawDiamond;
+    static Item stoneRod;
+    static boolean useSawIcons;
+    static final List<Item> saws = new ArrayList<>();
+
+    @SideOnly(Side.CLIENT)
+    private static RenderBlocks renderBlocks;
 
     private MicroblockProxy() {}
 
     public static Logger logger() {
-        return MicroblockProxy$.MODULE$.logger();
-    }
-
-    public static void logger_$eq(Logger logger) {
-        MicroblockProxy$.MODULE$.logger_$eq(logger);
+        return logger;
     }
 
     public static ItemMicroPart itemMicro() {
-        return MicroblockProxy$.MODULE$.itemMicro();
-    }
-
-    public static void itemMicro_$eq(ItemMicroPart itemMicro) {
-        MicroblockProxy$.MODULE$.itemMicro_$eq(itemMicro);
+        return itemMicro;
     }
 
     public static Item sawStone() {
-        return MicroblockProxy$.MODULE$.sawStone();
-    }
-
-    public static void sawStone_$eq(Item sawStone) {
-        MicroblockProxy$.MODULE$.sawStone_$eq(sawStone);
+        return sawStone;
     }
 
     public static Item sawIron() {
-        return MicroblockProxy$.MODULE$.sawIron();
-    }
-
-    public static void sawIron_$eq(Item sawIron) {
-        MicroblockProxy$.MODULE$.sawIron_$eq(sawIron);
+        return sawIron;
     }
 
     public static Item sawDiamond() {
-        return MicroblockProxy$.MODULE$.sawDiamond();
-    }
-
-    public static void sawDiamond_$eq(Item sawDiamond) {
-        MicroblockProxy$.MODULE$.sawDiamond_$eq(sawDiamond);
+        return sawDiamond;
     }
 
     public static Item stoneRod() {
-        return MicroblockProxy$.MODULE$.stoneRod();
-    }
-
-    public static void stoneRod_$eq(Item stoneRod) {
-        MicroblockProxy$.MODULE$.stoneRod_$eq(stoneRod);
+        return stoneRod;
     }
 
     public static boolean useSawIcons() {
-        return MicroblockProxy$.MODULE$.useSawIcons();
-    }
-
-    public static void useSawIcons_$eq(boolean useSawIcons) {
-        MicroblockProxy$.MODULE$.useSawIcons_$eq(useSawIcons);
-    }
-
-    public static void preInit(Logger logger) {
-        MicroblockProxy$.MODULE$.preInit(logger);
+        return useSawIcons;
     }
 
     public static Item createSaw(ConfigFile config, String name, int strength) {
-        return MicroblockProxy$.MODULE$.createSaw(config, name, strength);
+        Item saw = new ItemSaw(config.getTag(name).useBraces(), strength).setUnlocalizedName("microblock:" + name)
+                .setTextureName("microblock:" + name);
+        GameRegistry.registerItem(saw, name);
+        saws.add(saw);
+        return saw;
     }
 
     public static void addSawRecipe(Item saw, Item blade) {
-        MicroblockProxy$.MODULE$.addSawRecipe(saw, blade);
+        recipes().add(
+                new ShapedOreRecipe(
+                        new ItemStack(saw),
+                        "srr",
+                        "sbr",
+                        Character.valueOf('s'),
+                        "stickWood",
+                        Character.valueOf('r'),
+                        "rodStone",
+                        Character.valueOf('b'),
+                        blade));
     }
 
     @SideOnly(Side.CLIENT)
-    public static RenderBlocks renderBlocks() {
-        return MicroblockProxy$.MODULE$.renderBlocks();
+    public static synchronized RenderBlocks renderBlocks() {
+        if (renderBlocks == null) {
+            renderBlocks = new RenderBlocks();
+        }
+        return renderBlocks;
     }
 
-    @SideOnly(Side.CLIENT)
-    public static void init() {
-        MicroblockProxy$.MODULE$.init();
-    }
-
-    @SideOnly(Side.CLIENT)
-    public static void postInit() {
-        MicroblockProxy$.MODULE$.postInit();
+    @SuppressWarnings("unchecked")
+    static List<IRecipe> recipes() {
+        return CraftingManager.getInstance().getRecipeList();
     }
 }

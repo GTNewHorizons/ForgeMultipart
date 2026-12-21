@@ -1,5 +1,9 @@
 package codechicken.multipart.handler;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 import net.minecraft.nbt.NBTTagCompound;
@@ -8,44 +12,111 @@ import net.minecraft.world.ChunkPosition;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 
+import codechicken.lib.asm.ObfMapping;
+import codechicken.multipart.MultipartHelper;
 import codechicken.multipart.MultipartHelper.IPartTileConverter;
-import scala.collection.mutable.MutableList;
+import codechicken.multipart.TMultiPart;
+import codechicken.multipart.TileMultipart;
 
 /** Hack due to lack of TileEntityLoadEvent in Forge. */
 public final class MultipartSaveLoad {
 
+    private static final List<IPartTileConverter<?>> converters = new ArrayList<>();
+    private static World loadingWorld;
+    private static final Map<Class<? extends TileEntity>, String> classToNameMap = getClassToNameMap();
+
     private MultipartSaveLoad() {}
 
-    public static MutableList<IPartTileConverter<?>> converters() {
-        return MultipartSaveLoad$.MODULE$.converters();
+    public static List<IPartTileConverter<?>> converters() {
+        return converters;
     }
 
     public static World loadingWorld() {
-        return MultipartSaveLoad$.MODULE$.loadingWorld();
+        return loadingWorld;
     }
 
-    public static void loadingWorld_$eq(World world) {
-        MultipartSaveLoad$.MODULE$.loadingWorld_$eq(world);
+    public static void setLoadingWorld(World world) {
+        loadingWorld = world;
     }
 
     public static void hookLoader() {
-        MultipartSaveLoad$.MODULE$.hookLoader();
+        Map<String, Class<? extends TileEntity>> nameToClass = tileEntityMap("field_145855_i");
+        nameToClass.put("savedMultipart", TileNBTContainer.class);
     }
 
     public static void registerTileClass(Class<? extends TileEntity> tileClass) {
-        MultipartSaveLoad$.MODULE$.registerTileClass(tileClass);
+        classToNameMap.put(tileClass, "savedMultipart");
     }
 
     public static Map<Class<? extends TileEntity>, String> getClassToNameMap() {
-        return MultipartSaveLoad$.MODULE$.getClassToNameMap();
+        return tileEntityMap("field_145853_j");
     }
 
+    @SuppressWarnings("unchecked")
+    private static <K, V> Map<K, V> tileEntityMap(String fieldName) {
+        try {
+            Field field = TileEntity.class.getDeclaredField(
+                    new ObfMapping("net/minecraft/tileentity/TileEntity", fieldName, "Ljava/util/Map;")
+                            .toRuntime().s_name);
+            field.setAccessible(true);
+            return (Map<K, V>) field.get(null);
+        } catch (ReflectiveOperationException e) {
+            return MultipartSaveLoad.<Map<K, V>, RuntimeException>throwUnchecked(e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T, E extends Throwable> T throwUnchecked(Throwable throwable) throws E {
+        throw (E) throwable;
+    }
+
+    @SuppressWarnings("unchecked")
     public static void loadTiles(Chunk chunk) {
-        MultipartSaveLoad$.MODULE$.loadTiles(chunk);
+        loadTiles(chunk.worldObj, (Map<ChunkPosition, TileEntity>) chunk.chunkTileEntityMap);
     }
 
     public static void loadTiles(World world, Map<ChunkPosition, TileEntity> tiles) {
-        MultipartSaveLoad$.MODULE$.loadTiles(world, tiles);
+        loadingWorld = world;
+        Iterator<Map.Entry<ChunkPosition, TileEntity>> iterator = tiles.entrySet().iterator();
+
+        while (iterator.hasNext()) {
+            Map.Entry<ChunkPosition, TileEntity> entry = iterator.next();
+            TileEntity oldTile = entry.getValue();
+            TileMultipart replacement;
+
+            if (oldTile instanceof TileNBTContainer
+                    && "savedMultipart".equals(((TileNBTContainer) oldTile).tag().getString("id"))) {
+                replacement = TileMultipart.createFromNBT(((TileNBTContainer) oldTile).tag());
+            } else {
+                IPartTileConverter<?> converter = findConverter(oldTile);
+                if (converter == null) {
+                    continue;
+                }
+
+                Iterable<TMultiPart> parts = converter.convert(oldTile);
+                replacement = parts.iterator().hasNext() ? MultipartHelper.createTileFromParts(parts) : null;
+            }
+
+            if (replacement == null) {
+                iterator.remove();
+            } else {
+                replacement.xCoord = oldTile.xCoord;
+                replacement.yCoord = oldTile.yCoord;
+                replacement.zCoord = oldTile.zCoord;
+                replacement.setWorldObj(world);
+                replacement.validate();
+                entry.setValue(replacement);
+            }
+        }
+    }
+
+    private static IPartTileConverter<?> findConverter(TileEntity tile) {
+        for (IPartTileConverter<?> converter : converters) {
+            if (converter.canConvert(tile)) {
+                return converter;
+            }
+        }
+        return null;
     }
 
     /** Dummy registered tile that holds multipart NBT until its chunk finishes loading. */
@@ -55,10 +126,6 @@ public final class MultipartSaveLoad {
 
         public NBTTagCompound tag() {
             return tag;
-        }
-
-        public void tag_$eq(NBTTagCompound tag) {
-            this.tag = tag;
         }
 
         @Override

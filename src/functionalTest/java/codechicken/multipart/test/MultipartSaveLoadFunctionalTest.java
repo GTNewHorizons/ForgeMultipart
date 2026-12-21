@@ -6,15 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Scanner;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
@@ -30,31 +25,10 @@ import codechicken.multipart.MultipartHelper;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.handler.MultipartSaveLoad;
-import codechicken.multipart.handler.MultipartSaveLoad$;
 import codechicken.multipart.minecraft.ButtonPart;
 import codechicken.multipart.minecraft.TorchPart;
 
 class MultipartSaveLoadFunctionalTest {
-
-    @Test
-    void referenceScalaConsumerStillLinksToTheCompanionState() throws Exception {
-        World original = MultipartSaveLoad.loadingWorld();
-        World world = world();
-        try {
-            Class<?> fixtureClass = new FixtureClassLoader(MultipartSaveLoad.class.getClassLoader())
-                    .define(loadFixture());
-            Object fixture = fixtureClass.getDeclaredConstructor().newInstance();
-
-            fixtureClass.getMethod("loadingWorld_$eq", World.class).invoke(fixture, world);
-
-            assertSame(world, MultipartSaveLoad.loadingWorld());
-            assertSame(world, MultipartSaveLoad$.MODULE$.loadingWorld());
-            assertSame(world, fixtureClass.getMethod("loadingWorld").invoke(fixture));
-            assertSame(MultipartSaveLoad.converters(), MultipartSaveLoad$.MODULE$.converters());
-        } finally {
-            MultipartSaveLoad.loadingWorld_$eq(original);
-        }
-    }
 
     @Test
     void hooksTheDummyTileAndGeneratedTileNamesIntoVanillaMaps() {
@@ -211,26 +185,6 @@ class MultipartSaveLoadFunctionalTest {
         assertNotNull(world);
         assertFalse(world.isRemote);
         return world;
-    }
-
-    private static byte[] loadFixture() {
-        InputStream input = Objects.requireNonNull(
-                MultipartSaveLoadFunctionalTest.class
-                        .getResourceAsStream("/compat/ReferenceScalaMultipartSaveLoadConsumer.class.b64"));
-        try (Scanner scanner = new Scanner(input, StandardCharsets.US_ASCII.name()).useDelimiter("\\A")) {
-            return Base64.getMimeDecoder().decode(scanner.next());
-        }
-    }
-
-    private static final class FixtureClassLoader extends ClassLoader {
-
-        private FixtureClassLoader(ClassLoader parent) {
-            super(parent);
-        }
-
-        private Class<?> define(byte[] bytecode) {
-            return defineClass(null, bytecode, 0, bytecode.length);
-        }
     }
 
     private static class RegisteredTile extends TileEntity {

@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 
 import codechicken.microblock.handler.MicroblockProxy;
+import codechicken.microblock.handler.MicroblockProxyState;
 
 class ItemMicroPartCharacterizationTest {
 
@@ -123,7 +124,7 @@ class ItemMicroPartCharacterizationTest {
     void creationOverloadsPreserveItemAmountDamageAndMaterialName() {
         ItemMicroPart previous = MicroblockProxy.itemMicro();
         ItemMicroPart item = new ItemMicroPart();
-        MicroblockProxy.itemMicro_$eq(item);
+        MicroblockProxyState.setItemMicro(item);
         try {
             ItemStack named = ItemMicroPart.create(3, 0x402, MATERIAL);
             assertSame(item, named.getItem());
@@ -137,7 +138,7 @@ class ItemMicroPartCharacterizationTest {
             assertEquals(0x201, numbered.getItemDamage());
             assertEquals(MATERIAL, numbered.getTagCompound().getString("mat"));
         } finally {
-            MicroblockProxy.itemMicro_$eq(previous);
+            MicroblockProxyState.setItemMicro(previous);
         }
     }
 

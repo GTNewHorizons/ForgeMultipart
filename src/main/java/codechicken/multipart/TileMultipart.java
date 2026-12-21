@@ -335,7 +335,7 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
 
     /** Returns true if part can be added to this space. */
     public boolean canAddPart(TMultiPart part) {
-        return compatibilityAllows(worldObj, xCoord, yCoord, zCoord) && !partList.contains(part)
+        return MultipartCompatiblity.canAddPart(worldObj, xCoord, yCoord, zCoord) && !partList.contains(part)
                 && occlusionTest(partList, part);
     }
 
@@ -663,12 +663,6 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
         return Collections.unmodifiableList(parts);
     }
 
-    @SuppressWarnings("unchecked")
-    private static boolean compatibilityAllows(World world, int x, int y, int z) {
-        return (Boolean) MultipartCompatiblity.canAddPart()
-                .apply(world, Integer.valueOf(x), Integer.valueOf(y), Integer.valueOf(z));
-    }
-
     // Static helpers, formerly the TileMultipart companion object.
 
     private static int renderID = -1;
@@ -762,7 +756,7 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
         TileMultipart t = getOrConvertTile(world, pos);
         if (t != null) {
             return t.canAddPart(part);
-        } else if (!compatibilityAllows(world, pos.x, pos.y, pos.z)) {
+        } else if (!MultipartCompatiblity.canAddPart(world, pos.x, pos.y, pos.z)) {
             return false;
         }
 

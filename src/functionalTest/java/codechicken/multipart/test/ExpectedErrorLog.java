@@ -1,6 +1,7 @@
 package codechicken.multipart.test;
 
 import java.lang.reflect.Array;
+import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 
 import org.apache.logging.log4j.Logger;
@@ -30,11 +31,21 @@ final class ExpectedErrorLog {
 
     static void silence(Runnable action) {
         Logger original = MultipartProxy.logger();
-        MultipartProxy.logger_$eq(SILENT);
+        setLogger(SILENT);
         try {
             action.run();
         } finally {
-            MultipartProxy.logger_$eq(original);
+            setLogger(original);
+        }
+    }
+
+    private static void setLogger(Logger logger) {
+        try {
+            Field field = MultipartProxy.class.getDeclaredField("logger");
+            field.setAccessible(true);
+            field.set(null, logger);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
         }
     }
 }

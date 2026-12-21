@@ -47,7 +47,6 @@ import codechicken.multipart.handler.MultipartSaveLoad;
 import codechicken.multipart.minecraft.ButtonPart;
 import codechicken.multipart.minecraft.TorchPart;
 import io.netty.buffer.ByteBuf;
-import scala.collection.JavaConversions;
 
 /**
  * The half of MultipartHelper a plain JVM test cannot reach. Tile construction runs the ASM generator, the NBT path
@@ -121,7 +120,7 @@ class MultipartHelperFunctionalTest {
         assertEquals("mc_button", savedParts.getCompoundTagAt(1).getString("id"));
         assertEquals(1, savedParts.getCompoundTagAt(1).getByte("meta"));
 
-        MultipartSaveLoad.loadingWorld_$eq(null);
+        MultipartSaveLoad.setLoadingWorld(null);
         TileEntity loaded = MultipartHelper.createTileFromNBT(world, tag);
 
         TileMultipart tile = assertInstanceOf(TileMultipart.class, loaded);
@@ -228,7 +227,7 @@ class MultipartHelperFunctionalTest {
     @Test
     void leavesTheLoadingWorldAloneForATagItDoesNotOwn() {
         World world = world();
-        MultipartSaveLoad.loadingWorld_$eq(world);
+        MultipartSaveLoad.setLoadingWorld(world);
 
         NBTTagCompound tag = new NBTTagCompound();
         tag.setString("id", "somethingElse");
@@ -243,7 +242,7 @@ class MultipartHelperFunctionalTest {
 
         MultipartHelper.registerTileConverter(converter);
 
-        List<?> converters = JavaConversions.seqAsJavaList(MultipartSaveLoad.converters());
+        List<?> converters = MultipartSaveLoad.converters();
         assertTrue(converters.contains(converter), "registerTileConverter must append to MultipartSaveLoad.converters");
     }
 

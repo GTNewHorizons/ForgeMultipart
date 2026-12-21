@@ -22,7 +22,6 @@ import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.MissingMicroMaterial;
 import codechicken.microblock.MissingMicroMaterial$;
 import io.netty.buffer.Unpooled;
-import scala.MatchError;
 
 class MicroblockPacketHandlerBehaviorTest {
 
@@ -31,7 +30,7 @@ class MicroblockPacketHandlerBehaviorTest {
         PacketCustom packetWithoutPayload = new PacketCustom(Unpooled.buffer().writeByte(1));
 
         assertDoesNotThrow(
-                () -> MicroblockCPH.handlePacket(packetWithoutPayload, minecraft(true), clientHandler(null)));
+                () -> MicroblockCPH.INSTANCE.handlePacket(packetWithoutPayload, minecraft(true), clientHandler(null)));
     }
 
     @Test
@@ -56,16 +55,17 @@ class MicroblockPacketHandlerBehaviorTest {
     }
 
     @Test
-    void rejectsUnknownClientPacketTypesLikeTheScalaMatch() throws Exception {
+    void rejectsUnknownClientPacketTypes() throws Exception {
         PacketCustom packet = new PacketCustom(Unpooled.buffer().writeByte(2));
 
-        assertThrows(MatchError.class, () -> MicroblockCPH.handlePacket(packet, null, clientHandler(null)));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> MicroblockCPH.INSTANCE.handlePacket(packet, null, clientHandler(null)));
     }
 
     @Test
     void leavesTheServerPacketCallbackAsANoOp() {
-        assertDoesNotThrow(() -> MicroblockSPH.handlePacket(null, null, null));
-        assertDoesNotThrow(() -> MicroblockSPH$.MODULE$.handlePacket(null, null, null));
+        assertDoesNotThrow(() -> MicroblockSPH.INSTANCE.handlePacket(null, null, null));
     }
 
     private static PacketCustom incomingPacket(int type, String... materialNames) {

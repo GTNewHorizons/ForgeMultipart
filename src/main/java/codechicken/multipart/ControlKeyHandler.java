@@ -6,7 +6,7 @@ import net.minecraft.client.settings.KeyBinding;
 import org.lwjgl.input.Keyboard;
 
 import codechicken.lib.packet.PacketCustom;
-import codechicken.multipart.handler.MultipartCPH;
+import codechicken.multipart.handler.MultipartSPH;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent.ClientTickEvent;
 import cpw.mods.fml.relauncher.Side;
@@ -41,7 +41,7 @@ public class ControlKeyHandler extends KeyBinding {
             wasPressed = pressed;
             if (Minecraft.getMinecraft().getNetHandler() != null) {
                 ControlKeyModifer.setClientPressing(pressed);
-                PacketCustom packet = new PacketCustom(MultipartCPH.channel(), 1);
+                PacketCustom packet = new PacketCustom(MultipartSPH.CHANNEL, 1);
                 packet.writeBoolean(pressed);
                 packet.sendToServer();
             }

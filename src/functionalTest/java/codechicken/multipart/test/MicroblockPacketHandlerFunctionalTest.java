@@ -51,7 +51,7 @@ class MicroblockPacketHandlerFunctionalTest {
 
         RecordingNetHandler handler = new RecordingNetHandler(server, player);
         try {
-            MicroblockSPH.handshakeRecieved(handler);
+            MicroblockSPH.INSTANCE.handshakeRecieved(handler);
         } finally {
             player.playerNetServerHandler = previousHandler;
         }

@@ -40,6 +40,7 @@ import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.microblock.handler.MicroblockProxy;
+import codechicken.microblock.handler.MicroblockProxyState;
 import codechicken.multipart.JPartialOcclusion;
 import codechicken.multipart.TCuboidPart;
 import codechicken.multipart.TIconHitEffects;
@@ -178,7 +179,7 @@ class MicroblockCharacterizationTest {
 
         ItemMicroPart previous = MicroblockProxy.itemMicro();
         ItemMicroPart item = new ItemMicroPart();
-        MicroblockProxy.itemMicro_$eq(item);
+        MicroblockProxyState.setItemMicro(item);
         try {
             List<ItemStack> drops = part.getDrops();
             assertEquals(3, drops.size());
@@ -189,7 +190,7 @@ class MicroblockCharacterizationTest {
             part.setShape(6, 1);
             assertItem(part.pickItem(null), item, 1, 7 << 8 | 2);
         } finally {
-            MicroblockProxy.itemMicro_$eq(previous);
+            MicroblockProxyState.setItemMicro(previous);
         }
 
         part.setShape(8, 15);
@@ -247,7 +248,7 @@ class MicroblockCharacterizationTest {
         assertEquals(1, part.shapeWrites);
         ItemMicroPart previous = MicroblockProxy.itemMicro();
         ItemMicroPart item = new ItemMicroPart();
-        MicroblockProxy.itemMicro_$eq(item);
+        MicroblockProxyState.setItemMicro(item);
         try {
             List<ItemStack> drops = part.getDrops();
             assertEquals(3, drops.size());
@@ -257,7 +258,7 @@ class MicroblockCharacterizationTest {
             part.setShape(6, 1);
             assertItem(part.pickItem(null), item, 1, 7 << 8 | 2);
         } finally {
-            MicroblockProxy.itemMicro_$eq(previous);
+            MicroblockProxyState.setItemMicro(previous);
         }
         part.setShape(8, 15);
         assertEquals(-8, part.getSize());

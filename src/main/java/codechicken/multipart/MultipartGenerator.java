@@ -18,7 +18,6 @@ import codechicken.multipart.asm.ASMImplicits;
 import codechicken.multipart.asm.MultipartMixinFactory;
 import codechicken.multipart.asm.ScratchBitSet;
 import codechicken.multipart.handler.MultipartProxy;
-import codechicken.multipart.handler.MultipartProxy$;
 
 /**
  * Manages dynamic construction of multipart container tiles. Register a mixin against a part's marker interface to add
@@ -252,7 +251,6 @@ public final class MultipartGenerator {
     /** Internal: records a newly compiled composite tile class. Called by the mixin factory. */
     public static void registerTileClass(Class<? extends TileMultipart> type, BitSet traits) {
         tileTraitMap.put(type, (BitSet) traits.clone());
-        // Virtual call: the static facade method is client-only and stripped on dedicated servers.
-        MultipartProxy$.MODULE$.onTileClassBuilt(type);
+        MultipartProxy.onTileClassBuilt(type);
     }
 }

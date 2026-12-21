@@ -15,22 +15,20 @@ import org.junit.jupiter.api.Test;
 import codechicken.multipart.handler.MCPCCompatModule;
 import codechicken.multipart.handler.MultipartCompatiblity;
 import cpw.mods.fml.common.FMLCommonHandler;
-import scala.Function4;
-import scala.runtime.AbstractFunction4;
 
 class MultipartCompatiblityFunctionalTest {
 
     @Test
     void loadLeavesTheCallbackUntouchedOutsideMcpc() {
         assertFalse(FMLCommonHandler.instance().getModName().toLowerCase(Locale.ROOT).contains("mcpc"));
-        Function4<World, Object, Object, Object, Object> original = MultipartCompatiblity.canAddPart();
-        Function4<World, Object, Object, Object, Object> replacement = new DenyPlacement();
+        MultipartCompatiblity.PlacementCheck original = MultipartCompatiblity.placementCheck();
+        MultipartCompatiblity.PlacementCheck replacement = (world, x, y, z) -> false;
         try {
-            MultipartCompatiblity.canAddPart_$eq(replacement);
+            MultipartCompatiblity.setPlacementCheck(replacement);
             MultipartCompatiblity.load();
-            assertSame(replacement, MultipartCompatiblity.canAddPart());
+            assertSame(replacement, MultipartCompatiblity.placementCheck());
         } finally {
-            MultipartCompatiblity.canAddPart_$eq(original);
+            MultipartCompatiblity.setPlacementCheck(original);
         }
     }
 
@@ -39,23 +37,15 @@ class MultipartCompatiblityFunctionalTest {
         assertThrows(
                 NoSuchMethodException.class,
                 () -> World.class.getDeclaredMethod("canPlaceMultipart", Block.class, int.class, int.class, int.class));
-        Function4<World, Object, Object, Object, Object> original = MultipartCompatiblity.canAddPart();
-        Function4<World, Object, Object, Object, Object> replacement = new DenyPlacement();
+        MultipartCompatiblity.PlacementCheck original = MultipartCompatiblity.placementCheck();
+        MultipartCompatiblity.PlacementCheck replacement = (world, x, y, z) -> false;
         try {
-            MultipartCompatiblity.canAddPart_$eq(replacement);
+            MultipartCompatiblity.setPlacementCheck(replacement);
             // The absent hook is reported at ERROR; that is the behaviour under test.
             ExpectedErrorLog.silence(() -> assertDoesNotThrow(MCPCCompatModule::load));
-            assertSame(replacement, MultipartCompatiblity.canAddPart());
+            assertSame(replacement, MultipartCompatiblity.placementCheck());
         } finally {
-            MultipartCompatiblity.canAddPart_$eq(original);
-        }
-    }
-
-    private static final class DenyPlacement extends AbstractFunction4<World, Object, Object, Object, Object> {
-
-        @Override
-        public Object apply(World world, Object x, Object y, Object z) {
-            return Boolean.FALSE;
+            MultipartCompatiblity.setPlacementCheck(original);
         }
     }
 }

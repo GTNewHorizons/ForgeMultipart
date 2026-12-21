@@ -37,8 +37,8 @@ import cpw.mods.fml.relauncher.FMLLaunchHandler;
 
 /**
  * FMP classes are reflected over on dedicated servers, by Forge itself: {@code EventBus.register} calls
- * {@code getMethods()} on every handler (FMP registers {@code MultipartEventHandler$} and
- * {@code MicroblockEventHandler$}) and {@code FMLModContainer} calls {@code getDeclaredMethods()} on every {@code @Mod}
+ * {@code getMethods()} on every handler (FMP registers {@code MultipartEventHandler} and
+ * {@code MicroblockEventHandler}) and {@code FMLModContainer} calls {@code getDeclaredMethods()} on every {@code @Mod}
  * class. The JVM resolves the signature types of every member such a call returns, so a member whose signature names a
  * client-only class must carry {@code @SideOnly(Side.CLIENT)}, or the call fails with {@code NoClassDefFoundError} and
  * the server does not start. Classes that cannot load on a server at all (client-only, or extending a client-only

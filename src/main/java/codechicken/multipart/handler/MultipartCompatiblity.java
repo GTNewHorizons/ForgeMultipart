@@ -2,22 +2,36 @@ package codechicken.multipart.handler;
 
 import net.minecraft.world.World;
 
-import scala.Function4;
+import cpw.mods.fml.common.FMLCommonHandler;
 
-/** Static facade for the multipart placement compatibility hook. */
+/** Multipart placement compatibility hook. */
 public final class MultipartCompatiblity {
+
+    private static PlacementCheck placementCheck = (world, x, y, z) -> true;
 
     private MultipartCompatiblity() {}
 
-    public static Function4<World, Object, Object, Object, Object> canAddPart() {
-        return MultipartCompatiblity$.MODULE$.canAddPart();
+    public static boolean canAddPart(World world, int x, int y, int z) {
+        return placementCheck.canAddPart(world, x, y, z);
     }
 
-    public static void canAddPart_$eq(Function4<World, Object, Object, Object, Object> callback) {
-        MultipartCompatiblity$.MODULE$.canAddPart_$eq(callback);
+    public static PlacementCheck placementCheck() {
+        return placementCheck;
+    }
+
+    public static void setPlacementCheck(PlacementCheck check) {
+        placementCheck = check;
     }
 
     public static void load() {
-        MultipartCompatiblity$.MODULE$.load();
+        if (FMLCommonHandler.instance().getModName().contains("mcpc")) {
+            MCPCCompatModule.load();
+        }
+    }
+
+    @FunctionalInterface
+    public interface PlacementCheck {
+
+        boolean canAddPart(World world, int x, int y, int z);
     }
 }

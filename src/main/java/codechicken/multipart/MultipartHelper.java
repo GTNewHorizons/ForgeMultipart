@@ -47,7 +47,7 @@ public final class MultipartHelper {
             return null;
         }
 
-        MultipartSaveLoad.loadingWorld_$eq(world);
+        MultipartSaveLoad.setLoadingWorld(world);
         return TileMultipart.createFromNBT(tag);
     }
 
@@ -141,7 +141,7 @@ public final class MultipartHelper {
     }
 
     public static void registerTileConverter(IPartTileConverter<?> converter) {
-        MultipartSaveLoad.converters().$plus$eq(converter);
+        MultipartSaveLoad.converters().add(converter);
     }
 
     public static TileMultipart createTileFromParts(Iterable<TMultiPart> parts) {

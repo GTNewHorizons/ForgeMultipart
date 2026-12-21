@@ -1,7 +1,5 @@
 package codechicken.multipart.handler;
 
-import java.io.File;
-
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.ChunkCoordIntPair;
 
@@ -10,60 +8,40 @@ import org.apache.logging.log4j.Logger;
 import codechicken.lib.config.ConfigFile;
 import codechicken.lib.vec.BlockCoord;
 import codechicken.multipart.BlockMultipart;
-import cpw.mods.fml.relauncher.Side;
-import cpw.mods.fml.relauncher.SideOnly;
 
+/** Shared mod state. Side-specific behaviour lives in the {@link MultipartMod#proxy} instance. */
 public final class MultipartProxy {
+
+    static BlockMultipart block;
+    static ConfigFile config;
+    static Logger logger;
 
     private MultipartProxy() {}
 
     public static BlockMultipart block() {
-        return MultipartProxy$.MODULE$.block();
-    }
-
-    public static void block_$eq(BlockMultipart block) {
-        MultipartProxy$.MODULE$.block_$eq(block);
+        return block;
     }
 
     public static ConfigFile config() {
-        return MultipartProxy$.MODULE$.config();
-    }
-
-    public static void config_$eq(ConfigFile config) {
-        MultipartProxy$.MODULE$.config_$eq(config);
+        return config;
     }
 
     public static Logger logger() {
-        return MultipartProxy$.MODULE$.logger();
+        return logger;
     }
 
-    public static void logger_$eq(Logger logger) {
-        MultipartProxy$.MODULE$.logger_$eq(logger);
-    }
-
-    public static void preInit(File cfgdir, Logger logger) {
-        MultipartProxy$.MODULE$.preInit(cfgdir, logger);
-    }
-
-    public static void init() {
-        MultipartProxy$.MODULE$.init();
-    }
-
-    @SideOnly(Side.CLIENT)
-    public static void postInit() {
-        MultipartProxy$.MODULE$.postInit();
-    }
-
-    @SideOnly(Side.CLIENT)
     public static void onTileClassBuilt(Class<? extends TileEntity> type) {
-        MultipartProxy$.MODULE$.onTileClassBuilt(type);
+        MultipartMod.proxy.onTileClassBuilt(type);
     }
 
     public static BlockCoord indexInChunk(ChunkCoordIntPair chunk, int index) {
-        return MultipartProxy$.MODULE$.indexInChunk(chunk, index);
+        return new BlockCoord(
+                chunk.chunkXPos << 4 | index & 0xF,
+                index >> 8 & 0xFF,
+                chunk.chunkZPos << 4 | (index & 0xF0) >> 4);
     }
 
     public static int indexInChunk(BlockCoord pos) {
-        return MultipartProxy$.MODULE$.indexInChunk(pos);
+        return pos.x & 0xF | pos.y << 8 | (pos.z & 0xF) << 4;
     }
 }

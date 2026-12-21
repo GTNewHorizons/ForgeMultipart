@@ -12,7 +12,7 @@ import codechicken.lib.render.uv.IconTransformation;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
-import codechicken.microblock.handler.MicroblockProxy$;
+import codechicken.microblock.handler.MicroblockProxy;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
@@ -34,7 +34,7 @@ public final class MissingMicroMaterial$ implements IMicroMaterial {
     @Override
     @SideOnly(Side.CLIENT)
     public void loadIcons() {
-        icon = MicroblockProxy$.MODULE$.renderBlocks().getIconSafe(null);
+        icon = MicroblockProxy.renderBlocks().getIconSafe(null);
     }
 
     @Override

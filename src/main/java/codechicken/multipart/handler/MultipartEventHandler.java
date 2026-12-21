@@ -1,10 +1,22 @@
 package codechicken.multipart.handler;
 
+import java.util.List;
+import java.util.Map;
+
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.MovingObjectPosition.MovingObjectType;
+import net.minecraft.world.ChunkPosition;
 import net.minecraftforge.client.event.DrawBlockHighlightEvent;
 import net.minecraftforge.event.world.ChunkDataEvent;
 import net.minecraftforge.event.world.ChunkWatchEvent;
 import net.minecraftforge.event.world.WorldEvent;
 
+import codechicken.multipart.BlockMultipart;
+import codechicken.multipart.ControlKeyModifer;
+import codechicken.multipart.TileCache;
+import codechicken.multipart.TileMultipart;
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.common.gameevent.TickEvent;
@@ -13,46 +25,71 @@ import cpw.mods.fml.relauncher.SideOnly;
 
 public final class MultipartEventHandler {
 
+    public static final MultipartEventHandler INSTANCE = new MultipartEventHandler();
+
     private MultipartEventHandler() {}
 
     @SubscribeEvent
-    public static void playerLoggedOut(cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent event) {
-        MultipartEventHandler$.MODULE$.playerLoggedOut(event);
+    public void playerLoggedOut(cpw.mods.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent event) {
+        ControlKeyModifer.map().remove(event.player);
     }
 
     @SubscribeEvent
-    public static void playerCloned(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
-        MultipartEventHandler$.MODULE$.playerCloned(event);
+    public void playerCloned(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
+        Boolean pressed = ControlKeyModifer.map().remove(event.original);
+        if (pressed != null) {
+            ControlKeyModifer.map().put(event.entityPlayer, pressed);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void tileEntityLoad(ChunkDataEvent.Load event) {
-        MultipartEventHandler$.MODULE$.tileEntityLoad(event);
+    @SuppressWarnings("unchecked")
+    public void tileEntityLoad(ChunkDataEvent.Load event) {
+        MultipartSaveLoad.loadTiles(
+                event.getChunk().worldObj,
+                (Map<ChunkPosition, TileEntity>) event.getChunk().chunkTileEntityMap);
     }
 
     @SubscribeEvent
-    public static void worldUnLoad(WorldEvent.Unload event) {
-        MultipartEventHandler$.MODULE$.worldUnLoad(event);
+    public void worldUnLoad(WorldEvent.Unload event) {
+        MultipartSPH.onWorldUnload(event.world);
+        if (event.world.isRemote) {
+            TileCache.clear();
+        } else {
+            MultipartSaveLoad.setLoadingWorld(null);
+        }
     }
 
     @SubscribeEvent
-    public static void chunkWatch(ChunkWatchEvent.Watch event) {
-        MultipartEventHandler$.MODULE$.chunkWatch(event);
+    public void chunkWatch(ChunkWatchEvent.Watch event) {
+        MultipartSPH.onChunkWatch(event.player, event.chunk);
     }
 
     @SubscribeEvent
-    public static void chunkUnWatch(ChunkWatchEvent.UnWatch event) {
-        MultipartEventHandler$.MODULE$.chunkUnWatch(event);
+    public void chunkUnWatch(ChunkWatchEvent.UnWatch event) {
+        MultipartSPH.onChunkUnWatch(event.player, event.chunk);
     }
 
     @SubscribeEvent
     @SideOnly(Side.CLIENT)
-    public static void drawBlockHighlight(DrawBlockHighlightEvent event) {
-        MultipartEventHandler$.MODULE$.drawBlockHighlight(event);
+    public void drawBlockHighlight(DrawBlockHighlightEvent event) {
+        if (event.target != null && event.target.typeOfHit == MovingObjectType.BLOCK
+                && event.player.worldObj.getTileEntity(
+                        event.target.blockX,
+                        event.target.blockY,
+                        event.target.blockZ) instanceof TileMultipart
+                && BlockMultipart
+                        .drawHighlight(event.player.worldObj, event.player, event.target, event.partialTicks)) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
-    public static void serverTick(TickEvent.ServerTickEvent event) {
-        MultipartEventHandler$.MODULE$.serverTick(event);
+    @SuppressWarnings("unchecked")
+    public void serverTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            List<EntityPlayerMP> players = MinecraftServer.getServer().getConfigurationManager().playerEntityList;
+            MultipartSPH.onTickEnd(players);
+        }
     }
 }

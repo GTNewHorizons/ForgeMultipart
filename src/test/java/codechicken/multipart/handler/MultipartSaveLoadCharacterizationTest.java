@@ -21,57 +21,6 @@ import org.objectweb.asm.Type;
 
 class MultipartSaveLoadCharacterizationTest {
 
-    private static final Set<String> METHODS = new TreeSet<>(
-            Arrays.asList(
-                    "converters()Lscala/collection/mutable/MutableList;",
-                    "getClassToNameMap()Ljava/util/Map;",
-                    "hookLoader()V",
-                    "loadTiles(Lnet/minecraft/world/chunk/Chunk;)V",
-                    "loadTiles(Lnet/minecraft/world/World;Ljava/util/Map;)V",
-                    "loadingWorld()Lnet/minecraft/world/World;",
-                    "loadingWorld_$eq(Lnet/minecraft/world/World;)V",
-                    "registerTileClass(Ljava/lang/Class;)V"));
-
-    @Test
-    void keepsTheStaticFacadeAndLoadBearingCompanion() throws Exception {
-        Class<?> facade = load("codechicken.multipart.handler.MultipartSaveLoad");
-        Class<?> companion = load("codechicken.multipart.handler.MultipartSaveLoad$");
-
-        assertTrue(Modifier.isPublic(facade.getModifiers()));
-        assertTrue(Modifier.isFinal(facade.getModifiers()));
-        assertEquals(METHODS, publicMethodSignatures(facade));
-        for (Method method : facade.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                assertTrue(Modifier.isStatic(method.getModifiers()), method.toString());
-            }
-        }
-
-        assertTrue(Modifier.isPublic(companion.getModifiers()));
-        assertTrue(Modifier.isFinal(companion.getModifiers()));
-        assertSame(Object.class, companion.getSuperclass());
-        assertArrayEquals(new Class<?>[0], companion.getInterfaces());
-        assertEquals(METHODS, publicMethodSignatures(companion));
-        for (Method method : companion.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                assertFalse(Modifier.isStatic(method.getModifiers()), method.toString());
-            }
-        }
-
-        Field module = companion.getField("MODULE$");
-        assertSame(companion, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-    }
-
-    @Test
-    void keepsTheCompanionStateFields() throws Exception {
-        Class<?> companion = load("codechicken.multipart.handler.MultipartSaveLoad$");
-
-        assertField(companion, "converters", "scala.collection.mutable.MutableList", true);
-        assertField(companion, "loadingWorld", "net.minecraft.world.World", false);
-        assertField(companion, "classToNameMap", "java.util.Map", true);
-    }
-
     @Test
     void keepsTheNbtContainerShapeAndReadBehavior() throws Exception {
         Class<?> type = load("codechicken.multipart.handler.MultipartSaveLoad$TileNBTContainer");
@@ -85,8 +34,7 @@ class MultipartSaveLoadCharacterizationTest {
                 new TreeSet<>(
                         Arrays.asList(
                                 "readFromNBT(Lnet/minecraft/nbt/NBTTagCompound;)V",
-                                "tag()Lnet/minecraft/nbt/NBTTagCompound;",
-                                "tag_$eq(Lnet/minecraft/nbt/NBTTagCompound;)V")),
+                                "tag()Lnet/minecraft/nbt/NBTTagCompound;")),
                 publicMethodSignatures(type));
 
         Field field = type.getDeclaredField("tag");
@@ -109,13 +57,6 @@ class MultipartSaveLoadCharacterizationTest {
 
     private static Class<?> load(String name) throws ClassNotFoundException {
         return Class.forName(name, false, MultipartSaveLoadCharacterizationTest.class.getClassLoader());
-    }
-
-    private static void assertField(Class<?> owner, String name, String typeName, boolean isFinal) throws Exception {
-        Field field = owner.getDeclaredField(name);
-        assertEquals(typeName, field.getType().getName());
-        assertTrue(Modifier.isPrivate(field.getModifiers()));
-        assertEquals(isFinal, Modifier.isFinal(field.getModifiers()));
     }
 
     private static Set<String> publicMethodSignatures(Class<?> type) {

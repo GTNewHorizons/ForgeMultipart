@@ -5,20 +5,24 @@ import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.play.INetHandlerPlayServer;
 
 import codechicken.lib.packet.PacketCustom;
+import codechicken.lib.packet.PacketCustom.IHandshakeHandler;
+import codechicken.lib.packet.PacketCustom.IServerPacketHandler;
+import codechicken.microblock.MicroMaterialRegistry;
 
-public final class MicroblockSPH {
+public final class MicroblockSPH implements IServerPacketHandler, IHandshakeHandler {
+
+    public static final String CHANNEL = "ForgeMicroblock";
+    public static final MicroblockSPH INSTANCE = new MicroblockSPH();
 
     private MicroblockSPH() {}
 
-    public static String registryChannel() {
-        return MicroblockSPH$.MODULE$.registryChannel();
-    }
+    @Override
+    public void handlePacket(PacketCustom packet, EntityPlayerMP sender, INetHandlerPlayServer netHandler) {}
 
-    public static void handlePacket(PacketCustom packet, EntityPlayerMP sender, INetHandlerPlayServer netHandler) {
-        MicroblockSPH$.MODULE$.handlePacket(packet, sender, netHandler);
-    }
-
-    public static void handshakeRecieved(NetHandlerPlayServer netHandler) {
-        MicroblockSPH$.MODULE$.handshakeRecieved(netHandler);
+    @Override
+    public void handshakeRecieved(NetHandlerPlayServer netHandler) {
+        PacketCustom packet = new PacketCustom(CHANNEL, 1);
+        MicroMaterialRegistry.writeIDMap(packet);
+        netHandler.sendPacket(packet.toPacket());
     }
 }

@@ -21,37 +21,10 @@ import cpw.mods.fml.common.registry.GameRegistry;
 
 public class MultipartProxy_serverImpl {
 
-    private BlockMultipart block;
-    private ConfigFile config;
-    private Logger logger;
-
-    public BlockMultipart block() {
-        return block;
-    }
-
-    public void block_$eq(BlockMultipart block) {
-        this.block = block;
-    }
-
-    public ConfigFile config() {
-        return config;
-    }
-
-    public void config_$eq(ConfigFile config) {
-        this.config = config;
-    }
-
-    public Logger logger() {
-        return logger;
-    }
-
-    public void logger_$eq(Logger logger) {
-        this.logger = logger;
-    }
-
     public void preInit(File cfgdir, Logger logger) {
-        this.logger = logger;
-        config = new ConfigFile(new File(cfgdir, "multipart.cfg")).setComment("Multipart API config file");
+        MultipartProxy.logger = logger;
+        MultipartProxy.config = new ConfigFile(new File(cfgdir, "multipart.cfg"))
+                .setComment("Multipart API config file");
 
         MultipartGenerator
                 .registerTrait("codechicken.multipart.TSlottedPart", "codechicken.multipart.scalatraits.TSlottedTile");
@@ -80,7 +53,7 @@ public class MultipartProxy_serverImpl {
                 "codechicken.multipart.scalatraits.TTileChangeTile");
 
         GameRegistry.registerBlock(new BlockMultipart().setBlockName("multipart"), null, "block");
-        block = (BlockMultipart) Block.blockRegistry.getObject("ForgeMultipart:block");
+        MultipartProxy.block = (BlockMultipart) Block.blockRegistry.getObject("ForgeMultipart:block");
 
         MultipartSaveLoad.hookLoader();
     }
@@ -88,10 +61,10 @@ public class MultipartProxy_serverImpl {
     public void init() {}
 
     public void postInit() {
-        FMLCommonHandler.instance().bus().register(MultipartEventHandler$.MODULE$);
-        MinecraftForge.EVENT_BUS.register(MultipartEventHandler$.MODULE$);
-        PacketCustom.assignHandler(MultipartSPH$.MODULE$.channel(), MultipartSPH$.MODULE$);
-        PacketCustom.assignHandshakeHandler(MultipartSPH$.MODULE$.registryChannel(), MultipartSPH$.MODULE$);
+        FMLCommonHandler.instance().bus().register(MultipartEventHandler.INSTANCE);
+        MinecraftForge.EVENT_BUS.register(MultipartEventHandler.INSTANCE);
+        PacketCustom.assignHandler(MultipartSPH.CHANNEL, MultipartSPH.INSTANCE);
+        PacketCustom.assignHandshakeHandler(MultipartSPH.CHANNEL, MultipartSPH.INSTANCE);
 
         WorldExtensionManager.registerWorldExtension(TickScheduler.instantiator());
         TileChunkLoadHook.init();

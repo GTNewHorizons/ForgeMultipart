@@ -1,11 +1,11 @@
 package codechicken.multipart;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import codechicken.lib.data.MCDataOutput;
-import scala.Option;
-import scala.Tuple2;
-import scala.collection.mutable.HashMap;
-import scala.runtime.AbstractFunction1;
-import scala.runtime.BoxedUnit;
 
 /**
  * Static class for packing update data. When a specific property of a part changes and needs sending to the client, a
@@ -14,7 +14,9 @@ import scala.runtime.BoxedUnit;
  */
 public final class PacketScheduler {
 
-    private static final HashMap<TMultiPart, Long> map = new HashMap<>();
+    private static final Map<TMultiPart, Long> masks = new HashMap<>();
+    /** The keys of {@link #masks} in schedule order. */
+    private static final List<TMultiPart> order = new ArrayList<>();
 
     private PacketScheduler() {}
 
@@ -24,49 +26,46 @@ public final class PacketScheduler {
             throw new IllegalArgumentException("Cannot use PacketScheduler on a client world");
         }
 
-        Option<Long> current = map.get(part);
-        map.put(part, (current.isEmpty() ? 0L : current.get()) | mask);
+        Long current = masks.get(part);
+        if (current == null) {
+            order.add(part);
+        }
+        masks.put(part, (current == null ? 0L : current) | mask);
     }
 
-    /**
-     * Writes every scheduled part and clears the schedule.
-     * <p>
-     * The reference declared this {@code private[multipart]}, which reaches the handler package. Java has no equivalent
-     * scope, so it is public.
-     */
+    /** Writes every scheduled part and clears the schedule. Internal, public only for the handler package. */
     public static void sendScheduled() {
-        // Callbacks may modify the schedule. Keep Scala's original traversal and visibility of pending masks.
-        map.foreach(new AbstractFunction1<Tuple2<TMultiPart, Long>, BoxedUnit>() {
-
-            @Override
-            public BoxedUnit apply(Tuple2<TMultiPart, Long> entry) {
-                TMultiPart part = entry._1();
-                long mask = entry._2();
-                if (part.tile() != null) {
-                    IScheduledPacketPart ipart = (IScheduledPacketPart) part;
-                    MCDataOutput w = part.getWriteStream();
-                    switch (ipart.maskWidth()) {
-                        case 1:
-                            w.writeByte((int) mask);
-                            break;
-                        case 2:
-                            w.writeShort((int) mask);
-                            break;
-                        case 4:
-                            w.writeInt((int) mask);
-                            break;
-                        case 8:
-                            w.writeLong(mask);
-                            break;
-                        default:
-                            throw new IllegalArgumentException("Invalid maskWidth: " + ipart.maskWidth());
-                    }
-
-                    ipart.writeScheduled(mask, w);
-                }
-                return BoxedUnit.UNIT;
+        // Callbacks may schedule more: new parts are appended and written in this flush, pending masks still merge.
+        for (int i = 0; i < order.size(); i++) {
+            TMultiPart part = order.get(i);
+            if (part.tile() != null) {
+                write(part, masks.get(part));
             }
-        });
-        map.clear();
+        }
+        masks.clear();
+        order.clear();
+    }
+
+    private static void write(TMultiPart part, long mask) {
+        IScheduledPacketPart ipart = (IScheduledPacketPart) part;
+        MCDataOutput w = part.getWriteStream();
+        switch (ipart.maskWidth()) {
+            case 1:
+                w.writeByte((int) mask);
+                break;
+            case 2:
+                w.writeShort((int) mask);
+                break;
+            case 4:
+                w.writeInt((int) mask);
+                break;
+            case 8:
+                w.writeLong(mask);
+                break;
+            default:
+                throw new IllegalArgumentException("Invalid maskWidth: " + ipart.maskWidth());
+        }
+
+        ipart.writeScheduled(mask, w);
     }
 }

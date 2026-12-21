@@ -18,8 +18,7 @@ public class MultipartProxy_clientImpl extends MultipartProxy_serverImpl {
     public void postInit() {
         super.postInit();
         RenderingRegistry.registerBlockHandler(MultipartRenderer.instance());
-        PacketCustom.assignHandler(MultipartCPH$.MODULE$.channel(), MultipartCPH$.MODULE$);
-        PacketCustom.assignHandler(MultipartCPH$.MODULE$.registryChannel(), MultipartCPH$.MODULE$);
+        PacketCustom.assignHandler(MultipartSPH.CHANNEL, MultipartCPH.INSTANCE);
 
         FMLCommonHandler.instance().bus().register(ControlKeyHandler.INSTANCE);
         ClientRegistry.registerKeyBinding(ControlKeyHandler.INSTANCE);
