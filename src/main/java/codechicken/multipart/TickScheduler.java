@@ -75,7 +75,7 @@ public final class TickScheduler {
     static class WorldTickScheduler extends WorldExtension {
 
         private long schedTime = 0L;
-        private Set<ChunkTickScheduler> tickChunks = new LinkedHashSet<>();
+        private final Set<ChunkTickScheduler> tickChunks = new LinkedHashSet<>();
         private boolean processing = false;
         private boolean processingChunks = false;
         private final List<PartTickEntry> pending = new ArrayList<>();
@@ -145,12 +145,10 @@ public final class TickScheduler {
             if (!tickChunks.isEmpty()) {
                 processingChunks = true;
                 try {
-                    // Callbacks may unload chunks, so walk a snapshot and skip chunks already removed.
-                    Set<ChunkTickScheduler> kept = new LinkedHashSet<>();
+                    // Callbacks may load and unload chunks, so walk a snapshot and edit the live set.
                     for (ChunkTickScheduler chunk : new ArrayList<>(tickChunks)) {
-                        if (tickChunks.contains(chunk) && chunk.processTicks()) kept.add(chunk);
+                        if (tickChunks.contains(chunk) && !chunk.processTicks()) tickChunks.remove(chunk);
                     }
-                    tickChunks = kept;
                 } finally {
                     processingChunks = false;
                 }
