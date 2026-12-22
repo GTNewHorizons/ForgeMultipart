@@ -98,7 +98,7 @@ class MultipartEventHandlerFunctionalTest {
 
             MultipartEventHandler.serverTick(new TickEvent.ServerTickEvent(TickEvent.Phase.END));
             assertFalse(newWatchers.contains(playerId));
-            assertTrue(((scala.collection.Set) chunkWatchers.apply(playerId)).contains(chunk));
+            assertTrue(((scala.collection.Set) chunkWatchers.apply(playerId)).contains(new BlockCoord(0, 0, 0)));
 
             MultipartEventHandler.chunkUnWatch(new ChunkWatchEvent.UnWatch(chunk, player));
             assertFalse(chunkWatchers.contains(playerId));

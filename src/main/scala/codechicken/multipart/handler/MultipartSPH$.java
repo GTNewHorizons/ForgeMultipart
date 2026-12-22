@@ -34,8 +34,9 @@ public final class MultipartSPH$ extends MultipartPH implements IServerPacketHan
     public static final MultipartSPH$ MODULE$ = new MultipartSPH$();
 
     private final Map<World, Map<BlockCoord, MultipartSPH.MCByteStream>> codechicken$multipart$handler$MultipartSPH$$updateMap = new HashMap<>();
-    private final HashMap<Object, Set<ChunkCoordIntPair>> codechicken$multipart$handler$MultipartSPH$$chunkWatchers = new HashMap<>();
-    private final Map<Object, LinkedList<ChunkCoordIntPair>> codechicken$multipart$handler$MultipartSPH$$newWatchers = new HashMap<>();
+    private final HashMap<Object, Set<BlockCoord>> codechicken$multipart$handler$MultipartSPH$$chunkWatchers = new HashMap<>();
+    private final Map<Object, LinkedList<BlockCoord>> codechicken$multipart$handler$MultipartSPH$$newWatchers = new HashMap<>();
+    private boolean watchesCubes;
 
     private MultipartSPH$() {}
 
@@ -43,11 +44,11 @@ public final class MultipartSPH$ extends MultipartPH implements IServerPacketHan
         return codechicken$multipart$handler$MultipartSPH$$updateMap;
     }
 
-    public HashMap<Object, Set<ChunkCoordIntPair>> codechicken$multipart$handler$MultipartSPH$$chunkWatchers() {
+    public HashMap<Object, Set<BlockCoord>> codechicken$multipart$handler$MultipartSPH$$chunkWatchers() {
         return codechicken$multipart$handler$MultipartSPH$$chunkWatchers;
     }
 
-    public Map<Object, LinkedList<ChunkCoordIntPair>> codechicken$multipart$handler$MultipartSPH$$newWatchers() {
+    public Map<Object, LinkedList<BlockCoord>> codechicken$multipart$handler$MultipartSPH$$newWatchers() {
         return codechicken$multipart$handler$MultipartSPH$$newWatchers;
     }
 
@@ -106,9 +107,9 @@ public final class MultipartSPH$ extends MultipartPH implements IServerPacketHan
         while (playerIterator.hasNext()) {
             EntityPlayerMP player = playerIterator.next();
             Object playerId = player.getEntityId();
-            Option<Set<ChunkCoordIntPair>> chunkOption = codechicken$multipart$handler$MultipartSPH$$chunkWatchers
+            Option<Set<BlockCoord>> areasOption = codechicken$multipart$handler$MultipartSPH$$chunkWatchers
                     .get(playerId);
-            if (chunkOption.isEmpty()) {
+            if (areasOption.isEmpty()) {
                 continue;
             }
 
@@ -118,7 +119,7 @@ public final class MultipartSPH$ extends MultipartPH implements IServerPacketHan
                 continue;
             }
 
-            Set<ChunkCoordIntPair> chunks = chunkOption.get();
+            Set<BlockCoord> areas = areasOption.get();
             PacketCustom packet = new PacketCustom(channel(), 3).compress();
             boolean send = false;
             scala.collection.Iterator<Tuple2<BlockCoord, MultipartSPH.MCByteStream>> updateIterator = updatesOption
@@ -126,7 +127,7 @@ public final class MultipartSPH$ extends MultipartPH implements IServerPacketHan
             while (updateIterator.hasNext()) {
                 Tuple2<BlockCoord, MultipartSPH.MCByteStream> update = updateIterator.next();
                 BlockCoord position = update._1();
-                if (chunks.contains(new ChunkCoordIntPair(position.x >> 4, position.z >> 4))) {
+                if (areas.contains(getWatchedArea(position))) {
                     send = true;
                     packet.writeByteArray(update._2().getBytes());
                     packet.writeByte(255);
@@ -148,54 +149,72 @@ public final class MultipartSPH$ extends MultipartPH implements IServerPacketHan
         while (playerIterator.hasNext()) {
             EntityPlayerMP player = playerIterator.next();
             Object playerId = player.getEntityId();
-            Option<LinkedList<ChunkCoordIntPair>> chunksOption = codechicken$multipart$handler$MultipartSPH$$newWatchers
+            Option<LinkedList<BlockCoord>> areasOption = codechicken$multipart$handler$MultipartSPH$$newWatchers
                     .get(playerId);
-            if (chunksOption.isEmpty()) {
+            if (areasOption.isEmpty()) {
                 continue;
             }
 
-            for (ChunkCoordIntPair chunkPosition : chunksOption.get()) {
-                Chunk chunk = player.worldObj.getChunkFromChunkCoords(chunkPosition.chunkXPos, chunkPosition.chunkZPos);
+            for (BlockCoord area : areasOption.get()) {
+                Chunk chunk = player.worldObj.getChunkFromChunkCoords(area.x, area.z);
                 @SuppressWarnings("unchecked")
                 Iterator<TileEntity> tiles = ((java.util.Map<Object, TileEntity>) chunk.chunkTileEntityMap).values()
-                        .iterator();
+                        .stream().filter(tile -> getWatchedArea(new BlockCoord(tile)).equals(area)).iterator();
                 PacketCustom packet = getDescPacket(chunk, tiles);
                 if (packet != null) {
                     packet.sendToPlayer(player);
                 }
-                addChunkWatcher(playerId, chunkPosition);
+                addChunkWatcher(playerId, area);
             }
         }
         codechicken$multipart$handler$MultipartSPH$$newWatchers.clear();
     }
 
+    private BlockCoord getWatchedArea(BlockCoord block) {
+        return new BlockCoord(block.x >> 4, watchesCubes ? block.y >> 4 : 0, block.z >> 4);
+    }
+
     public void onChunkWatch(EntityPlayer player, ChunkCoordIntPair chunk) {
-        Object playerId = player.getEntityId();
-        Option<LinkedList<ChunkCoordIntPair>> option = codechicken$multipart$handler$MultipartSPH$$newWatchers
-                .get(playerId);
-        LinkedList<ChunkCoordIntPair> chunks;
-        if (option.isEmpty()) {
-            chunks = new LinkedList<>();
-            codechicken$multipart$handler$MultipartSPH$$newWatchers.put(playerId, chunks);
-        } else {
-            chunks = option.get();
+        if (!watchesCubes) {
+            onWatch(player, new BlockCoord(chunk.chunkXPos, 0, chunk.chunkZPos));
         }
-        chunks.add(chunk);
     }
 
     public void onChunkUnWatch(EntityPlayer player, ChunkCoordIntPair chunk) {
+        if (!watchesCubes) {
+            onUnWatch(player, new BlockCoord(chunk.chunkXPos, 0, chunk.chunkZPos));
+        }
+    }
+
+    void watchCubes() {
+        watchesCubes = true;
+    }
+
+    void onWatch(EntityPlayer player, BlockCoord area) {
         Object playerId = player.getEntityId();
-        Option<LinkedList<ChunkCoordIntPair>> pending = codechicken$multipart$handler$MultipartSPH$$newWatchers
-                .get(playerId);
+        Option<LinkedList<BlockCoord>> option = codechicken$multipart$handler$MultipartSPH$$newWatchers.get(playerId);
+        LinkedList<BlockCoord> areas;
+        if (option.isEmpty()) {
+            areas = new LinkedList<>();
+            codechicken$multipart$handler$MultipartSPH$$newWatchers.put(playerId, areas);
+        } else {
+            areas = option.get();
+        }
+        areas.add(area);
+    }
+
+    void onUnWatch(EntityPlayer player, BlockCoord area) {
+        Object playerId = player.getEntityId();
+        Option<LinkedList<BlockCoord>> pending = codechicken$multipart$handler$MultipartSPH$$newWatchers.get(playerId);
         if (!pending.isEmpty()) {
-            pending.get().remove(chunk);
+            pending.get().remove(area);
         }
 
-        Option<Set<ChunkCoordIntPair>> active = codechicken$multipart$handler$MultipartSPH$$chunkWatchers.get(playerId);
+        Option<Set<BlockCoord>> active = codechicken$multipart$handler$MultipartSPH$$chunkWatchers.get(playerId);
         if (!active.isEmpty()) {
-            Set<ChunkCoordIntPair> chunks = active.get();
-            chunks.remove(chunk);
-            if (chunks.isEmpty()) {
+            Set<BlockCoord> areas = active.get();
+            areas.remove(area);
+            if (areas.isEmpty()) {
                 codechicken$multipart$handler$MultipartSPH$$chunkWatchers.remove(playerId);
             }
         }
@@ -221,15 +240,15 @@ public final class MultipartSPH$ extends MultipartPH implements IServerPacketHan
                 .writeShort(count).writeByteArray(stream.getBytes());
     }
 
-    private void addChunkWatcher(Object playerId, ChunkCoordIntPair chunk) {
-        Option<Set<ChunkCoordIntPair>> option = codechicken$multipart$handler$MultipartSPH$$chunkWatchers.get(playerId);
-        Set<ChunkCoordIntPair> chunks;
+    private void addChunkWatcher(Object playerId, BlockCoord area) {
+        Option<Set<BlockCoord>> option = codechicken$multipart$handler$MultipartSPH$$chunkWatchers.get(playerId);
+        Set<BlockCoord> areas;
         if (option.isEmpty()) {
-            chunks = new HashSet<>();
-            codechicken$multipart$handler$MultipartSPH$$chunkWatchers.put(playerId, chunks);
+            areas = new HashSet<>();
+            codechicken$multipart$handler$MultipartSPH$$chunkWatchers.put(playerId, areas);
         } else {
-            chunks = option.get();
+            areas = option.get();
         }
-        chunks.add(chunk);
+        areas.add(area);
     }
 }
