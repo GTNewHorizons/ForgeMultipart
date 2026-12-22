@@ -57,7 +57,8 @@ Other mods link, reflect on or store all of the following. Changing one is a bre
 - **Saved data.** The tile's `parts` list, each part's `id`, the built-in part type strings, and the microblock
   `material` and `shape` fields. Material names are the persistent identity; keep the remaps for renamed ones.
 - **Material IDs.** Numeric IDs belong to one run and are agreed at login. `writeMaterialID`/`readMaterialID` and
-  `materialName`/`materialID` must round-trip.
+  `materialName`/`materialID` must round-trip, except that a remapped name gives its replacement's ID, or the missing
+  material's if the replacement is not registered.
 - **Part order.** The part list, NBT, descriptions, binding and ray-trace hit indices all use one order.
 - **Moving a tile.** A live tile can be removed, given new coordinates and reinserted. Parts get `onWorldSeparate`, then
   `onMoved` and `onWorldJoin`, without a new tile object.

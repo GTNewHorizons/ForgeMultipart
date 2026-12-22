@@ -19,7 +19,7 @@ public interface JIconHitEffects {
 
     /**
      * The icon for hit particles on side. Defaults to {@link #getBrokenIcon(int)}.
-     * 
+     *
      * @param subPart data of the ray-traced sub part
      */
     @SideOnly(Side.CLIENT)

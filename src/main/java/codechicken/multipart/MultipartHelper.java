@@ -44,7 +44,7 @@ public final class MultipartHelper {
 
     /**
      * Restores a server tile from saved multipart NBT, and sets {@link MultipartSaveLoad#loadingWorld()} for its parts.
-     * 
+     *
      * @return the tile, not yet in a world, or null if the tag is not a saved multipart or has no valid parts
      */
     public static TileEntity createTileFromNBT(World world, NBTTagCompound tag) {

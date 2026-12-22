@@ -10,7 +10,8 @@ For mod authors who depend on ForgeMultipart (FMP).
 **This release breaks the old Scala binary API, although the version is a minor one.** FMP is now plain Java. The
 Scala types, `X$` companion objects and `$class` helpers that 2.0.x kept for old jars are removed.
 
-**If you migrated to the [Java API](API.md) in 2.0.x, there is nothing to do.** A jar that still links the old API
+**If you migrated to the [Java API](API.md) in 2.0.x, there is usually nothing to do.** The exceptions are the static
+forwarders and changed types listed below. A jar that still links the old API
 fails with `NoSuchMethodError` or `NoClassDefFoundError`.
 
 Who is affected: a scan of the mod jars in GTNH daily `2026-12-21+910` found one mod still linking anything
@@ -49,7 +50,8 @@ event and packet handlers.
 The static forwarders to instance methods are gone too. Call these on `INSTANCE` instead:
 
 - the shape classes, for example `FaceMicroClass.getName()`
-- `EdgePlacementGrid`: `render`, `drawLines`, `getHitSlot` and `glTransformFace`
+- `EdgePlacementGrid` and `CornerPlacementGrid`: `render`, `drawLines`, `getHitSlot` and `glTransformFace`
+- `FacePlacementGrid`: `drawLines` and `glTransformFace`; `render` and `getHitSlot` are still static
 - `MissingMicroMaterial`: everything except `key()`, which is still static
 - `MicroRecipe`: `matches`, `getRecipeSize` and `getRecipeOutput`
 
@@ -71,7 +73,8 @@ The static forwarders to instance methods are gone too. Call these on `INSTANCE`
   the index with `hitPartIndex`.
 - **Part lists:** `jPartList()` always returns an unmodifiable list. It cannot be backed by a caller's mutable
   sequence any more.
-- **Errors:** invalid internal shape and slot values, and unknown packet types, throw `IllegalArgumentException` instead of `scala.MatchError`.
+- **Errors:** invalid internal shape and slot values, and unknown packet types, throw `IllegalArgumentException`
+  instead of `scala.MatchError`.
 
 ## Kept for Extra Utilities
 

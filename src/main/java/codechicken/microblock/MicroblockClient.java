@@ -26,7 +26,7 @@ public interface MicroblockClient extends TIconHitEffects, IMicroMaterialRender 
 
     /**
      * Renders the part if its material draws in this pass.
-     * 
+     *
      * @return true if anything was rendered
      */
     boolean renderStatic(Vector3 pos, int pass);

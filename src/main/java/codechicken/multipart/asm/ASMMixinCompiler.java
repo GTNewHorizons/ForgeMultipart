@@ -277,7 +277,7 @@ public final class ASMMixinCompiler {
 
         /**
          * Reads the class without caching. Use {@link ASMMixinCompiler#getClassInfo(String)}.
-         * 
+         *
          * @return null for a null name
          */
         public static ClassInfo obtainInfo(String name) {
@@ -574,7 +574,7 @@ public final class ASMMixinCompiler {
     /**
      * Generates and defines a class that extends superClass with the traits mixed in, in order. Without traits, returns
      * superClass itself.
-     * 
+     *
      * @param name   name of the new class
      * @param traits internal names of registered traits
      */

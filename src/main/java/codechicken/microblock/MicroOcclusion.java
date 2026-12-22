@@ -54,7 +54,7 @@ public final class MicroOcclusion {
 
     /**
      * Shrinks renderBounds, the render bounds of part, against one other part.
-     * 
+     *
      * @return the bit of the block face that other hides completely, or 0
      */
     public static int shrinkFrom(JMicroShrinkRender part, JMicroShrinkRender other, Cuboid6 renderBounds) {
@@ -93,7 +93,7 @@ public final class MicroOcclusion {
 
     /**
      * Shrinks renderBounds against the parts in the first slots slots of the tile.
-     * 
+     *
      * @return a mask of the block faces that need no rendering
      */
     public static int shrink(JMicroShrinkRender part, Cuboid6 renderBounds, int slots) {
@@ -175,7 +175,7 @@ public final class MicroOcclusion {
     /**
      * Shrinks renderBounds in place against the other parts of the tile. Start from a fresh copy of the part's bounds;
      * the part must be bound to its tile.
-     * 
+     *
      * @return a mask of the block faces that need no rendering
      */
     public static int recalcBounds(JMicroShrinkRender part, Cuboid6 renderBounds) {

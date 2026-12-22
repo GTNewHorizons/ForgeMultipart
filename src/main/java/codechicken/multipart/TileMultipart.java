@@ -279,7 +279,7 @@ public class TileMultipart extends TileEntity implements IChunkLoadTile {
 
     /**
      * The highest explosion resistance of any part.
-     * 
+     *
      * @throws UnsupportedOperationException if the tile has no parts
      */
     public float getExplosionResistance(Entity entity) {

@@ -50,7 +50,7 @@ public final class ConfigContent {
 
     /**
      * Parses one line, {@code "name":meta}. Comments and lines under three characters are ignored.
-     * 
+     *
      * @throws IllegalArgumentException if the line is malformed
      */
     public static void loadLine(String line) {

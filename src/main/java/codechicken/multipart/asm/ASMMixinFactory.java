@@ -62,7 +62,7 @@ public class ASMMixinFactory<T> {
 
     /**
      * Creates an instance of the composite for this trait set, compiling the class on first use.
-     * 
+     *
      * @param traitSet trait IDs; copied, so the caller can reuse it
      * @param args     arguments for the base constructor
      */
@@ -81,7 +81,7 @@ public class ASMMixinFactory<T> {
 
     /**
      * The ID of a registered trait, by internal name.
-     * 
+     *
      * @throws java.util.NoSuchElementException if it is not registered
      */
     public int getId(String s_trait) {
@@ -101,7 +101,7 @@ public class ASMMixinFactory<T> {
     /**
      * Registers a Java source trait, after its unregistered parent traits, and returns its ID. Registering it again
      * returns the same ID. The class must not have been loaded yet.
-     * 
+     *
      * @param s_trait binary name, with dots or slashes
      * @throws IllegalArgumentException if the base type neither is nor extends the class that the trait extends
      */

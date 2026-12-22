@@ -64,7 +64,7 @@ public final class RedstoneInteractions {
 
     /**
      * Power that the block at these coordinates receives through side from its neighbour.
-     * 
+     *
      * @param mask where the receiver connects, as in {@link IRedstoneConnector#getConnectionMask(int)}
      */
     public static int getPowerTo(World world, int x, int y, int z, int side, int mask) {
@@ -79,7 +79,7 @@ public final class RedstoneInteractions {
 
     /**
      * Power that the block at these coordinates emits through side.
-     * 
+     *
      * @param mask where the receiver connects, as in {@link IRedstoneConnector#getConnectionMask(int)}
      */
     public static int getPower(World world, int x, int y, int z, int side, int mask) {
@@ -139,7 +139,7 @@ public final class RedstoneInteractions {
 
     /**
      * Where the block at these coordinates connects on side.
-     * 
+     *
      * @param power true to ask where power can pass, false where wire visibly connects; only affects vanilla blocks
      */
     public static int getConnectionMask(IBlockAccess world, int x, int y, int z, int side, boolean power) {

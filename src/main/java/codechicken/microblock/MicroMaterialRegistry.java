@@ -370,7 +370,7 @@ public final class MicroMaterialRegistry {
 
     /**
      * Draws the placement highlight with the first registered renderer that accepts it, or the default one.
-     * 
+     *
      * @return always true
      */
     public static boolean renderHighlight(EntityPlayer player, MovingObjectPosition hit, CommonMicroClass mcrClass,

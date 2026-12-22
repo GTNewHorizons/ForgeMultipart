@@ -344,7 +344,7 @@ public final class MultiPartRegistry {
 
     /**
      * The mod that registered a part type.
-     * 
+     *
      * @throws NoSuchElementException if the type is not registered
      */
     public static ModContainer getModContainer(String name) {

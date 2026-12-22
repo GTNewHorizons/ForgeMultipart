@@ -24,7 +24,7 @@ public interface HollowMicroblockClient extends HollowMicroblock, CommonMicroblo
 
     /**
      * Splits a cover into the cuboids around its hole and passes each to the renderer.
-     * 
+     *
      * @param c        the outer bounds
      * @param sideMask outer faces to skip, one bit per side
      * @param face     true to skip the faces along the thickness of the cover, leaving the two flat ones
@@ -34,7 +34,7 @@ public interface HollowMicroblockClient extends HollowMicroblock, CommonMicroblo
 
     /**
      * Draws the selection outline of the cover and its hole.
-     * 
+     *
      * @return true, to replace the default outline
      */
     boolean drawHighlight(MovingObjectPosition hit, EntityPlayer player, float frame);

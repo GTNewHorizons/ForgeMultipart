@@ -39,7 +39,7 @@ public final class MicroRecipe {
 
     /**
      * Builds a microblock stack. Size 8 gives the material's own item instead.
-     * 
+     *
      * @param microClass item class ID of the shape
      * @param size       thickness in eighths of a block
      */
@@ -200,8 +200,8 @@ public final class MicroRecipe {
     }
 
     /**
-     * The ID of the material cut from exactly this item, after remapping, or -1. Never returns the missing-material
-     * placeholder.
+     * The ID of the material cut from exactly this item, after remapping, or -1. The missing-material placeholder never
+     * matches, but a material remapped to an unregistered name gives {@link MicroMaterialRegistry#getMissingId()}.
      */
     public static int findMaterial(ItemStack item) {
         for (int id = 0; id < MicroMaterialRegistry.materialCount(); id++) {

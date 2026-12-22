@@ -44,7 +44,7 @@ public final class MicroblockGenerator {
 
     /**
      * The ID of a registered trait, by internal name (with slashes).
-     * 
+     *
      * @throws java.util.NoSuchElementException if it is not registered
      */
     public static int getId(String trait) {
