@@ -80,6 +80,8 @@ public final class TickScheduler {
         private boolean processingChunks = false;
         private final List<PartTickEntry> pending = new ArrayList<>();
         private final List<TileMultipart> pendingMoves = new ArrayList<>();
+        /** Chunks unloaded by a callback. A pending move may still need their entries; they never tick again. */
+        private final List<ChunkTickScheduler> unloadedChunks = new ArrayList<>();
 
         WorldTickScheduler(World world) {
             super(world);
@@ -125,7 +127,9 @@ public final class TickScheduler {
             }
 
             List<PartTickEntry> moved = new ArrayList<>();
-            for (ChunkTickScheduler chunk : new ArrayList<>(tickChunks)) {
+            List<ChunkTickScheduler> sources = new ArrayList<>(tickChunks);
+            sources.addAll(unloadedChunks);
+            for (ChunkTickScheduler chunk : sources) {
                 if (chunk != target && chunk.removeEntriesFor(tile, moved) && chunk.tickList.isEmpty()) {
                     tickChunks.remove(chunk);
                 }
@@ -163,6 +167,7 @@ public final class TickScheduler {
                 doMoveTile(tile);
             }
             pendingMoves.clear();
+            unloadedChunks.clear();
 
             schedTime += 1;
         }
@@ -359,6 +364,7 @@ public final class TickScheduler {
         public void unload() {
             if (!tickList.isEmpty()) {
                 scheduler().tickChunks.remove(this);
+                if (scheduler().processingChunks) scheduler().unloadedChunks.add(this);
             }
         }
     }
