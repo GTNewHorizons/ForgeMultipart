@@ -219,19 +219,19 @@ class AbiResolutionTest {
         if (start == null) return "owner not found";
         if (name.equals("<init>")) {
             MethodNode ctor = method(start, name, desc);
-            return ctor == null ? "constructor not found" : access(owner, ctor.access, false);
+            return ctor == null ? "constructor not found" : access(ctor.access, false);
         }
         boolean minecraft = false;
         for (ClassNode node = start; node != null; node = node.superName == null ? null : node(node.superName)) {
             minecraft |= node.name.startsWith("net/minecraft/");
             MethodNode found = method(node, name, desc);
-            if (found != null) return access(owner, found.access, isStatic);
+            if (found != null) return access(found.access, isStatic);
         }
         for (String itf : allInterfaces(start)) {
             minecraft |= itf.startsWith("net/minecraft/");
             ClassNode node = node(itf);
             MethodNode found = node == null ? null : method(node, name, desc);
-            if (found != null) return access(owner, found.access, isStatic);
+            if (found != null) return access(found.access, isStatic);
         }
         if (minecraft && SRG_NAME.matcher(name).matches()) return null;
         return "method not found";
@@ -244,14 +244,13 @@ class AbiResolutionTest {
         for (ClassNode node = start; node != null; node = node.superName == null ? null : node(node.superName)) {
             minecraft |= node.name.startsWith("net/minecraft/");
             for (FieldNode field : node.fields) {
-                if (field.name.equals(name) && field.desc.equals(desc)) return access(owner, field.access, isStatic);
+                if (field.name.equals(name) && field.desc.equals(desc)) return access(field.access, isStatic);
             }
             for (String itf : node.interfaces) {
                 ClassNode itfNode = node(itf);
                 if (itfNode == null) continue;
                 for (FieldNode field : itfNode.fields) {
-                    if (field.name.equals(name) && field.desc.equals(desc))
-                        return access(owner, field.access, isStatic);
+                    if (field.name.equals(name) && field.desc.equals(desc)) return access(field.access, isStatic);
                 }
             }
         }
@@ -259,12 +258,10 @@ class AbiResolutionTest {
         return "field not found";
     }
 
-    /** Protected members are only reachable from downstream subclasses, so their owner must be inherited. */
-    private static String access(String owner, int access, boolean isStatic) {
+    /** The scan does not record which class makes a reference, so a protected member cannot be told to be reachable. */
+    private static String access(int access, boolean isStatic) {
         if (((access & Opcodes.ACC_STATIC) != 0) != isStatic) return isStatic ? "no longer static" : "now static";
-        if ((access & Opcodes.ACC_PUBLIC) != 0) return null;
-        if ((access & Opcodes.ACC_PROTECTED) != 0) return rows("inherited").contains(owner) ? null : "now protected";
-        return "no longer accessible";
+        return (access & Opcodes.ACC_PUBLIC) != 0 ? null : "no longer public";
     }
 
     private static MethodNode method(ClassNode node, String name, String desc) {
