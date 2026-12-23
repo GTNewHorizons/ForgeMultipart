@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
@@ -27,6 +28,7 @@ import codechicken.multipart.TileMultipart;
 import codechicken.multipart.handler.MultipartSaveLoad;
 import codechicken.multipart.minecraft.ButtonPart;
 import codechicken.multipart.minecraft.TorchPart;
+import codechicken.multipart.scalatraits.TSlottedTile;
 
 class MultipartSaveLoadFunctionalTest {
 
@@ -96,6 +98,31 @@ class MultipartSaveLoadFunctionalTest {
         assertSame(first.part, replacement.jPartList().get(0));
         assertEquals(1, first.calls);
         assertEquals(0, second.calls);
+    }
+
+    /** A stream's iterator can only be requested once. */
+    @Test
+    void acceptsPartsThatCanOnlyBeReadOnce() {
+        World world = world();
+        Chunk chunk = new Chunk(world, 42, 42);
+        ChunkPosition position = put(chunk, 1, tile(new StreamedTile(), world));
+        MultipartHelper.registerTileConverter(new StreamingConverter());
+
+        MultipartSaveLoad.loadTiles(chunk);
+
+        assertTorchAndButton(assertInstanceOf(TileMultipart.class, chunk.chunkTileEntityMap.get(position)));
+        assertTorchAndButton(MultipartHelper.createTileFromParts(torchAndButtonOnce()));
+    }
+
+    private static void assertTorchAndButton(TileMultipart tile) {
+        assertEquals(2, tile.jPartList().size());
+        assertEquals("mc_torch", tile.jPartList().get(0).getType());
+        assertEquals("mc_button", tile.jPartList().get(1).getType());
+        assertInstanceOf(TSlottedTile.class, tile);
+    }
+
+    private static Iterable<TMultiPart> torchAndButtonOnce() {
+        return Stream.<TMultiPart>of(new TorchPart(5), new ButtonPart(1))::iterator;
     }
 
     @Test
@@ -199,6 +226,9 @@ class MultipartSaveLoadFunctionalTest {
     private static final class DeletedTile extends TileEntity {
     }
 
+    private static final class StreamedTile extends TileEntity {
+    }
+
     private static final class RecordingConverter extends MultipartHelper.IPartTileConverter<ConvertedTile> {
 
         private final TMultiPart part = new TorchPart(3);
@@ -227,6 +257,23 @@ class MultipartSaveLoadFunctionalTest {
         public TMultiPart convertOne(ConvertedTile tile) {
             calls++;
             return new ButtonPart(1);
+        }
+    }
+
+    private static final class StreamingConverter extends MultipartHelper.IPartTileConverter<StreamedTile> {
+
+        private StreamingConverter() {
+            super(StreamedTile.class);
+        }
+
+        @Override
+        public Iterable<TMultiPart> convertMulti(StreamedTile tile) {
+            return torchAndButtonOnce();
+        }
+
+        @Override
+        public TMultiPart convertOne(StreamedTile tile) {
+            throw new AssertionError("convertMulti supplies the parts");
         }
     }
 

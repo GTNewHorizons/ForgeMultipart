@@ -152,9 +152,9 @@ public final class MultipartHelper {
 
     /** Creates a server tile with these parts loaded and bound. It has no world or position yet. */
     public static TileMultipart createTileFromParts(Iterable<TMultiPart> parts) {
-        TileMultipart tile = MultipartGenerator.generateCompositeTile(null, parts, false);
         List<TMultiPart> list = new ArrayList<>();
         for (TMultiPart part : parts) list.add(part);
+        TileMultipart tile = MultipartGenerator.generateCompositeTile(null, list, false);
         tile.loadPartList(list);
         return tile;
     }

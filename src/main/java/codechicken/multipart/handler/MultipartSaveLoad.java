@@ -107,8 +107,9 @@ public final class MultipartSaveLoad {
                     continue;
                 }
 
-                Iterable<TMultiPart> parts = converter.convert(oldTile);
-                replacement = parts.iterator().hasNext() ? MultipartHelper.createTileFromParts(parts) : null;
+                List<TMultiPart> parts = new ArrayList<>();
+                for (TMultiPart part : converter.convert(oldTile)) parts.add(part);
+                replacement = parts.isEmpty() ? null : MultipartHelper.createTileFromParts(parts);
             }
 
             if (replacement == null) {
