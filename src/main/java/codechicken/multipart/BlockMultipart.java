@@ -217,7 +217,8 @@ public class BlockMultipart extends Block {
             // bytecode even though the Java source model extends TileMultipart.
             TileMultipart parts = TileMultipart.class.cast(tile);
             int index = hitPartIndex(hit);
-            if (index < parts.jPartList().size()) {
+            // The block may have become a multipart, or lost parts, since the client traced this hit.
+            if (index >= 0 && index < parts.jPartList().size()) {
                 parts.jPartList().get(index).addHitEffects(partHit(hit), effectRenderer);
             }
         }

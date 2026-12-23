@@ -45,6 +45,7 @@ of the later upstream rename, not a divergence from the `1.7.12` reference.
 | `MicroMaterialRegistry.getIdMap()` (2.1.0) | Returns a cached copy, rebuilt with the ID map. Writes to it are ignored; they changed the live map before. |
 | `ExtendedMOP.data` of a multipart hit (2.1.0) | Holds an FMP-internal object instead of a `Tuple2`. Read the index with `BlockMultipart.hitPartIndex`. |
 | `TileMultipart.jPartList()` (2.1.0) | Always unmodifiable. The Scala setter could store a caller's mutable sequence. |
+| Hit effects on a block that just became a multipart (2.1.0) | `BlockMultipart.addHitEffects` ignores a hit without a part index. The Scala implementation read part -1, which crashed the client. This fixes a pre-existing Scala bug. |
 
 Concrete collection implementations also change without changing the declared `java.lang.Iterable`/`List` contracts:
 
