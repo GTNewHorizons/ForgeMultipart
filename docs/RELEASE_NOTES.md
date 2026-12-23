@@ -44,16 +44,20 @@ also needs Schematica `1.13.5-GTNH` or newer, the first release that uses the Ja
 | Registering a compiled Scala trait with `registerTrait` | A [Java source trait](api/MICROBLOCK_EXTENSIONS.md). FMP rejects a Scala trait with an `IllegalArgumentException` that names it |
 
 Removed without a replacement, because no scanned mod used them: `MicroRecipe.getSaw` and `splitMap`, the static
-setters on `MultipartProxy` and `MicroblockProxy`, and the lifecycle and packet methods that were static on the mod,
-event and packet handlers.
+setters on `MultipartProxy` and `MicroblockProxy`, the `aBounds`, `occBounds` and `pBoxes` setters on the shape classes,
+and the lifecycle and packet methods that were static on the mod, event and packet handlers.
 
 The static forwarders to instance methods are gone too. Call these on `INSTANCE` instead:
 
 - the shape classes, for example `FaceMicroClass.getName()`
+- `FacePlacement`, `CornerPlacement`, `EdgePlacement` and `HollowPlacement`: everything, for example
+  `FacePlacement.opposite(slot, side)`
 - `EdgePlacementGrid` and `CornerPlacementGrid`: `render`, `drawLines`, `getHitSlot` and `glTransformFace`
 - `FacePlacementGrid`: `drawLines` and `glTransformFace`; `render` and `getHitSlot` are still static
 - `MissingMicroMaterial`: everything except `key()`, which is still static
 - `MicroRecipe`: `matches`, `getRecipeSize` and `getRecipeOutput`
+- `ItemMicroPartRenderer`: everything except `renderHighlight`, which is still static
+- `ItemSawRenderer`: everything, including the saw models from `models`, `handle`, `holder` and `blade`
 
 ## Changed types
 
