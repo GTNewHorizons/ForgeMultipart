@@ -111,6 +111,37 @@ class JavaTraitRegistrationFunctionalTest {
     }
 
     @Test
+    void superCallsWithWideArgumentsReachTheBase() throws Exception {
+        try (Scope scope = new Scope()) {
+            ClassNode parent = base("WideSuperBase");
+            MethodVisitor sum = parent.visitMethod(ACC_PUBLIC, "sum", "(JD)J", null, null);
+            sum.visitVarInsn(LLOAD, 1);
+            sum.visitVarInsn(DLOAD, 3);
+            sum.visitInsn(D2L);
+            sum.visitInsn(LADD);
+            sum.visitInsn(LRETURN);
+            sum.visitMaxs(4, 5);
+            scope.define(parent);
+            ClassNode input = input("WideSuper", parent.name);
+            MethodVisitor override = input.visitMethod(ACC_PUBLIC, "sum", "(JD)J", null, null);
+            override.visitVarInsn(ALOAD, 0);
+            override.visitVarInsn(LLOAD, 1);
+            override.visitVarInsn(DLOAD, 3);
+            override.visitMethodInsn(INVOKESPECIAL, parent.name, "sum", "(JD)J", false);
+            override.visitInsn(LCONST_1);
+            override.visitInsn(LADD);
+            override.visitInsn(LRETURN);
+            override.visitMaxs(5, 5);
+            ASMMixinCompiler.internalDefine(input.name, ASMHelper.createBytes(input, 0));
+            ASMMixinCompiler.registerJavaTrait(input);
+            assertEquals(Arrays.asList("sum(JD)J"), ASMMixinCompiler.getMixinInfo(input.name).supers());
+            Object result = ASMMixinCompiler.mixinClasses(ROOT + "WideSuperComposite", parent.name, seq(input.name))
+                    .getConstructor(int.class).newInstance(0);
+            assertEquals(43L, result.getClass().getMethod("sum", long.class, double.class).invoke(result, 40L, 2.5D));
+        }
+    }
+
+    @Test
     void matchingAccessorsAreSkippedBeforeConversionIncludingAnOtherwiseInvalidBody() throws Exception {
         try (Scope scope = new Scope()) {
             ClassNode parent = base("AccessorJavaBase");

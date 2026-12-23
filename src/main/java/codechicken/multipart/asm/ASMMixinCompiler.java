@@ -603,8 +603,7 @@ public final class ASMMixinCompiler {
         String methodName = stack.m().name.replaceAll(".+\\Q$$super$\\E", "");
         if (!Objects.equals(call.name, methodName)) return null;
 
-        // Preserve the compiler's argument-count indexing, including its behavior for wide stack values.
-        StackEntry receiver = stack.peek(Type.getType(call.desc).getArgumentTypes().length);
+        StackEntry receiver = stack.peek(StackAnalyser.width(Type.getArgumentTypes(call.desc)));
         if (!(receiver instanceof Load) || !(((Load) receiver).e() instanceof This)) return null;
 
         ClassInfo parent = getClassInfo(stack.owner().getInternalName()).superClass();

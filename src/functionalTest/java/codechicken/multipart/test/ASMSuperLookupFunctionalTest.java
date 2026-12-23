@@ -98,7 +98,7 @@ class ASMSuperLookupFunctionalTest {
     }
 
     @Test
-    void retainsArgumentCountIndexingEvenWhenWideValuesOccupyTwoStackSlots() {
+    void findsTheReceiverBelowWideArgumentsThatOccupyTwoStackSlots() {
         StackAnalyser narrow = stack("two");
         Load receiver = receiver();
         narrow.push(receiver);
@@ -114,7 +114,7 @@ class ASMSuperLookupFunctionalTest {
             wide.push(argument);
             String desc = value instanceof Long ? "(J)I" : "(D)I";
             assertSame(argument, wide.peek(1));
-            assertFalse((ASMMixinCompiler.getSuper(call("parent", "wide", desc), wide) != null));
+            assertEquals(desc, ASMMixinCompiler.getSuper(call("parent", "wide", desc), wide).desc());
             assertEquals(3, wide.stack().size());
             assertSame(receiver, wide.peek(2));
         }
