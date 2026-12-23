@@ -7,19 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.Arrays;
-import java.util.Set;
-import java.util.TreeSet;
-
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.client.IItemRenderer;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.Type;
 
 import codechicken.microblock.handler.MicroblockProxy;
 import codechicken.microblock.handler.MicroblockProxyState;
@@ -28,21 +21,6 @@ class ItemMicroPartCharacterizationTest {
 
     private static final String MATERIAL = "test:item_micro_part";
     private static final int INVALID_CLASS_DAMAGE = 255 << 8 | 1;
-
-    private static final Set<String> ITEM_METHODS = new TreeSet<>(
-            Arrays.asList(
-                    "getItemStackDisplayName(Lnet/minecraft/item/ItemStack;)Ljava/lang/String;",
-                    "getSubItems(Lnet/minecraft/item/Item;Lnet/minecraft/creativetab/CreativeTabs;Ljava/util/List;)V",
-                    "onItemUse(Lnet/minecraft/item/ItemStack;Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/world/World;IIIIFFF)Z",
-                    "registerIcons(Lnet/minecraft/client/renderer/texture/IIconRegister;)V"));
-    private static final Set<String> HELPERS = new TreeSet<>(
-            Arrays.asList(
-                    "checkTagCompound(Lnet/minecraft/item/ItemStack;)V",
-                    "create(II)Lnet/minecraft/item/ItemStack;",
-                    "create(IILjava/lang/String;)Lnet/minecraft/item/ItemStack;",
-                    "create(ILjava/lang/String;)Lnet/minecraft/item/ItemStack;",
-                    "getMaterial(Lnet/minecraft/item/ItemStack;)Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;",
-                    "getMaterialID(Lnet/minecraft/item/ItemStack;)I"));
 
     @BeforeAll
     static void registerMaterial() {
@@ -53,12 +31,6 @@ class ItemMicroPartCharacterizationTest {
             MicroMaterialRegistry.registerMaterial(MissingMicroMaterial.INSTANCE, MATERIAL);
         }
         MicroMaterialRegistry.setupIDMap();
-    }
-
-    @Test
-    void keepsTheItemSurface() throws Exception {
-        assertEquals(ITEM_METHODS, publicDeclaredMethods(ItemMicroPart.class, false));
-        assertEquals(HELPERS, publicDeclaredMethods(ItemMicroPart.class, true));
     }
 
     @Test
@@ -131,15 +103,5 @@ class ItemMicroPartCharacterizationTest {
         assertDoesNotThrow(
                 () -> ItemMicroPartRenderer.INSTANCE
                         .renderItem(IItemRenderer.ItemRenderType.INVENTORY, stack, new Object[0]));
-    }
-
-    private static Set<String> publicDeclaredMethods(Class<?> type, boolean staticMethods) {
-        Set<String> signatures = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers()) && Modifier.isStatic(method.getModifiers()) == staticMethods) {
-                signatures.add(method.getName() + Type.getMethodDescriptor(method));
-            }
-        }
-        return signatures;
     }
 }

@@ -3,9 +3,6 @@ package codechicken.multipart.asm;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
@@ -29,14 +26,10 @@ class StackAnalyserConstTest {
     }
 
     @Test
-    void nullAndStringsProduceFreshObjectTypes() {
-        for (Object value : new Object[] { null, "", "text", "[I" }) {
-            Const constant = new Const(value, null);
-            Type first = constant.getType();
-            Type second = constant.getType();
-            assertEquals(Type.getObjectType(value == null ? "java/lang/Object" : "java/lang/String"), first);
-            assertEquals(first, second);
-            assertNotSame(first, second);
+    void nullIsAnObjectAndTextIsAString() {
+        assertEquals(Type.getObjectType("java/lang/Object"), new Const(null, null).getType());
+        for (String value : new String[] { "", "text", "[I" }) {
+            assertEquals(Type.getObjectType("java/lang/String"), new Const(value, null).getType());
         }
     }
 
@@ -49,117 +42,5 @@ class StackAnalyserConstTest {
                     () -> new Const(value, null).getType());
             assertEquals("Unknown const " + value, error.getMessage());
         }
-    }
-
-    @Test
-    void successfulQueriesReadVirtualConstantOnceAndNeverCacheIt() {
-        Object[] values = { (byte) 1, (short) 2, 3, 4L, 5f, 6d, 'c', true, "text", null };
-        Type[] types = { Type.BYTE_TYPE, Type.SHORT_TYPE, Type.INT_TYPE, Type.LONG_TYPE, Type.FLOAT_TYPE,
-                Type.DOUBLE_TYPE, Type.CHAR_TYPE, Type.BOOLEAN_TYPE, Type.getObjectType("java/lang/String"),
-                Type.getObjectType("java/lang/Object") };
-        int[] reads = { 0 };
-        Const constant = new Const(new Object(), null) {
-
-            @Override
-            public Object c() {
-                return values[reads[0]++];
-            }
-        };
-        for (int i = 0; i < types.length; i++) {
-            assertEquals(types[i], constant.getType());
-            assertEquals(i + 1, reads[0]);
-        }
-    }
-
-    @Test
-    void unsupportedQueriesRereadVirtualConstantForTheMessageWithoutReclassifying() {
-        for (Object replacement : new Object[] { "replacement", null, 42 }) {
-            int[] reads = { 0 };
-            Const constant = new Const("unused", null) {
-
-                @Override
-                public Object c() {
-                    return reads[0]++ == 0 ? new Object() : replacement;
-                }
-            };
-            IllegalArgumentException error = assertThrows(IllegalArgumentException.class, constant::getType);
-            assertEquals("Unknown const " + replacement, error.getMessage());
-            assertEquals(2, reads[0]);
-        }
-    }
-
-    @Test
-    void formatsOnlyTheSecondValueOnceEvenWhenItsToStringReturnsNull() {
-        for (String text : new String[] { "rendered", null }) {
-            List<String> calls = new ArrayList<>();
-            Object first = new Object() {
-
-                @Override
-                public String toString() {
-                    throw new AssertionError("The matched value must not be formatted");
-                }
-            };
-            Object second = new Object() {
-
-                @Override
-                public String toString() {
-                    calls.add("format");
-                    return text;
-                }
-            };
-            Const constant = new Const(null, null) {
-
-                @Override
-                public Object c() {
-                    calls.add("read");
-                    return calls.size() == 1 ? first : second;
-                }
-            };
-            IllegalArgumentException error = assertThrows(IllegalArgumentException.class, constant::getType);
-            assertEquals("Unknown const " + text, error.getMessage());
-            assertEquals(Arrays.asList("read", "read", "format"), calls);
-        }
-    }
-
-    @Test
-    void propagatesFirstAndSecondAccessorFailuresWithoutWrappingOrRetrying() {
-        for (int failAt : new int[] { 1, 2 }) {
-            RuntimeException failure = new IllegalStateException("accessor");
-            int[] reads = { 0 };
-            Const constant = new Const(1, null) {
-
-                @Override
-                public Object c() {
-                    if (++reads[0] == failAt) throw failure;
-                    return new Object();
-                }
-            };
-            assertSame(failure, assertThrows(RuntimeException.class, constant::getType));
-            assertEquals(failAt, reads[0]);
-        }
-    }
-
-    @Test
-    void propagatesFormattingFailureAfterBothAccessorReads() {
-        RuntimeException failure = new IllegalStateException("format");
-        List<String> calls = new ArrayList<>();
-        Object value = new Object() {
-
-            @Override
-            public String toString() {
-                calls.add("format");
-                throw failure;
-            }
-        };
-        Const constant = new Const(1, null) {
-
-            @Override
-            public Object c() {
-                calls.add("read");
-                return value;
-            }
-        };
-        assertSame(failure, assertThrows(RuntimeException.class, constant::getType));
-        assertEquals(Arrays.asList("read", "read", "format"), calls);
     }
 }

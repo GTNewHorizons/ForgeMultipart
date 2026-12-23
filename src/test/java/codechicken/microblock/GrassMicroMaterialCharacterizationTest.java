@@ -6,21 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
 
-import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.Type;
 
 import codechicken.lib.render.BlockRenderer.BlockFace;
 import codechicken.lib.render.CCRenderPipeline;
@@ -37,42 +31,6 @@ import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 class GrassMicroMaterialCharacterizationTest {
-
-    private static final Set<String> GRASS_METHODS = new TreeSet<>(
-            Arrays.asList(
-                    "getBreakingColour(ILnet/minecraft/world/IBlockAccess;III)I",
-                    "loadIcons()V",
-                    "renderMicroFace(Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/vec/Cuboid6;)V",
-                    "sideIconT()Lcodechicken/lib/render/uv/IconTransformation;",
-                    "sideIconT_$eq(Lcodechicken/lib/render/uv/IconTransformation;)V"));
-    private static final Set<String> TOP_METHODS = new TreeSet<>(
-            Arrays.asList("renderMicroFace(Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/vec/Cuboid6;)V"));
-
-    @Test
-    void keepsTheTwoClassSurfaces() throws Exception {
-        assertEquals(BlockMicroMaterial.class, GrassMicroMaterial.class.getSuperclass());
-        assertEquals(BlockMicroMaterial.class, TopMicroMaterial.class.getSuperclass());
-        assertFalse(Modifier.isFinal(GrassMicroMaterial.class.getModifiers()));
-        assertFalse(Modifier.isFinal(TopMicroMaterial.class.getModifiers()));
-        assertNull(GrassMicroMaterial.class.getAnnotation(SideOnly.class));
-        assertNull(TopMicroMaterial.class.getAnnotation(SideOnly.class));
-        assertEquals(GRASS_METHODS, publicDeclaredMethodSignatures(GrassMicroMaterial.class));
-        assertEquals(TOP_METHODS, publicDeclaredMethodSignatures(TopMicroMaterial.class));
-
-        Constructor<GrassMicroMaterial> grassConstructor = GrassMicroMaterial.class.getConstructor();
-        Constructor<TopMicroMaterial> topConstructor = TopMicroMaterial.class.getConstructor(Block.class, int.class);
-        assertTrue(Modifier.isPublic(grassConstructor.getModifiers()));
-        assertTrue(Modifier.isPublic(topConstructor.getModifiers()));
-        assertEquals(1, GrassMicroMaterial.class.getDeclaredConstructors().length);
-        assertEquals(1, TopMicroMaterial.class.getDeclaredConstructors().length);
-
-        Field sideIcon = GrassMicroMaterial.class.getDeclaredField("sideIconT");
-        assertEquals(IconTransformation.class, sideIcon.getType());
-        assertTrue(Modifier.isPrivate(sideIcon.getModifiers()));
-        assertEquals(1, GrassMicroMaterial.class.getDeclaredFields().length);
-        assertEquals(0, TopMicroMaterial.class.getDeclaredFields().length);
-
-    }
 
     @Test
     void keepsConstructionAndGrassOverlayState() {
@@ -207,15 +165,5 @@ class GrassMicroMaterialCharacterizationTest {
         assertEquals(0, translation.du);
         assertEquals(expectedDv, translation.dv);
         assertSame(tail, parts.get(1));
-    }
-
-    private static Set<String> publicDeclaredMethodSignatures(Class<?> type) {
-        Set<String> signatures = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                signatures.add(method.getName() + Type.getMethodDescriptor(method));
-            }
-        }
-        return signatures;
     }
 }

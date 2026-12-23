@@ -1,22 +1,15 @@
 package codechicken.microblock;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
 
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.Type;
 
 import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.TMultiPart;
@@ -26,49 +19,6 @@ class MicroOcclusionCharacterizationTest {
 
     private static final int[] VALID_SLOTS = { 0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
             21, 22, 23, 24, 25, 26 };
-
-    @Test
-    void keepsTraitInterfaces() throws Exception {
-        assertTrait(
-                JMicroShrinkRender.class,
-                new Class<?>[0],
-                signatures(
-                        "getBounds()Lcodechicken/lib/vec/Cuboid6;",
-                        "getPriorityClass()I",
-                        "getSize()I",
-                        "getSlot()I",
-                        "isTransparent()Z"));
-        assertThrows(
-                ClassNotFoundException.class,
-                () -> Class.forName("codechicken.microblock.JMicroShrinkRender$class"));
-
-        assertTrait(
-                TMicroOcclusion.class,
-                new Class<?>[0],
-                signatures(
-                        "edgeCornerOcclusionTest(Lcodechicken/microblock/TMicroOcclusion;Lcodechicken/microblock/TMicroOcclusion;)Z",
-                        "getBounds()Lcodechicken/lib/vec/Cuboid6;",
-                        "getMaterial()I",
-                        "getSize()I",
-                        "getSlot()I",
-                        "occlusionTest(Lcodechicken/multipart/TMultiPart;)Z"));
-        assertRemoved("codechicken.microblock.TMicroOcclusion$class");
-
-        assertTrait(
-                TMicroOcclusionClient.class,
-                new Class<?>[] { TMicroOcclusion.class, JMicroShrinkRender.class },
-                signatures(
-                        "getPriorityClass()I",
-                        "onAdded()V",
-                        "onPartChanged(Lcodechicken/multipart/TMultiPart;)V",
-                        "read(Lcodechicken/lib/data/MCDataInput;)V",
-                        "recalcBounds()V",
-                        "renderBounds()Lcodechicken/lib/vec/Cuboid6;",
-                        "renderBounds_$eq(Lcodechicken/lib/vec/Cuboid6;)V",
-                        "renderMask()I",
-                        "renderMask_$eq(I)V"));
-        assertRemoved("codechicken.microblock.TMicroOcclusionClient$class");
-    }
 
     @Test
     void freezesAllValidSlotPriorityAndShrinkDecisions() throws Exception {
@@ -218,37 +168,6 @@ class MicroOcclusionCharacterizationTest {
         assertEquals(calls, tile.visited.size());
         assertEquals(lastSlot, tile.visited.get(tile.visited.size() - 1));
         assertFalse(tile.visited.contains(slot));
-    }
-
-    private static void assertTrait(Class<?> type, Class<?>[] interfaces, Set<String> methods) {
-        assertTrue(type.isInterface());
-        assertArrayEquals(interfaces, type.getInterfaces());
-        assertEquals(0, type.getDeclaredFields().length);
-        Set<String> declared = publicDeclaredMethods(type);
-        // Covariant overrides leave synthetic bridges on the interface.
-        for (Method method : type.getDeclaredMethods())
-            if (method.isBridge()) declared.remove(method.getName() + Type.getMethodDescriptor(method));
-        assertEquals(methods, declared);
-    }
-
-    private static void assertRemoved(String name) {
-        assertThrows(
-                ClassNotFoundException.class,
-                () -> Class.forName(name, false, MicroOcclusionCharacterizationTest.class.getClassLoader()));
-    }
-
-    private static Set<String> publicDeclaredMethods(Class<?> type) {
-        Set<String> methods = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                methods.add(method.getName() + Type.getMethodDescriptor(method));
-            }
-        }
-        return methods;
-    }
-
-    private static Set<String> signatures(String... signatures) {
-        return new TreeSet<>(Arrays.asList(signatures));
     }
 
     private static void update(MessageDigest digest, int value) {

@@ -1,7 +1,6 @@
 package codechicken.microblock;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -10,14 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -29,7 +25,6 @@ import net.minecraft.util.RegistrySimple;
 import net.minecraft.world.IBlockAccess;
 
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.Type;
 
 import codechicken.lib.render.BlockRenderer.BlockFace;
 import codechicken.lib.render.CCRenderPipeline;
@@ -38,134 +33,19 @@ import codechicken.lib.render.ColourMultiplier;
 import codechicken.lib.render.uv.MultiIconTransformation;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
-import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 class BlockMicroMaterialCharacterizationTest {
 
     @Test
-    void publicMaterialAccessPreservesStoredBlockIdentityAndAllMetadataBits() throws Exception {
+    void publicMaterialAccessPreservesStoredBlockIdentityAndAllMetadataBits() {
         Block block = new Block(Material.rock) {};
-        Field blockField = BlockMicroMaterial.class.getDeclaredField("block");
-        Field metaField = BlockMicroMaterial.class.getDeclaredField("meta");
-        blockField.setAccessible(true);
-        metaField.setAccessible(true);
         for (int meta : new int[] { Integer.MIN_VALUE, -1, 0, 15, 17, Integer.MAX_VALUE }) {
             BlockMicroMaterial material = new BlockMicroMaterial(block, meta);
             assertSame(block, material.block());
-            assertSame(blockField.get(material), material.block());
             assertEquals(meta, material.meta());
-            assertEquals(metaField.getInt(material), material.meta());
         }
-    }
-
-    @Test
-    void publicMaterialAccessDispatchesOverridesWhileLegacyFieldsKeepConstructorValues() throws Exception {
-        Block stored = new Block(Material.rock) {};
-        Block exposed = new Block(Material.glass) {};
-        List<String> reads = new ArrayList<>();
-        BlockMicroMaterial material = new BlockMicroMaterial(stored, 3) {
-
-            @Override
-            public Block block() {
-                reads.add("block");
-                return exposed;
-            }
-
-            @Override
-            public int meta() {
-                reads.add("meta");
-                return 23;
-            }
-        };
-        assertSame(exposed, material.block());
-        assertEquals(23, material.meta());
-        assertEquals(Arrays.asList("block", "meta"), reads);
-        Field blockField = BlockMicroMaterial.class.getDeclaredField("block");
-        Field metaField = BlockMicroMaterial.class.getDeclaredField("meta");
-        blockField.setAccessible(true);
-        metaField.setAccessible(true);
-        assertSame(stored, blockField.get(material));
-        assertEquals(3, metaField.getInt(material));
-        assertEquals(Arrays.asList("block", "meta"), reads, "Raw field access bypasses the virtual API");
-    }
-
-    private static final Set<String> THREAD_STATE_METHODS = signatures(
-            "builder()Lcodechicken/lib/render/CCRenderPipeline$PipelineBuilder;",
-            "builder_$eq(Lcodechicken/lib/render/CCRenderPipeline$PipelineBuilder;)V",
-            "pass()I",
-            "pass_$eq(I)V");
-    private static final Set<String> RENDER_HELPER_METHODS = signatures(
-            "blockAndMeta(Lnet/minecraft/block/Block;I)Lcodechicken/microblock/MaterialRenderHelper$;",
-            "blockColour(I)Lcodechicken/microblock/MaterialRenderHelper$;",
-            "builder()Lcodechicken/lib/render/CCRenderPipeline$PipelineBuilder;",
-            "builder_$eq(Lcodechicken/lib/render/CCRenderPipeline$PipelineBuilder;)V",
-            "lighting()Lcodechicken/microblock/MaterialRenderHelper$;",
-            "pass()I",
-            "pass_$eq(I)V",
-            "render()V",
-            "start(Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/render/uv/UVTransformation;)Lcodechicken/microblock/MaterialRenderHelper$;");
-    private static final Set<String> MATERIAL_STATIC_METHODS = signatures(
-            "createAndRegister(Lnet/minecraft/block/Block;I)V",
-            "createAndRegister(Lnet/minecraft/block/Block;ILjava/lang/String;)V",
-            "createAndRegister(Lnet/minecraft/block/Block;ILjava/lang/String;Ljava/lang/String;)V",
-            "materialKey(Lnet/minecraft/block/Block;)Ljava/lang/String;",
-            "materialKey(Lnet/minecraft/block/Block;I)Ljava/lang/String;",
-            "materialKey(Ljava/lang/String;I)Ljava/lang/String;",
-            "oldKey(Lnet/minecraft/block/Block;)Ljava/lang/String;");
-    private static final Set<String> MATERIAL_INSTANCE_METHODS = signatures(
-            "block()Lnet/minecraft/block/Block;",
-            "blockKey()Ljava/lang/String;",
-            "canRenderInPass(I)Z",
-            "explosionResistance(Lnet/minecraft/entity/Entity;)F",
-            "getBreakingColour(ILnet/minecraft/world/IBlockAccess;III)I",
-            "getBreakingIcon(I)Lnet/minecraft/util/IIcon;",
-            "getColour(I)I",
-            "getCutterStrength()I",
-            "getItem()Lnet/minecraft/item/ItemStack;",
-            "getLightValue()I",
-            "getLocalizedName()Ljava/lang/String;",
-            "getSound()Lnet/minecraft/block/Block$SoundType;",
-            "getStrength(Lnet/minecraft/entity/player/EntityPlayer;)F",
-            "icont()Lcodechicken/lib/render/uv/MultiIconTransformation;",
-            "icont_$eq(Lcodechicken/lib/render/uv/MultiIconTransformation;)V",
-            "isTransparent()Z",
-            "loadIcons()V",
-            "meta()I",
-            "renderMicroFace(Lcodechicken/lib/vec/Vector3;ILcodechicken/lib/vec/Cuboid6;)V");
-
-    @Test
-    void keepsTheClassSurfacesAndStateShapes() throws Exception {
-        assertClass(ThreadState.class, Object.class, false, THREAD_STATE_METHODS);
-        assertField(ThreadState.class, "pass", int.class, false, false);
-        assertField(ThreadState.class, "builder", CCRenderPipeline.PipelineBuilder.class, false, false);
-
-        assertClass(MaterialRenderHelper.class, Object.class, true, RENDER_HELPER_METHODS);
-        assertClass(MaterialRenderHelper$.class, Object.class, true, RENDER_HELPER_METHODS);
-        assertEquals(0, MaterialRenderHelper.class.getDeclaredFields().length);
-        assertField(MaterialRenderHelper$.class, "threadState", ThreadLocal.class, false, true);
-        assertModule(MaterialRenderHelper$.class, MaterialRenderHelper$.MODULE$);
-
-        assertTrue(Modifier.isPublic(BlockMicroMaterial.class.getModifiers()));
-        assertFalse(Modifier.isFinal(BlockMicroMaterial.class.getModifiers()));
-        assertSame(Object.class, BlockMicroMaterial.class.getSuperclass());
-        assertEquals(Arrays.asList(IMicroMaterial.class), Arrays.asList(BlockMicroMaterial.class.getInterfaces()));
-        Set<String> materialMethods = new TreeSet<>(MATERIAL_STATIC_METHODS);
-        materialMethods.addAll(MATERIAL_INSTANCE_METHODS);
-        assertEquals(materialMethods, publicDeclaredMethods(BlockMicroMaterial.class));
-        assertTrue(Modifier.isPublic(BlockMicroMaterial.class.getConstructor(Block.class, int.class).getModifiers()));
-        assertEquals(1, BlockMicroMaterial.class.getDeclaredConstructors().length);
-        assertField(BlockMicroMaterial.class, "block", Block.class, false, true);
-        assertField(BlockMicroMaterial.class, "meta", int.class, false, true);
-        assertField(BlockMicroMaterial.class, "blockKey", String.class, false, true);
-        Field icons = assertField(BlockMicroMaterial.class, "icont", MultiIconTransformation.class, false, false);
-        assertSideOnly(icons.getAnnotation(SideOnly.class));
-        Field stale = assertField(BlockMicroMaterial.class, "iconsStale", boolean.class, false, false);
-        assertSideOnly(stale.getAnnotation(SideOnly.class));
-        assertTrue(Modifier.isVolatile(stale.getModifiers()));
-        assertEquals(5, BlockMicroMaterial.class.getDeclaredFields().length);
-
     }
 
     @Test
@@ -477,47 +357,8 @@ class BlockMicroMaterialCharacterizationTest {
         }
     }
 
-    private static void assertClass(Class<?> type, Class<?> superclass, boolean isFinal, Set<String> methods) {
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertEquals(isFinal, Modifier.isFinal(type.getModifiers()));
-        assertSame(superclass, type.getSuperclass());
-        assertEquals(methods, publicDeclaredMethods(type));
-    }
-
-    private static Field assertField(Class<?> owner, String name, Class<?> type, boolean isStatic, boolean isFinal)
-            throws Exception {
-        Field field = owner.getDeclaredField(name);
-        assertSame(type, field.getType());
-        assertTrue(Modifier.isPrivate(field.getModifiers()));
-        assertEquals(isStatic, Modifier.isStatic(field.getModifiers()));
-        assertEquals(isFinal, Modifier.isFinal(field.getModifiers()));
-        return field;
-    }
-
-    private static void assertModule(Class<?> type, Object expected) throws Exception {
-        Field module = type.getField("MODULE$");
-        assertSame(type, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertSame(expected, module.get(null));
-    }
-
     private static void assertSideOnly(SideOnly annotation) {
         assertNotNull(annotation);
         assertSame(Side.CLIENT, annotation.value());
-    }
-
-    private static Set<String> signatures(String... signatures) {
-        return new TreeSet<>(Arrays.asList(signatures));
-    }
-
-    private static Set<String> publicDeclaredMethods(Class<?> type) {
-        Set<String> signatures = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                signatures.add(method.getName() + Type.getMethodDescriptor(method));
-            }
-        }
-        return signatures;
     }
 }

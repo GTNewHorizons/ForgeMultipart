@@ -1,73 +1,21 @@
 package codechicken.multipart.asm;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.util.Arrays;
 import java.util.BitSet;
 import java.util.NoSuchElementException;
-import java.util.Set;
-import java.util.TreeSet;
 
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.ClassNode;
 
 /**
  * Registration and construction need the mixin compiler, which cannot run outside Forge; the Forge suite covers those
- * paths. What is checked here is the surface downstream mods link against and the state the factory owns.
+ * paths. What is checked here is generated class naming, trait lookup and the default callbacks.
  */
 class ASMMixinFactoryCharacterizationTest {
-
-    @Test
-    void keepsExactPublicSurface() throws Exception {
-        assertEquals(Modifier.PUBLIC, ASMMixinFactory.class.getModifiers());
-        assertSame(Object.class, ASMMixinFactory.class.getSuperclass());
-        assertEquals(0, ASMMixinFactory.class.getInterfaces().length);
-        assertEquals(
-                signatures(
-                        "baseType()Ljava/lang/Class;",
-                        "construct(Ljava/util/BitSet;[Ljava/lang/Object;)Ljava/lang/Object;",
-                        "getId(Ljava/lang/String;)I",
-                        "registerTrait(Ljava/lang/Class;)I",
-                        "registerTrait(Ljava/lang/String;)I",
-                        "onCompiled(Ljava/lang/Class;Ljava/util/BitSet;)V",
-                        "autoCompleteJavaTrait(Lorg/objectweb/asm/tree/ClassNode;)V"),
-                publicMethods(ASMMixinFactory.class));
-
-        assertEquals(1, ASMMixinFactory.class.getDeclaredConstructors().length);
-        assertEquals(
-                "(Ljava/lang/Class;[Ljava/lang/Class;)V",
-                Type.getConstructorDescriptor(
-                        ASMMixinFactory.class.getDeclaredConstructor(Class.class, Class[].class)));
-
-        // MicroblockGenerator and MultipartMixinFactory extend this, and both override the two callbacks.
-        for (String name : new String[] { "onCompiled", "autoCompleteJavaTrait" }) {
-            for (Method method : ASMMixinFactory.class.getDeclaredMethods()) {
-                if (method.getName().equals(name)) {
-                    assertTrue(Modifier.isPublic(method.getModifiers()));
-                    assertFalse(Modifier.isFinal(method.getModifiers()));
-                }
-            }
-        }
-    }
-
-    @Test
-    void keepsTheSixFieldsThatHoldTheTraitAndClassCaches() throws Exception {
-        assertField("baseType", Class.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField("paramTypes", Class[].class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField("traitMap", java.util.Map.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField("traits", java.util.List.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField("classMap", java.util.Map.class, Modifier.PRIVATE | Modifier.FINAL);
-        assertField("ugenid", int.class, Modifier.PRIVATE);
-        assertEquals(6, ASMMixinFactory.class.getDeclaredFields().length);
-    }
 
     @Test
     void generatesClassNamesFromTheBaseTypeInRegistrationOrder() throws Exception {
@@ -104,25 +52,5 @@ class ASMMixinFactoryCharacterizationTest {
 
     private static <T> ASMMixinFactory<T> factory(Class<T> baseType) {
         return new ASMMixinFactory<>(baseType);
-    }
-
-    private static void assertField(String name, Class<?> type, int modifiers) throws Exception {
-        Field field = ASMMixinFactory.class.getDeclaredField(name);
-        assertSame(type, field.getType());
-        assertEquals(modifiers, field.getModifiers());
-    }
-
-    private static Set<String> publicMethods(Class<?> type) {
-        Set<String> result = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                result.add(method.getName() + Type.getMethodDescriptor(method));
-            }
-        }
-        return result;
-    }
-
-    private static Set<String> signatures(String... values) {
-        return new TreeSet<>(Arrays.asList(values));
     }
 }

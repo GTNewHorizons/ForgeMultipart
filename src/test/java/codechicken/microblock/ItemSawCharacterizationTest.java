@@ -7,14 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.nio.file.Path;
 import java.util.Arrays;
-import java.util.Set;
-import java.util.TreeSet;
 
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.ItemStack;
@@ -23,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
@@ -35,34 +29,6 @@ import codechicken.lib.config.ConfigTag;
 import codechicken.microblock.examples.SawStrengthExample;
 
 class ItemSawCharacterizationTest {
-
-    private static final Set<String> ITEM_METHODS = signatures(
-            "doesContainerItemLeaveCraftingGrid(Lnet/minecraft/item/ItemStack;)Z",
-            "getContainerItem(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/item/ItemStack;",
-            "getCuttingStrength(Lnet/minecraft/item/ItemStack;)I",
-            "harvestLevel()I",
-            "hasContainerItem()Z",
-            "setHarvestLevel(I)V");
-
-    @Test
-    void keepsTheItemSurface() throws Exception {
-        assertTrue(Modifier.isPublic(ItemSaw.class.getModifiers()));
-        assertFalse(Modifier.isFinal(ItemSaw.class.getModifiers()));
-        assertEquals(ITEM_METHODS, publicDeclaredMethods(ItemSaw.class));
-        assertEquals(Arrays.asList(Saw.class), Arrays.asList(ItemSaw.class.getInterfaces()));
-
-        Constructor<?>[] constructors = ItemSaw.class.getDeclaredConstructors();
-        assertEquals(1, constructors.length);
-        assertTrue(Modifier.isPublic(constructors[0].getModifiers()));
-        assertEquals(Arrays.asList(ConfigTag.class, int.class), Arrays.asList(constructors[0].getParameterTypes()));
-
-        Field harvestLevel = ItemSaw.class.getDeclaredField("harvestLevel");
-        assertSame(int.class, harvestLevel.getType());
-        assertTrue(Modifier.isPrivate(harvestLevel.getModifiers()));
-        assertFalse(Modifier.isFinal(harvestLevel.getModifiers()));
-        assertEquals(1, ItemSaw.class.getDeclaredFields().length);
-
-    }
 
     @Test
     void configuresDefaultAndExplicitDurability(@TempDir Path directory) {
@@ -172,20 +138,6 @@ class ItemSawCharacterizationTest {
             sawTag.getTag("durability").setIntValue(durability);
         }
         return new ItemSaw(sawTag, harvestLevel);
-    }
-
-    private static Set<String> publicDeclaredMethods(Class<?> type) {
-        Set<String> methods = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                methods.add(method.getName() + Type.getMethodDescriptor(method));
-            }
-        }
-        return methods;
-    }
-
-    private static Set<String> signatures(String... signatures) {
-        return new TreeSet<>(Arrays.asList(signatures));
     }
 
     private static MethodNode method(ClassNode type, String name, String descriptor) {

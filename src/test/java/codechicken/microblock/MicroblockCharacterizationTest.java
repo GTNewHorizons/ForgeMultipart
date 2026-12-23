@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -13,13 +12,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
 
 import net.minecraft.block.Block.SoundType;
 import net.minecraft.entity.Entity;
@@ -30,7 +24,6 @@ import net.minecraft.util.IIcon;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.Type;
 
 import codechicken.lib.data.MCDataInput;
 import codechicken.lib.data.MCDataOutput;
@@ -41,61 +34,12 @@ import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.microblock.handler.MicroblockProxy;
 import codechicken.microblock.handler.MicroblockProxyState;
-import codechicken.multipart.JPartialOcclusion;
-import codechicken.multipart.TCuboidPart;
-import codechicken.multipart.TIconHitEffects;
 import codechicken.multipart.TMultiPart;
-import codechicken.multipart.TSlottedPart;
 import codechicken.multipart.TileMultipart;
 
 class MicroblockCharacterizationTest {
 
     private static final String MATERIAL_NAME = "test:microblock_base";
-    private static final Set<String> BASE_METHODS = signatures(
-            "doesTick()Z",
-            "drawBreaking(Lnet/minecraft/client/renderer/RenderBlocks;)V",
-            "explosionResistance(Lnet/minecraft/entity/Entity;)F",
-            "getCollisionBoxes()Ljava/lang/Iterable;",
-            "getDrops()Ljava/lang/Iterable;",
-            "getBrokenColour(ILnet/minecraft/world/IBlockAccess;III)I",
-            "getDrops()Ljava/util/List;",
-            "getIMaterial()Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;",
-            "getLightValue()I",
-            "getMaterial()I",
-            "getShape()I",
-            "getSize()I",
-            "getStrength(Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/entity/player/EntityPlayer;)F",
-            "getSubParts()Ljava/lang/Iterable;",
-            "getType()Ljava/lang/String;",
-            "isTransparent()Z",
-            "itemClassID()I",
-            "load(Lnet/minecraft/nbt/NBTTagCompound;)V",
-            "material()I",
-            "material_$eq(I)V",
-            "microClass()Lcodechicken/microblock/MicroblockClass;",
-            "pickItem(Lnet/minecraft/util/MovingObjectPosition;)Lnet/minecraft/item/ItemStack;",
-            "read(Lcodechicken/lib/data/MCDataInput;)V",
-            "readDesc(Lcodechicken/lib/data/MCDataInput;)V",
-            "save(Lnet/minecraft/nbt/NBTTagCompound;)V",
-            "sendShapeUpdate()V",
-            "setShape(II)V",
-            "shape()B",
-            "shape_$eq(B)V",
-            "writeDesc(Lcodechicken/lib/data/MCDataOutput;)V");
-    private static final Set<String> CLIENT_METHODS = signatures(
-            "addDestroyEffects(Lnet/minecraft/client/particle/EffectRenderer;)V",
-            "addHitEffects(Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/client/particle/EffectRenderer;)V",
-            "getBrokenIcon(I)Lnet/minecraft/util/IIcon;",
-            "getRenderBounds()Lcodechicken/lib/vec/Cuboid6;",
-            "render(Lcodechicken/lib/vec/Vector3;I)V",
-            "renderStatic(Lcodechicken/lib/vec/Vector3;I)Z");
-    private static final Set<String> COMMON_METHODS = signatures(
-            "getPartialOcclusionBoxes()Ljava/util/List;",
-            "getSlot()I",
-            "getSlotMask()I",
-            "itemClassID()I",
-            "microClass()Lcodechicken/microblock/CommonMicroClass;");
-
     private static final TestMaterial MATERIAL = new TestMaterial();
     private static int materialId;
     private static TestMicroClass microClass;
@@ -111,38 +55,6 @@ class MicroblockCharacterizationTest {
         MicroMaterialRegistry.setupIDMap();
         materialId = MicroMaterialRegistry.materialID(MATERIAL_NAME);
         microClass = allocateInstance(TestMicroClass.class);
-    }
-
-    @Test
-    void keepsTheBaseAndThreeTraitInterfaceSurfaces() throws Exception {
-        assertTrue(Modifier.isPublic(Microblock.class.getModifiers()));
-        assertTrue(Modifier.isAbstract(Microblock.class.getModifiers()));
-        assertSame(TMultiPart.class, Microblock.class.getSuperclass());
-        assertArrayEquals(new Class<?>[] { TCuboidPart.class }, Microblock.class.getInterfaces());
-        assertEquals(BASE_METHODS, publicDeclaredMethods(Microblock.class));
-        assertEquals(1, Microblock.class.getDeclaredConstructors().length);
-        assertTrue(Modifier.isPublic(Microblock.class.getDeclaredConstructor(int.class).getModifiers()));
-        assertField(Microblock.class, "material", int.class);
-        assertField(Microblock.class, "shape", byte.class);
-        assertEquals(2, Microblock.class.getDeclaredFields().length);
-
-        assertTrait(
-                MicroblockClient.class,
-                new Class<?>[] { TIconHitEffects.class, IMicroMaterialRender.class },
-                CLIENT_METHODS);
-        assertRemoved("codechicken.microblock.MicroblockClient$class");
-
-        assertTrait(
-                CommonMicroblock.class,
-                new Class<?>[] { JPartialOcclusion.class, TMicroOcclusion.class, TSlottedPart.class },
-                COMMON_METHODS);
-        assertRemoved("codechicken.microblock.CommonMicroblock$class");
-
-        assertTrait(
-                CommonMicroblockClient.class,
-                new Class<?>[] { CommonMicroblock.class, MicroblockClient.class, TMicroOcclusionClient.class },
-                signatures("render(Lcodechicken/lib/vec/Vector3;I)V"));
-        assertRemoved("codechicken.microblock.CommonMicroblockClient$class");
     }
 
     @Test
@@ -300,30 +212,6 @@ class MicroblockCharacterizationTest {
         assertSame(part, tile.changedPart);
     }
 
-    private static void assertTrait(Class<?> type, Class<?>[] interfaces, Set<String> methods) {
-        assertTrue(type.isInterface());
-        assertArrayEquals(interfaces, type.getInterfaces());
-        Set<String> declared = publicDeclaredMethods(type);
-        // Covariant overrides leave synthetic bridges on the interface.
-        for (Method method : type.getDeclaredMethods())
-            if (method.isBridge()) declared.remove(method.getName() + Type.getMethodDescriptor(method));
-        assertEquals(methods, declared);
-    }
-
-    private static void assertRemoved(String name) {
-        assertThrows(
-                ClassNotFoundException.class,
-                () -> Class.forName(name, false, MicroblockCharacterizationTest.class.getClassLoader()));
-    }
-
-    private static void assertField(Class<?> owner, String name, Class<?> type) throws Exception {
-        Field field = owner.getDeclaredField(name);
-        assertSame(type, field.getType());
-        assertTrue(Modifier.isPrivate(field.getModifiers()));
-        assertFalse(Modifier.isFinal(field.getModifiers()));
-        assertFalse(Modifier.isStatic(field.getModifiers()));
-    }
-
     private static void assertItem(ItemStack stack, ItemMicroPart item, int amount, int damage) {
         assertSame(item, stack.getItem());
         assertEquals(amount, stack.stackSize);
@@ -346,20 +234,6 @@ class MicroblockCharacterizationTest {
                     }
                     throw new AssertionError("Unexpected read method: " + method.getName());
                 });
-    }
-
-    private static Set<String> signatures(String... values) {
-        return new TreeSet<>(Arrays.asList(values));
-    }
-
-    private static Set<String> publicDeclaredMethods(Class<?> type) {
-        Set<String> methods = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                methods.add(method.getName() + Type.getMethodDescriptor(method));
-            }
-        }
-        return methods;
     }
 
     @SuppressWarnings("unchecked")

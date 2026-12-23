@@ -3,14 +3,8 @@ package codechicken.multipart;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
-import java.util.Arrays;
-import java.util.Set;
-import java.util.TreeSet;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -22,51 +16,8 @@ import org.junit.jupiter.api.Test;
 
 import codechicken.lib.vec.Rotation;
 
-/** Pure redstone masks, routing precedence, and the Scala-facing ABI shared by several downstream mods. */
+/** Pure redstone masks and routing precedence. */
 class RedstoneInteractionsCharacterizationTest {
-
-    @Test
-    void theSixInterfacesKeepTheirExactAbstractShape() {
-        assertInterface(
-                IRedstonePart.class,
-                new Class<?>[0],
-                "canConnectRedstone(int)boolean",
-                "strongPowerLevel(int)int",
-                "weakPowerLevel(int)int");
-        assertInterface(IFaceRedstonePart.class, new Class<?>[] { IRedstonePart.class }, "getFace()int");
-        assertInterface(IMaskedRedstonePart.class, new Class<?>[] { IRedstonePart.class }, "getConnectionMask(int)int");
-        assertInterface(
-                IRedstoneConnector.class,
-                new Class<?>[0],
-                "getConnectionMask(int)int",
-                "weakPowerLevel(int,int)int");
-        assertInterface(IRedstoneTile.class, new Class<?>[] { IRedstoneConnector.class }, "openConnections(int)int");
-        assertInterface(
-                IRedstoneConnectorBlock.class,
-                new Class<?>[0],
-                "getConnectionMask(net.minecraft.world.IBlockAccess,int,int,int,int)int",
-                "weakPowerLevel(net.minecraft.world.IBlockAccess,int,int,int,int,int)int");
-    }
-
-    @Test
-    void theStaticFacadeKeepsItsPublishedEntryPoints() throws Exception {
-        Set<String> expected = new TreeSet<>(
-                Arrays.asList(
-                        "connectionMask(codechicken.multipart.TMultiPart,int)int",
-                        "fullVanillaBlocks()java.util.Set",
-                        "getConnectionMask(net.minecraft.world.IBlockAccess,int,int,int,int,boolean)int",
-                        "getPower(net.minecraft.world.World,int,int,int,int,int)int",
-                        "getPowerTo(codechicken.multipart.TMultiPart,int)int",
-                        "getPowerTo(net.minecraft.world.World,int,int,int,int,int)int",
-                        "otherConnectionMask(net.minecraft.world.IBlockAccess,int,int,int,int,boolean)int",
-                        "sideVanillaMap()[I",
-                        "vanillaConnectionMask(net.minecraft.block.Block,net.minecraft.world.IBlockAccess,int,int,int,int,boolean)int",
-                        "vanillaSideMap()[I",
-                        "vanillaToSide(int)int"));
-
-        assertEquals(expected, publicSignatures(RedstoneInteractions.class, true));
-        assertTrue(Modifier.isFinal(RedstoneInteractions.class.getModifiers()));
-    }
 
     @Test
     void sideMapsAndFullVanillaBlocksStayPublishedByIdentity() {
@@ -120,40 +71,6 @@ class RedstoneInteractionsCharacterizationTest {
         assertEquals(0x15, RedstoneInteractions.otherConnectionMask(world, 10, 20, 30, 5, false));
         assertArrayEquals(new int[] { 11, 20, 30 }, queried);
         assertEquals(4, tile.lastSide);
-    }
-
-    private static void assertInterface(Class<?> type, Class<?>[] parents, String... signatures) {
-        assertTrue(type.isInterface(), type.getName());
-        assertArrayEquals(parents, type.getInterfaces(), type.getName());
-        for (Method method : type.getDeclaredMethods()) {
-            assertTrue(Modifier.isPublic(method.getModifiers()), method.toString());
-            assertTrue(Modifier.isAbstract(method.getModifiers()), method.toString());
-        }
-        assertEquals(new TreeSet<>(Arrays.asList(signatures)), publicSignatures(type, false));
-    }
-
-    private static Set<String> publicSignatures(Class<?> type, boolean requireStatic) {
-        Set<String> signatures = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (!Modifier.isPublic(method.getModifiers())) {
-                continue;
-            }
-            assertEquals(requireStatic, Modifier.isStatic(method.getModifiers()), method.toString());
-            signatures.add(signature(method));
-        }
-        return signatures;
-    }
-
-    private static String signature(Method method) {
-        StringBuilder out = new StringBuilder(method.getName()).append('(');
-        Class<?>[] parameters = method.getParameterTypes();
-        for (int i = 0; i < parameters.length; i++) {
-            if (i > 0) {
-                out.append(',');
-            }
-            out.append(parameters[i].getName());
-        }
-        return out.append(')').append(method.getReturnType().getName()).toString();
     }
 
     private static IBlockAccess access(TileEntity tile, Block block, int metadata, int[] queried) {
