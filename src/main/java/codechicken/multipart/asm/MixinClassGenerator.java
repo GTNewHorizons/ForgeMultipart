@@ -87,7 +87,7 @@ final class MixinClassGenerator {
                 method.visitVarInsn(ALOAD, 0);
                 method.visitFieldInsn(GETFIELD, name, storage.name, storage.desc);
                 method.visitInsn(type.getOpcode(IRETURN));
-                method.visitMaxs(1, 1);
+                method.visitMaxs(StackAnalyser.width(type), 1);
                 method = node.visitMethod(ACC_PUBLIC, storage.name + "_$eq", "(" + field.desc() + ")V", null, null);
                 method.visitVarInsn(ALOAD, 0);
                 method.visitVarInsn(type.getOpcode(ILOAD), 1);

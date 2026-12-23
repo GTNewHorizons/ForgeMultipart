@@ -85,22 +85,24 @@ class MixinClassesFunctionalTest {
     }
 
     @Test
-    void fieldsRetainPrivateStorageMangledAccessorsAndNarrowValueCategories() throws Exception {
+    void fieldsRetainPrivateStorageMangledAccessorsAndEveryValueCategory() throws Exception {
         try (Scope scope = new Scope()) {
             ClassNode base = base("FieldsBase");
             scope.define(base);
             FieldMixin[] fields = { new FieldMixin("flag", "Z", ACC_PUBLIC), new FieldMixin("byteValue", "B", 0),
                     new FieldMixin("shortValue", "S", 0), new FieldMixin("charValue", "C", 0),
                     new FieldMixin("integer", "I", ACC_PRIVATE), new FieldMixin("real", "F", 0),
-                    new FieldMixin("object", "Ljava/lang/Object;", 0), new FieldMixin("array", "[I", 0) };
+                    new FieldMixin("object", "Ljava/lang/Object;", 0), new FieldMixin("array", "[I", 0),
+                    new FieldMixin("wideInteger", "J", 0), new FieldMixin("wideReal", "D", 0) };
             MixinInfo trait = scope.trait("FieldsTrait", base.name, seq(), 1, fields);
             Class<?> result = ASMMixinCompiler.mixinClasses(PREFIX + "Fields", base.name, seq(trait.name()));
             Object first = result.getConstructor(int.class).newInstance(0);
             Object second = result.getConstructor(int.class).newInstance(0);
             Object marker = new Object();
-            Object[] values = { true, (byte) -12, (short) 1234, '\u03bb', -99, 1.25F, marker, new int[] { 2, 7 } };
+            Object[] values = { true, (byte) -12, (short) 1234, '\u03bb', -99, 1.25F, marker, new int[] { 2, 7 },
+                    Long.MIN_VALUE + 5, -2.5D };
             Class<?>[] types = { boolean.class, byte.class, short.class, char.class, int.class, float.class,
-                    Object.class, int[].class };
+                    Object.class, int[].class, long.class, double.class };
             for (int i = 0; i < fields.length; i++) {
                 String name = fields[i].accessName(trait.name());
                 assertEquals(Modifier.PRIVATE, result.getDeclaredField(name).getModifiers());
@@ -112,26 +114,6 @@ class MixinClassesFunctionalTest {
                 assertEquals(initial, getter.invoke(second));
             }
             assertThrows(NoSuchMethodException.class, () -> result.getMethod("integer"));
-        }
-    }
-
-    @Test
-    void wideFieldGettersRetainTheExistingStackOverflowVerificationFailure() throws Exception {
-        for (String descriptor : Arrays.asList("J", "D")) {
-            try (Scope scope = new Scope()) {
-                ClassNode base = base("WideBase" + descriptor);
-                scope.define(base);
-                MixinInfo trait = scope
-                        .trait("WideTrait" + descriptor, base.name, seq(), 1, new FieldMixin("wide", descriptor, 0));
-                Class<?> generated = ASMMixinCompiler
-                        .mixinClasses(PREFIX + "Wide" + descriptor, base.name, seq(trait.name()));
-                VerifyError failure = assertThrows(VerifyError.class, () -> generated.getConstructor(int.class));
-                assertTrue(failure.getMessage().contains("Operand stack overflow"));
-                ClassNode output = ASMMixinCompiler.classNode(PREFIX + "Wide" + descriptor);
-                MethodNode getter = (MethodNode) output.methods.stream()
-                        .filter(m -> ((MethodNode) m).name.equals("wide")).findFirst().get();
-                assertEquals(1, getter.maxStack);
-            }
         }
     }
 
