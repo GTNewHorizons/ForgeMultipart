@@ -6,9 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 
@@ -20,6 +22,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import codechicken.multipart.MultipartHelper;
@@ -31,6 +35,22 @@ import codechicken.multipart.minecraft.TorchPart;
 import codechicken.multipart.scalatraits.TSlottedTile;
 
 class MultipartSaveLoadFunctionalTest {
+
+    private List<MultipartHelper.IPartTileConverter<?>> previousConverters;
+    private World previousLoadingWorld;
+
+    @BeforeEach
+    void saveSharedState() {
+        previousConverters = new ArrayList<>(MultipartSaveLoad.converters());
+        previousLoadingWorld = MultipartSaveLoad.loadingWorld();
+    }
+
+    @AfterEach
+    void restoreSharedState() {
+        MultipartSaveLoad.converters().clear();
+        MultipartSaveLoad.converters().addAll(previousConverters);
+        MultipartSaveLoad.setLoadingWorld(previousLoadingWorld);
+    }
 
     @Test
     void hooksTheDummyTileAndGeneratedTileNamesIntoVanillaMaps() {

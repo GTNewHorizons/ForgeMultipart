@@ -57,11 +57,19 @@ class BlockMultipartFunctionalTest {
     private BlockMultipart block;
     private BoxPart slab;
     private BoxPart peg;
+    private ItemStack previousHeld;
+    private double[] previousPosition;
+    private float previousYaw;
+    private float previousPitch;
 
     @BeforeEach
     void setUp() {
         world = MinecraftServer.getServer().worldServers[0];
         player = FakePlayerFactory.getMinecraft(world);
+        previousHeld = player.inventory.mainInventory[player.inventory.currentItem];
+        previousPosition = new double[] { player.posX, player.posY, player.posZ };
+        previousYaw = player.rotationYaw;
+        previousPitch = player.rotationPitch;
         block = MultipartProxy.block();
         slab = new BoxPart("slab", SLAB, Items.brick);
         peg = new BoxPart("peg", PEG, Items.stick);
@@ -70,8 +78,20 @@ class BlockMultipartFunctionalTest {
         clear();
     }
 
+    /** The fake player is shared with other tests. */
     @AfterEach
-    void clear() {
+    void tearDown() {
+        clear();
+        player.inventory.mainInventory[player.inventory.currentItem] = previousHeld;
+        player.setPositionAndRotation(
+                previousPosition[0],
+                previousPosition[1],
+                previousPosition[2],
+                previousYaw,
+                previousPitch);
+    }
+
+    private void clear() {
         for (int y = POS.y + 1; y >= POS.y - 1; y--) {
             world.setBlockToAir(POS.x + 1, y, POS.z);
             world.setBlockToAir(POS.x, y, POS.z);
@@ -147,11 +167,12 @@ class BlockMultipartFunctionalTest {
     void creativeBreakingDropsNothing() {
         place(slab, peg);
         aimDown(0.5, 0.5);
+        boolean previousMode = player.capabilities.isCreativeMode;
         player.capabilities.isCreativeMode = true;
         try {
             assertFalse(block.removedByPlayer(world, player, POS.x, POS.y, POS.z));
         } finally {
-            player.capabilities.isCreativeMode = false;
+            player.capabilities.isCreativeMode = previousMode;
         }
         assertEquals(Collections.emptyList(), takeDrops());
         assertEquals(Collections.singletonList(slab), tile().jPartList());
