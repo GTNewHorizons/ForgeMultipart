@@ -8,11 +8,14 @@ import net.minecraftforge.common.MinecraftForge;
 
 import org.apache.logging.log4j.Logger;
 
+import com.gtnewhorizons.liquidlogged.api.IFluidHolder;
+
 import codechicken.lib.config.ConfigFile;
 import codechicken.lib.packet.PacketCustom;
 import codechicken.lib.world.TileChunkLoadHook;
 import codechicken.lib.world.WorldExtensionManager;
 import codechicken.multipart.BlockMultipart;
+import codechicken.multipart.LiquidLoggedCompat;
 import codechicken.multipart.MultipartGenerator;
 import codechicken.multipart.TickScheduler$;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -79,7 +82,8 @@ public class MultipartProxy_serverImpl {
                 null,
                 "codechicken.multipart.scalatraits.TTileChangeTile");
 
-        GameRegistry.registerBlock(new BlockMultipart().setBlockName("multipart"), null, "block");
+        BlockMultipart multipart = LiquidLoggedCompat.LOADED ? LiquidLoggedBlock.create() : new BlockMultipart();
+        GameRegistry.registerBlock(multipart.setBlockName("multipart"), null, "block");
         block = (BlockMultipart) Block.blockRegistry.getObject("ForgeMultipart:block");
 
         MultipartSaveLoad.hookLoader();
@@ -104,5 +108,12 @@ public class MultipartProxy_serverImpl {
 
     public void onTileClassBuilt(Class<? extends TileEntity> type) {
         MultipartSaveLoad.registerTileClass(type);
+    }
+
+    private static final class LiquidLoggedBlock extends BlockMultipart implements IFluidHolder {
+
+        static BlockMultipart create() {
+            return new LiquidLoggedBlock();
+        }
     }
 }
