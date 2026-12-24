@@ -39,6 +39,7 @@ also needs Schematica `1.13.5-GTNH` or newer, the first release that uses the Ja
 | `BlockMicroMaterial.createAndRegister(Block, Seq)` | A loop over `createAndRegister(block, meta)` |
 | `BlockMicroMaterial.createAndRegister(Block, Seq, String oldName)` | A loop over `createAndRegister(block, meta, BlockMicroMaterial.materialKey(block), oldName)`. **Not** the three-argument `int` overload: its last argument is the current name, not the old one, so materials would be saved under the wrong name |
 | `BlockMicroMaterial.createAndRegister(Block, Seq, String name, String oldName)` | A loop over `createAndRegister(block, meta, name, oldName)` |
+| `ItemMicroPartRenderer.renderItem(ItemRenderType, ItemStack, Seq)`, same on `ItemSawRenderer` | `INSTANCE.renderItem(ItemRenderType, ItemStack, Object...)` |
 | `MultipartSaveLoad.loadingWorld_$eq(World)` | `MultipartSaveLoad.setLoadingWorld(World)` |
 | `MultipartCompatiblity.canAddPart_$eq(Function4)` | `MultipartCompatiblity.setPlacementCheck(PlacementCheck)` |
 | Registering a compiled Scala trait with `registerTrait` | A [Java source trait](api/MICROBLOCK_EXTENSIONS.md). FMP rejects a Scala trait with an `IllegalArgumentException` that names it |
