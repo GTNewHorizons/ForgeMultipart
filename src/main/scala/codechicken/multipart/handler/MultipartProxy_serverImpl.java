@@ -15,6 +15,7 @@ import codechicken.lib.packet.PacketCustom;
 import codechicken.lib.world.TileChunkLoadHook;
 import codechicken.lib.world.WorldExtensionManager;
 import codechicken.multipart.BlockMultipart;
+import codechicken.multipart.LiquidLoggedCompat;
 import codechicken.multipart.MultipartGenerator;
 import codechicken.multipart.TickScheduler$;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -81,8 +82,7 @@ public class MultipartProxy_serverImpl {
                 null,
                 "codechicken.multipart.scalatraits.TTileChangeTile");
 
-        BlockMultipart multipart = Loader.isModLoaded("liquidlogged") ? LiquidLoggedBlock.create()
-                : new BlockMultipart();
+        BlockMultipart multipart = LiquidLoggedCompat.LOADED ? LiquidLoggedBlock.create() : new BlockMultipart();
         GameRegistry.registerBlock(multipart.setBlockName("multipart"), null, "block");
         block = (BlockMultipart) Block.blockRegistry.getObject("ForgeMultipart:block");
 
