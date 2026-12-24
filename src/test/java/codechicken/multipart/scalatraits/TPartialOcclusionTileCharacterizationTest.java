@@ -1,51 +1,20 @@
 package codechicken.multipart.scalatraits;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Set;
-import java.util.TreeSet;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import codechicken.lib.vec.Cuboid6;
 import codechicken.multipart.JPartialOcclusion;
 import codechicken.multipart.TMultiPart;
-import codechicken.multipart.TileMultipart;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
 
 class TPartialOcclusionTileCharacterizationTest {
-
-    @Test
-    void keepsTheExactConcreteClassShapeConsumedByTheGenerator() {
-        Class<TPartialOcclusionTile> type = TPartialOcclusionTile.class;
-        assertEquals(TileMultipart.class, type.getSuperclass());
-        assertArrayEquals(new Class<?>[0], type.getInterfaces());
-        assertFalse(type.isInterface());
-        assertFalse(Modifier.isAbstract(type.getModifiers()));
-        assertFalse(Modifier.isFinal(type.getModifiers()));
-        assertEquals(0, type.getDeclaredFields().length);
-
-        Constructor<?>[] constructors = type.getDeclaredConstructors();
-        assertEquals(1, constructors.length);
-        assertEquals(0, constructors[0].getParameterTypes().length);
-        assertTrue(Modifier.isPublic(constructors[0].getModifiers()));
-
-        assertEquals(
-                new TreeSet<>(
-                        Arrays.asList(
-                                "occlusionTest(scala.collection.Seq,codechicken.multipart.TMultiPart)boolean",
-                                "partialOcclusionTest(scala.collection.Seq)boolean")),
-                publicSignatures(type));
-    }
 
     @Test
     void partialTestIgnoresNormalPartsAndRequiresExclusiveVoxels() {
@@ -86,30 +55,8 @@ class TPartialOcclusionTileCharacterizationTest {
         assertEquals(1, candidate.occlusionCalls);
     }
 
-    private static Set<String> publicSignatures(Class<?> type) {
-        Set<String> signatures = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                signatures.add(signature(method));
-            }
-        }
-        return signatures;
-    }
-
-    private static String signature(Method method) {
-        StringBuilder out = new StringBuilder(method.getName()).append('(');
-        Class<?>[] parameters = method.getParameterTypes();
-        for (int i = 0; i < parameters.length; i++) {
-            if (i > 0) {
-                out.append(',');
-            }
-            out.append(parameters[i].getName());
-        }
-        return out.append(')').append(method.getReturnType().getName()).toString();
-    }
-
-    private static Seq<TMultiPart> parts(TMultiPart... parts) {
-        return JavaConversions.asScalaBuffer(Arrays.asList(parts)).toSeq();
+    private static List<TMultiPart> parts(TMultiPart... parts) {
+        return Arrays.asList(parts);
     }
 
     private static int calls(TestPart part) {

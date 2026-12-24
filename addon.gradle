@@ -1,8 +1,6 @@
 import org.gradle.api.tasks.GradleBuild
 import groovy.xml.XmlSlurper
 
-apply plugin: 'scala'
-
 SourceSet functionalTestSet
 
 sourceSets {
@@ -57,16 +55,17 @@ def compileJavaApiExamples = tasks.register("compileJavaApiExamples", JavaCompil
     source(fileTree("src/test/java") { include("codechicken/**/examples/*.java") })
     source(fileTree("src/functionalTest/java") { include("codechicken/**/examples/*.java") })
     classpath = files(tasks.named("jar")) + sourceSets.main.compileClasspath.filter {
-        !it.name.startsWith("scala-")
+        !it.name.startsWith("scala-") && !it.name.startsWith("jabel")
     }
     destinationDirectory = layout.buildDirectory.dir("classes/java/apiExamples")
-    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(8) }
-    sourceCompatibility = "1.8"
-    targetCompatibility = "1.8"
+    // Same javac as compileJava; plain Java 8 sources need no Jabel.
+    javaCompiler = tasks.named("compileJava", JavaCompile).flatMap { it.javaCompiler }
+    options.release = 8
     options.encoding = "UTF-8"
     options.annotationProcessorPath = files()
     options.sourcepath = files()
     options.compilerArgs.add("-proc:none")
+    doFirst { options.compilerArgs.removeIf { it.startsWith("-Xplugin:jabel") } }
 }
 
 tasks.named("check") { dependsOn(compileJavaApiExamples) }
@@ -76,6 +75,7 @@ def withFunctionalTests = providers.gradleProperty(functionalTestRunProperty).ma
 def profileRunProperty = "forgemultipart.profileFunctionalTests"
 def profileFunctionalTests = providers.gradleProperty(profileRunProperty).map { it.toBoolean() }.orElse(false).get()
 def functionalTestReportDirectory = layout.projectDirectory.dir("run/server/junit-out")
+def generatedClassDirectory = layout.projectDirectory.dir("run/server/asm/multipart")
 def functionalTestProfileRecording = layout.projectDirectory.file("run/server/forgemultipart-baseline.jfr")
 def functionalTestProfileResults = layout.projectDirectory.file("run/server/forgemultipart-profile.txt")
 def addFunctionalTestsToRun = { JavaExec task ->
@@ -96,7 +96,7 @@ tasks.register("runFunctionalTestServer", GradleBuild) {
     }
 
     doFirst {
-        delete(functionalTestReportDirectory)
+        delete(functionalTestReportDirectory, generatedClassDirectory)
         if (profileFunctionalTests) {
             delete(functionalTestProfileRecording, functionalTestProfileResults)
         }
@@ -138,6 +138,17 @@ tasks.register("runFunctionalTestServer", GradleBuild) {
         if (tests == 0 || failures > 0 || errors > 0) {
             throw new GradleException("ForgeMultipart functional tests failed: ${summary}")
         }
+
+        // FMP dumps every composite and trait it generates here, and clears the directory on startup.
+        def generated = fileTree(generatedClassDirectory).matching { include("*.txt") }.files
+        if (generated.isEmpty()) {
+            throw new GradleException("ForgeMultipart dumped no generated classes to ${generatedClassDirectory}")
+        }
+        def scalaClasses = generated.findAll { it.text.contains("scala/") }.collect { it.name }
+        if (!scalaClasses.isEmpty()) {
+            throw new GradleException("Generated classes reference Scala: ${scalaClasses.join(', ')}")
+        }
+        logger.lifecycle("Generated classes: ${generated.size()} dumped, none reference Scala")
         if (profileFunctionalTests
             && (!functionalTestProfileRecording.asFile.isFile() || !functionalTestProfileResults.asFile.isFile())) {
             throw new GradleException("ForgeMultipart profile produced incomplete output")

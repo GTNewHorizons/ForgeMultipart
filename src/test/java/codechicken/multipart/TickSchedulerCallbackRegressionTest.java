@@ -36,6 +36,37 @@ class TickSchedulerCallbackRegressionTest {
         assertEquals(1, retainedCalls[0]);
     }
 
+    @Test
+    void chunkLoadedByACallbackKeepsItsTicks() {
+        TickScheduler.WorldTickScheduler world = new TickScheduler.WorldTickScheduler(null);
+        TickScheduler.ChunkTickScheduler loaded = new TickScheduler.ChunkTickScheduler(new Chunk(null, 1, 0), world);
+        TickScheduler.ChunkTickScheduler loader = new TickScheduler.ChunkTickScheduler(new Chunk(null, 0, 0), world);
+        int[] calls = { 0 };
+        // Chunk loading registers restored ticks directly, not through the world's pending list.
+        loader.scheduleTick(part(() -> loaded.scheduleTick(part(() -> calls[0]++), 2, false)), 0, false);
+
+        for (int i = 0; i < 4; i++) {
+            world.preTick();
+            world.postTick();
+        }
+        assertEquals(1, calls[0]);
+    }
+
+    @Test
+    void chunkUnloadedByItsOwnCallbackStopsTicking() {
+        TickScheduler.WorldTickScheduler world = new TickScheduler.WorldTickScheduler(null);
+        TickScheduler.ChunkTickScheduler chunk = new TickScheduler.ChunkTickScheduler(new Chunk(null, 0, 0), world);
+        int[] calls = { 0 };
+        chunk.scheduleTick(part(chunk::unload), 0, false);
+        chunk.scheduleTick(part(() -> calls[0]++), 2, false);
+
+        for (int i = 0; i < 4; i++) {
+            world.preTick();
+            world.postTick();
+        }
+        assertEquals(0, calls[0]);
+    }
+
     private static TMultiPart part(Runnable callback) {
         TMultiPart part = new TMultiPart() {
 

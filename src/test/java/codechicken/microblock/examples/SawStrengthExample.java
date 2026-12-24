@@ -15,7 +15,7 @@ public final class SawStrengthExample {
         saw.setHarvestLevel(harvestLevel);
     }
 
-    /** Returns the built-in saws without accessing the retained Scala companion. */
+    /** Returns the built-in saws. */
     public static Item[] builtInSaws() {
         return new Item[] { MicroblockProxy.sawStone(), MicroblockProxy.sawIron(), MicroblockProxy.sawDiamond() };
     }

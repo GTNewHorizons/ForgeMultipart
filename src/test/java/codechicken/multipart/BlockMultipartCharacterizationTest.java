@@ -1,26 +1,29 @@
 package codechicken.multipart;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Arrays;
-import java.util.List;
+import java.lang.reflect.Field;
 
 import net.minecraft.block.Block;
+import net.minecraft.client.particle.EffectRenderer;
+import net.minecraft.entity.Entity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldProvider;
 import net.minecraft.world.biome.BiomeGenBase;
+import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import org.junit.jupiter.api.Test;
 
 import codechicken.lib.raytracer.ExtendedMOP;
 import codechicken.multipart.examples.HitPartExample;
-import scala.Tuple2;
 
 class BlockMultipartCharacterizationTest {
 
@@ -44,31 +47,23 @@ class BlockMultipartCharacterizationTest {
     }
 
     @Test
-    void reduceMOPReturnsTheBoxedPartIndexAndARebasedHit() {
+    void rayTraceTagsTheHitWithThePartIndexAndThePartsOwnData() {
         TileMultipart tile = hitTile();
         ExtendedMOP hit = tile.collisionRayTrace(ORIGIN, ORIGIN);
 
-        List<Tuple2<Object, ExtendedMOP>> results = Arrays
-                .asList(BlockMultipart.reduceMOP(hit), BlockMultipart$.MODULE$.reduceMOP(hit));
-        for (Tuple2<Object, ExtendedMOP> reduced : results) {
-            // GT5U 5.09.54.205 casts _1() straight to Integer and indexes jPartList() with it.
-            assertEquals(Integer.class, reduced._1().getClass());
-            assertEquals(2, (int) (Integer) reduced._1());
-            assertNotSame(hit, reduced._2());
-            assertEquals("near-data", reduced._2().data);
-            assertEquals(hit.dist, reduced._2().dist);
-            assertEquals(hit.blockX, reduced._2().blockX);
-        }
+        PartHitData data = (PartHitData) hit.data;
+        assertEquals(2, data.index);
+        assertEquals("near-data", data.data);
+        assertEquals(2, BlockMultipart.hitPartIndex(hit));
     }
 
     @Test
-    void hitPartIndexMatchesReduceMOPForEveryHit() {
+    void hitPartIndexMatchesTheStruckPartForEveryHit() {
         TileMultipart tile = hitTile();
 
         int hits = 0;
         for (ExtendedMOP hit : tile.rayTraceAll(ORIGIN, ORIGIN)) {
             int index = BlockMultipart.hitPartIndex(hit);
-            assertEquals(BlockMultipart.reduceMOP(hit)._1(), index);
             assertSame(((HitPart) tile.jPartList().get(index)).produced, hit);
             assertSame(tile.jPartList().get(index), HitPartExample.struckPart(tile, hit));
             hits++;
@@ -78,8 +73,7 @@ class BlockMultipartCharacterizationTest {
 
     @Test
     void hitPartIndexIsMinusOneWhenTheHitCarriesNoPartIndex() {
-        Tuple2<Object, Object> nonIntegerIndex = new Tuple2<>("0", null);
-        for (Object data : new Object[] { null, "subhit", 3, nonIntegerIndex }) {
+        for (Object data : new Object[] { null, "subhit", 3 }) {
             assertEquals(-1, BlockMultipart.hitPartIndex(new ExtendedMOP(0, 0, 0, 0, ORIGIN, data)));
         }
         assertEquals(-1, BlockMultipart.hitPartIndex(new MovingObjectPosition(0, 0, 0, 0, ORIGIN)));
@@ -95,6 +89,26 @@ class BlockMultipartCharacterizationTest {
         smaller.addPart_do(new TestPart());
 
         assertNull(HitPartExample.struckPart(smaller, hit));
+    }
+
+    /** The client can ray trace a vanilla block that becomes a multipart before the hit effects are spawned. */
+    @Test
+    void hitEffectsSkipAHitThatDoesNotMatchAPart() throws Exception {
+        BlockMultipart block = allocateInstance(BlockMultipart.class);
+        TestWorld world = allocateInstance(TestWorld.class);
+        TileMultipartClient tile = new TileMultipartClient();
+        HitPart part = new HitPart(1d, "part-data");
+        tile.addPart_do(part);
+        world.tile = tile;
+
+        assertTrue(block.addHitEffects(world, new MovingObjectPosition(0, 0, 0, 0, ORIGIN), null));
+        assertTrue(block.addHitEffects(world, new ExtendedMOP(0, 0, 0, 0, ORIGIN, "foreign"), null));
+        assertTrue(
+                block.addHitEffects(world, new ExtendedMOP(0, 0, 0, 0, ORIGIN, new PartHitData(1, "removed")), null));
+        assertNull(part.effectData);
+
+        assertTrue(block.addHitEffects(world, tile.collisionRayTrace(ORIGIN, ORIGIN), null));
+        assertEquals("part-data", part.effectData);
     }
 
     /** Parts 0 and 2 are hit, part 1 misses; part 2 is nearest. */
@@ -119,6 +133,7 @@ class BlockMultipartCharacterizationTest {
         private final Double dist;
         private final Object data;
         private ExtendedMOP produced;
+        private Object effectData;
 
         private HitPart(Double dist, Object data) {
             this.dist = dist;
@@ -138,6 +153,49 @@ class BlockMultipartCharacterizationTest {
             produced = new ExtendedMOP(0, 0, 0, 0, ORIGIN, data);
             produced.dist = dist;
             return produced;
+        }
+
+        @Override
+        public void addHitEffects(MovingObjectPosition hit, EffectRenderer effectRenderer) {
+            effectData = ((ExtendedMOP) hit).data;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T allocateInstance(Class<T> type) throws Exception {
+        Class<?> unsafe = Class.forName("sun.misc.Unsafe");
+        Field field = unsafe.getDeclaredField("theUnsafe");
+        field.setAccessible(true);
+        return (T) unsafe.getMethod("allocateInstance", Class.class).invoke(field.get(null), type);
+    }
+
+    /** Allocated without its constructor, which needs a running game. */
+    private static final class TestWorld extends World {
+
+        private TileEntity tile;
+
+        private TestWorld() {
+            super(null, null, (WorldProvider) null, null, null);
+        }
+
+        @Override
+        public TileEntity getTileEntity(int x, int y, int z) {
+            return tile;
+        }
+
+        @Override
+        protected IChunkProvider createChunkProvider() {
+            return null;
+        }
+
+        @Override
+        protected int func_152379_p() {
+            return 0;
+        }
+
+        @Override
+        public Entity getEntityByID(int id) {
+            return null;
         }
     }
 

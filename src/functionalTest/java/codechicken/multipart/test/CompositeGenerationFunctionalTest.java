@@ -23,13 +23,11 @@ import org.junit.jupiter.api.Test;
 
 import codechicken.lib.vec.BlockCoord;
 import codechicken.multipart.MultipartGenerator;
-import codechicken.multipart.MultipartGenerator$;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.TileMultipartClient;
 import codechicken.multipart.examples.CompositeGenerationExample;
 import codechicken.multipart.scalatraits.TSlottedTile;
-import scala.collection.JavaConversions;
 
 class CompositeGenerationFunctionalTest {
 
@@ -71,36 +69,6 @@ class CompositeGenerationFunctionalTest {
             assertEquals(parts, tile.jPartList());
             if (world != null) assertSame(installed, world.getTileEntity(pos.x, pos.y, pos.z));
         }
-    }
-
-    @Test
-    void legacyGenerationSelectsCapabilitiesWithoutLoadingOrCopyingTiles() {
-        checkStaging(CompositeGenerationFunctionalTest::legacyGenerate);
-    }
-
-    @Test
-    void legacyGenerationReadsInputOnceAndPropagatesFailuresBeforeReuse() {
-        checkInput(CompositeGenerationFunctionalTest::legacyGenerate);
-    }
-
-    @Test
-    void legacyExactReflectionAndScalaArgumentsKeepTheCompanionPath() throws Exception {
-        Object parts = JavaConversions.asScalaBuffer(Collections.<TMultiPart>emptyList()).toList();
-        Method legacy = MultipartGenerator$.class
-                .getMethod("generateCompositeTile", TileEntity.class, scala.collection.Iterable.class, boolean.class);
-        TileMultipart tile = (TileMultipart) legacy.invoke(MultipartGenerator$.MODULE$, null, parts, true);
-        assertTrue(tile instanceof TileMultipartClient);
-        // GuideNH selects by argument assignability before falling back to the companion.
-        for (Method method : MultipartGenerator.class.getMethods()) {
-            if (method.getName().equals("generateCompositeTile") && method.getParameterCount() == 3) {
-                assertFalse(method.getParameterTypes()[1].isInstance(parts));
-            }
-        }
-    }
-
-    private static TileMultipart legacyGenerate(TileEntity tile, Iterable<TMultiPart> parts, boolean client) {
-        return MultipartGenerator$.MODULE$
-                .generateCompositeTile(tile, JavaConversions.iterableAsScalaIterable(parts), client);
     }
 
     private static void checkStaging(Generator generate) {

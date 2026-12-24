@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -18,31 +17,12 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import codechicken.multipart.examples.PartLoadingExample;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
 
 /** Storage assignment and reconstruction contracts used by GuideNH and Schematica. */
 class TileMultipartLoadingTest {
 
     @Test
-    void legacySetterSharesStorageWithoutBindingOrChangingTickState() {
-        TileMultipart tile = new TileMultipart();
-        Part part = new Part("part", new ArrayList<>());
-        List<TMultiPart> input = new ArrayList<>(Arrays.asList(part));
-        Seq<TMultiPart> sequence = JavaConversions.asScalaBuffer(input);
-        tile.partList_$eq(sequence);
-
-        assertSame(sequence, tile.partList());
-        assertNull(part.tile());
-        assertFalse(tile.canUpdate());
-        input.clear();
-        assertTrue(tile.jPartList().isEmpty());
-        tile.partList_$eq(null);
-        assertNull(tile.partList());
-    }
-
-    @Test
-    void legacyLoadingRebuildsThroughHooksButDoesNotRemoveOldPartsOrResetTicking() {
+    void loadingRebuildsThroughHooksButDoesNotRemoveOldPartsOrResetTicking() {
         List<String> events = new ArrayList<>();
         LoadingTile tile = new LoadingTile(events);
         Part old = new Part("old", events);
@@ -50,7 +30,7 @@ class TileMultipartLoadingTest {
         events.clear();
         Part first = new Part("first", events);
         Part second = new Part("second", events);
-        tile.loadParts(seq(first, second));
+        tile.loadPartList(seq(first, second));
 
         assertEquals(Arrays.asList("clear", "cache:first", "bind:first", "cache:second", "bind:second"), events);
         assertEquals(Arrays.asList(first, second), tile.jPartList());
@@ -59,7 +39,7 @@ class TileMultipartLoadingTest {
         assertSame(tile, old.tile());
         assertTrue(tile.canUpdate());
         events.clear();
-        tile.loadParts(seq());
+        tile.loadPartList(seq());
         assertEquals(Arrays.asList("clear"), events);
         assertTrue(tile.jPartList().isEmpty());
         assertTrue(tile.canUpdate(), "Loading does not reset the existing ticking flag");
@@ -92,61 +72,29 @@ class TileMultipartLoadingTest {
     }
 
     @Test
-    void legacyLoadingFailuresLeaveClearedOrPartiallyLoadedState() {
+    void loadingFailuresLeaveClearedOrPartiallyLoadedState() {
         List<String> events = new ArrayList<>();
         LoadingTile tile = new LoadingTile(events);
         Part old = new Part("old", events);
         tile.addPart_do(old);
-        assertThrows(NullPointerException.class, () -> tile.loadParts((scala.collection.Iterable<TMultiPart>) null));
+        assertThrows(NullPointerException.class, () -> tile.loadPartList((Collection<TMultiPart>) null));
         assertTrue(tile.jPartList().isEmpty());
         assertSame(tile, old.tile());
 
         Part first = new Part("first", events);
         Part last = new Part("last", events);
-        assertThrows(NullPointerException.class, () -> tile.loadParts(seq(first, null, last)));
+        assertThrows(NullPointerException.class, () -> tile.loadPartList(seq(first, null, last)));
         assertEquals(Arrays.asList(first, null), tile.jPartList());
         assertSame(tile, first.tile());
         assertNull(last.tile());
     }
 
     @Test
-    void legacyReflectionResolvesTheSetterAndOneAssignableLoader() throws Exception {
+    void javaSetterCopiesInOrderAndKeepsNullState() {
         TileMultipart tile = new TileMultipart();
-        Part part = new Part("part", new ArrayList<>());
-        Seq<TMultiPart> input = seq(part);
-        TileMultipart.class.getMethod("partList_$eq", Seq.class).invoke(tile, input);
-        assertSame(input, tile.partList());
-        assertNull(part.tile());
-        Method exact = TileMultipart.class.getMethod("loadParts", scala.collection.Iterable.class);
-        List<Method> matches = new ArrayList<>();
-        for (Method method : TileMultipart.class.getMethods()) {
-            if (method.getName().equals("loadParts") && method.getParameterCount() == 1
-                    && method.getParameterTypes()[0].isAssignableFrom(input.getClass())) {
-                matches.add(method);
-            }
-        }
-        assertEquals(Arrays.asList(exact), matches);
-        matches.get(0).invoke(tile, input);
-        assertSame(tile, part.tile());
-        assertEquals(Arrays.asList(part), tile.jPartList());
-    }
-
-    @Test
-    void javaSetterCopiesInOrderAndRetainsTheLegacyOverrideAndNullState() {
-        List<Seq<TMultiPart>> writes = new ArrayList<>();
-        TileMultipart tile = new TileMultipart() {
-
-            @Override
-            public void partList_$eq(Seq<TMultiPart> parts) {
-                writes.add(parts);
-                super.partList_$eq(parts);
-            }
-        };
         Part part = new Part("part", new ArrayList<>());
         List<TMultiPart> input = new ArrayList<>(Arrays.asList(part, part, null));
         PartLoadingExample.stageParts(tile, input);
-        assertEquals(1, writes.size());
-        assertSame(writes.get(0), tile.partList());
         assertEquals(input, tile.jPartList());
         input.clear();
         assertEquals(Arrays.asList(part, part, null), tile.jPartList());
@@ -154,22 +102,20 @@ class TileMultipartLoadingTest {
         assertNull(part.tile());
         assertFalse(tile.canUpdate());
         tile.setPartList(null);
-        assertNull(writes.get(1));
-        assertNull(tile.partList());
+        assertNull(tile.jPartList());
         tile.setPartList(Collections.emptyList());
-        assertEquals(3, writes.size());
         assertTrue(tile.jPartList().isEmpty());
     }
 
     @Test
-    void javaLoaderUsesTheLegacyOverrideWithAnOrderedNonListCollection() {
-        List<scala.collection.Iterable<TMultiPart>> calls = new ArrayList<>();
+    void javaLoaderAcceptsAnOrderedNonListCollectionThroughItsOverride() {
+        List<Collection<TMultiPart>> calls = new ArrayList<>();
         TileMultipart tile = new TileMultipart() {
 
             @Override
-            public void loadParts(scala.collection.Iterable<TMultiPart> parts) {
+            public void loadPartList(Collection<TMultiPart> parts) {
                 calls.add(parts);
-                super.loadParts(parts);
+                super.loadPartList(parts);
             }
         };
         List<String> events = new ArrayList<>();
@@ -217,8 +163,8 @@ class TileMultipartLoadingTest {
         assertNull(replaced.tile());
     }
 
-    private static Seq<TMultiPart> seq(TMultiPart... parts) {
-        return JavaConversions.asScalaBuffer(Arrays.asList(parts)).toList();
+    private static List<TMultiPart> seq(TMultiPart... parts) {
+        return Arrays.asList(parts);
     }
 
     private static class LoadingTile extends TileMultipart {

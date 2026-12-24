@@ -1,8 +1,8 @@
-# Consumer migration checklist
+# Migration checklist
 
-[API index](../API.md) · [Java-port release notes](../RELEASE_NOTES.md)
+[API index](../API.md) · [Release notes](../RELEASE_NOTES.md)
 
-Use this when rebuilding a mod against the Java-port artifact. It is a release checklist, not a replacement for the
+Use this when moving a mod from the Scala API to FMP 2.0.0 or later. It is a release checklist, not a replacement for the
 method-specific guides linked from the API index.
 
 ## Before editing
@@ -34,26 +34,13 @@ method-specific guides linked from the API index.
 - [ ] Treat `generateCompositeTile`, `setPartList` and `loadPartList` as reconstruction operations. Follow their state,
   binding, installation and notification responsibilities instead of substituting them for ordinary placement.
 
-## Verify the rebuilt consumer
+## Verify the rebuilt mod
 
 - [ ] Compile against the same FMP artifact required at runtime, then inspect the rebuilt bytecode for references to raw
-  transformed trait classes, removed Scala-shaped entry points and legacy private fields.
+  transformed trait classes, removed Scala-shaped entry points and private fields.
 - [ ] Test optional integration with FMP absent and present. Test a dedicated server separately from a physical client;
   headless Forge coverage does not establish client class stripping, rendering or GPU behavior.
 - [ ] Load representative pre-migration saves and exercise placement, updates, removal, chunk reload and movement for
   every changed part or integration. Verify NBT and packet state, generated capabilities and callback order.
 - [ ] Run the rebuilt jar in the target pack with the actual interacting mods. Record manual limits instead of treating
   source inspection or isolated tests as full-pack proof.
-
-## Close adoption before removing compatibility
-
-A source patch proves only that the migration was written. Keep the old bridge, descriptor, field or Scala runtime
-path until all applicable gates are complete:
-
-1. The consumer patch is merged and its rebuilt jar passes the checks above.
-2. A consumer release containing that jar exists.
-3. The target pack requires the compatible FMP and consumer releases.
-4. A fresh consumer scan confirms no supported released jar still uses the legacy contract.
-
-Documented Java entry points are intended to survive later Scala removal. Undocumented public members, raw transformed
-classes and Scala-shaped bridges do not gain that guarantee merely because current source can call them.

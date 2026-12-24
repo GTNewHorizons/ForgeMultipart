@@ -11,16 +11,12 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
@@ -37,12 +33,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.objectweb.asm.Type;
 
 import codechicken.microblock.handler.MicroblockProxy;
+import codechicken.microblock.handler.MicroblockProxyState;
 import cpw.mods.fml.common.event.FMLInterModComms.IMCMessage;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
 
 class ConfigContentCharacterizationTest {
 
@@ -50,56 +44,19 @@ class ConfigContentCharacterizationTest {
     private static final String TEST_NAME = "configcontent:test_block";
     private static final Block TEST_BLOCK = new Block(Material.rock) {}.setBlockName("configContentTest");
     private static final Item TEST_ITEM = new ItemBlock(TEST_BLOCK);
-    private static final Set<String> METHODS = signatures(
-            "generateDefault(Ljava/io/File;)V",
-            "handleIMC(Lscala/collection/Seq;)V",
-            "load()V",
-            "loadLine(Ljava/lang/String;)V",
-            "loadLines(Ljava/io/File;)V",
-            "parse(Ljava/io/File;)V");
-
     private Logger originalLogger;
 
     @BeforeEach
     void prepareState() {
         names().clear();
         originalLogger = MicroblockProxy.logger();
-        MicroblockProxy.logger_$eq(LogManager.getLogger("ConfigContentCharacterizationTest"));
+        MicroblockProxyState.setLogger(LogManager.getLogger("ConfigContentCharacterizationTest"));
     }
 
     @AfterEach
     void restoreState() {
         names().clear();
-        MicroblockProxy.logger_$eq(originalLogger);
-    }
-
-    @Test
-    void keepsTheFacadeCompanionAndMutableMapShape() throws Exception {
-        assertTrue(Modifier.isPublic(ConfigContent.class.getModifiers()));
-        assertTrue(Modifier.isFinal(ConfigContent.class.getModifiers()));
-        assertEquals(METHODS, publicDeclaredMethods(ConfigContent.class));
-        assertEquals(0, ConfigContent.class.getDeclaredFields().length);
-        for (Method method : ConfigContent.class.getDeclaredMethods()) {
-            assertTrue(Modifier.isStatic(method.getModifiers()), method.toString());
-        }
-
-        assertTrue(Modifier.isPublic(ConfigContent$.class.getModifiers()));
-        assertTrue(Modifier.isFinal(ConfigContent$.class.getModifiers()));
-        Set<String> companionMethods = new TreeSet<>(METHODS);
-        companionMethods.add("codechicken$microblock$ConfigContent$$nameMap()Lscala/collection/mutable/Map;");
-        assertEquals(companionMethods, publicDeclaredMethods(ConfigContent$.class));
-
-        Field module = ConfigContent$.class.getField("MODULE$");
-        assertSame(ConfigContent$.class, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertSame(ConfigContent$.MODULE$, module.get(null));
-
-        Field map = ConfigContent$.class.getDeclaredField("codechicken$microblock$ConfigContent$$nameMap");
-        assertSame(scala.collection.mutable.Map.class, map.getType());
-        assertTrue(Modifier.isPrivate(map.getModifiers()));
-        assertTrue(Modifier.isFinal(map.getModifiers()));
-        assertEquals(2, ConfigContent$.class.getDeclaredFields().length);
+        MicroblockProxyState.setLogger(originalLogger);
     }
 
     @Test
@@ -144,7 +101,7 @@ class ConfigContentCharacterizationTest {
         assertTrue(names().isEmpty());
 
         Files.write(config, Arrays.asList("invalid", "\"stone\":2-3"));
-        ConfigContent$.MODULE$.parse(directory.toFile());
+        ConfigContent.parse(directory.toFile());
         assertEquals(Arrays.asList(2, 3), values("minecraft:stone"));
 
         File missingParent = directory.resolve("missing").resolve("microblocks.cfg").toFile();
@@ -177,8 +134,7 @@ class ConfigContentCharacterizationTest {
         IMCMessage invalidBlock = message("microMaterial", new ItemStack(new Item(), 1, 0));
         IMCMessage valid = message("microMaterial", new ItemStack(TEST_ITEM, 1, 7));
 
-        ConfigContent.handleIMC(
-                JavaConversions.asScalaBuffer(Arrays.asList(ignored, wrongType, invalidMeta, invalidBlock, valid)));
+        ConfigContent.handleIMC(Arrays.asList(ignored, wrongType, invalidMeta, invalidBlock, valid));
 
         assertMaterial(TEST_NAME + "_7", 7);
         assertNull(MicroMaterialRegistry.getMaterial(TEST_NAME + "_16"));
@@ -232,26 +188,11 @@ class ConfigContentCharacterizationTest {
         assertEquals(expected, exception.getMessage());
     }
 
-    private static List<Object> values(String name) {
-        return JavaConversions.seqAsJavaList(names().get(name));
+    private static List<Integer> values(String name) {
+        return names().get(name);
     }
 
-    private static Map<String, Seq<Object>> names() {
-        return JavaConversions
-                .mutableMapAsJavaMap(ConfigContent$.MODULE$.codechicken$microblock$ConfigContent$$nameMap());
-    }
-
-    private static Set<String> publicDeclaredMethods(Class<?> type) {
-        Set<String> methods = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                methods.add(method.getName() + Type.getMethodDescriptor(method));
-            }
-        }
-        return methods;
-    }
-
-    private static Set<String> signatures(String... signatures) {
-        return new TreeSet<>(Arrays.asList(signatures));
+    private static Map<String, List<Integer>> names() {
+        return ConfigContent.names;
     }
 }

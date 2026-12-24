@@ -3,7 +3,7 @@ package codechicken.multipart.test;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
-import java.lang.reflect.Method;
+import java.lang.reflect.Field;
 import java.net.URI;
 import java.net.URL;
 import java.nio.file.Files;
@@ -37,8 +37,8 @@ import cpw.mods.fml.relauncher.FMLLaunchHandler;
 
 /**
  * FMP classes are reflected over on dedicated servers, by Forge itself: {@code EventBus.register} calls
- * {@code getMethods()} on every handler (FMP registers {@code MultipartEventHandler$} and
- * {@code MicroblockEventHandler$}) and {@code FMLModContainer} calls {@code getDeclaredMethods()} on every {@code @Mod}
+ * {@code getMethods()} on every handler (FMP registers {@code MultipartEventHandler} and
+ * {@code MicroblockEventHandler}) and {@code FMLModContainer} calls {@code getDeclaredMethods()} on every {@code @Mod}
  * class. The JVM resolves the signature types of every member such a call returns, so a member whose signature names a
  * client-only class must carry {@code @SideOnly(Side.CLIENT)}, or the call fails with {@code NoClassDefFoundError} and
  * the server does not start. Classes that cannot load on a server at all (client-only, or extending a client-only
@@ -94,10 +94,10 @@ class ServerReflectionSafetyFunctionalTest {
     @Test
     void generatedServerTilesSurviveMemberReflection() throws Exception {
         Assumptions.assumeTrue(FMLLaunchHandler.side().isServer());
-        Method backing = MultiPartRegistry.class.getDeclaredMethod("typeMapBacking");
-        backing.setAccessible(true);
+        Field typeMap = MultiPartRegistry.class.getDeclaredField("typeMap");
+        typeMap.setAccessible(true);
         Set<String> partTypes = new TreeSet<>(
-                ((Map<?, ?>) backing.invoke(null)).keySet().stream().map(String::valueOf).collect(Collectors.toList()));
+                ((Map<?, ?>) typeMap.get(null)).keySet().stream().map(String::valueOf).collect(Collectors.toList()));
         assertTrue(partTypes.contains("mc_torch"), "registered part types not found: " + partTypes);
 
         ClassLoader loader = TileMultipart.class.getClassLoader();

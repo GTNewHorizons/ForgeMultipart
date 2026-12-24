@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
@@ -26,17 +25,16 @@ import cpw.mods.fml.relauncher.SideOnly;
  * Everything this class does needs a client: a GL context, a tessellator and a live render pass. Nothing here can run
  * it. What can be pinned is the contract two other parties depend on and the ABI diff cannot see.
  * <p>
- * guidenh reflects on both {@code MultipartRenderer} and {@code MultipartRenderer$} by name, calling renderWorldBlock
- * as a static first and falling back to the companion's MODULE$. Forge needs the singleton to be both a
- * TileEntitySpecialRenderer and an ISimpleBlockRenderingHandler to accept it at registration.
+ * guidenh reflects on {@code MultipartRenderer} by name and calls renderWorldBlock as a static. Forge needs the
+ * registered handler to be both a TileEntitySpecialRenderer and an ISimpleBlockRenderingHandler.
  * <p>
- * Every lookup uses {@code initialize = false}. Initialising the companion runs its constructor, which claims a render
- * id from Forge's RenderingRegistry, and that has no business happening in a test.
+ * Every lookup uses {@code initialize = false}. Creating the handler claims a render id from Forge's RenderingRegistry,
+ * and that has no business happening in a test.
  */
 class MultipartRendererCharacterizationTest {
 
     private static final String RENDERER = "codechicken.multipart.MultipartRenderer";
-    private static final String COMPANION = "codechicken.multipart.MultipartRenderer$";
+    private static final String HANDLER = "codechicken.multipart.MultipartRenderer$Handler";
 
     @Test
     void theStaticGuidenhCallsFirstKeepsItsExactSignature() throws Exception {
@@ -81,34 +79,24 @@ class MultipartRendererCharacterizationTest {
     }
 
     /** guidenh's fallback path, and the only handle on the instance Forge registers. */
-    @Test
-    void theCompanionKeepsItsSingletonField() throws Exception {
-        Class<?> companion = load(COMPANION);
-        Field module = companion.getField("MODULE$");
-
-        assertSame(companion, module.getType());
-        assertTrue(Modifier.isPublic(module.getModifiers()));
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-    }
-
     /** Forge rejects the registration outright if either of these is missing. */
     @Test
     void theSingletonIsBothRendererKindsForgeRegisters() throws Exception {
-        Class<?> companion = load(COMPANION);
+        Class<?> handler = load(HANDLER);
+        assertSame(handler, load(RENDERER).getMethod("instance").getReturnType());
 
         assertTrue(
-                TileEntitySpecialRenderer.class.isAssignableFrom(companion),
+                TileEntitySpecialRenderer.class.isAssignableFrom(handler),
                 "bindTileEntitySpecialRenderer needs a TileEntitySpecialRenderer");
         assertTrue(
-                ISimpleBlockRenderingHandler.class.isAssignableFrom(companion),
+                ISimpleBlockRenderingHandler.class.isAssignableFrom(handler),
                 "registerBlockHandler needs an ISimpleBlockRenderingHandler");
     }
 
-    /** Both classes are stripped on a dedicated server, so both must carry the annotation, not just the companion. */
+    /** Both classes are stripped on a dedicated server, so both must carry the annotation. */
     @Test
     void bothClassesStayClientOnly() throws Exception {
-        for (String name : new String[] { RENDERER, COMPANION }) {
+        for (String name : new String[] { RENDERER, HANDLER }) {
             SideOnly sideOnly = load(name).getAnnotation(SideOnly.class);
 
             assertNotNull(sideOnly, name + " must stay @SideOnly");

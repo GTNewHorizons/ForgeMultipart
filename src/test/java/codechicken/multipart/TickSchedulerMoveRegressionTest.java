@@ -50,6 +50,38 @@ class TickSchedulerMoveRegressionTest {
         assertEquals(1, calls[0]);
     }
 
+    @Test
+    void moveSurvivesTheSourceChunkUnloadingInTheSameCallback() {
+        assertMoveSurvivesUnload(0);
+    }
+
+    @Test
+    void moveSurvivesACallbackInAnotherChunkUnloadingTheSource() {
+        assertMoveSurvivesUnload(2);
+    }
+
+    private static void assertMoveSurvivesUnload(int callbackChunk) {
+        MappedScheduler world = new MappedScheduler();
+        TickScheduler.ChunkTickScheduler source = world.chunk(0, 0);
+        world.chunk(1, 0);
+        TickScheduler.ChunkTickScheduler caller = callbackChunk == 0 ? source : world.chunk(callbackChunk, 0);
+        int[] calls = { 0 };
+        int[] stale = { 0 };
+        TileMultipart moved = tile(0);
+        TMultiPart mover = part(tile(callbackChunk * 16), () -> {
+            moved.xCoord = 16;
+            world.moveTile(moved);
+            source.unload();
+        });
+        caller.scheduleTick(mover, 0, false);
+        source.scheduleTick(part(moved, () -> calls[0]++), 2, false);
+        source.scheduleTick(part(tile(0), () -> stale[0]++), 2, false);
+
+        tick(world, 5);
+        assertEquals(1, calls[0]);
+        assertEquals(0, stale[0], "The unloaded chunk must not tick again");
+    }
+
     private static void tick(TickScheduler.WorldTickScheduler world, int ticks) {
         for (int i = 0; i < ticks; i++) {
             world.preTick();

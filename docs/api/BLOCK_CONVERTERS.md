@@ -3,8 +3,7 @@
 [API index](../API.md) · [Factory registration](PART_REGISTRATION.md) · [Conversion results](TILE_CONVERSION.md)
 
 Use the existing `MultiPartRegistry.registerConverter(IPartConverter)` on both sides during common mod initialization,
-after registering the source blocks. It already accepts ordinary Java types; no new wrapper, reflection or Scala
-companion lookup is needed. Register the converted part's persistent factory separately with `registerPartFactory`.
+after registering the source blocks. Register the converted part's persistent factory separately with `registerPartFactory`.
 
 ## Compiling example
 
@@ -66,10 +65,8 @@ These hooks run on the server placement path, not on probes. Clients reconstruct
 placement, check `canPlacePart` first and call `addPart` only on the server. Neither a successful check nor a saved
 placeholder reserves the location. See [conversion results](TILE_CONVERSION.md) for lookup ownership.
 
-## Consumer migration
+## Copying source state
 
-Chisel copies torch variant/orientation, ForgeRelocationFMP constructs a frame, OpenComputers inspects cable/print
-tiles, and AE2 copies cable-bus state from the original tile. Preserve each consumer's eligibility, state-copy and
-cleanup rules. Existing Java converter registrations need no rename; Scala consumers can retain Scala implementation
-code while returning Java collections and calling the static entry. Their separate factory migration still uses
-`registerPartFactory`.
+Decide in `convert` which blocks and metadata are eligible, and copy everything the part needs from the original tile
+(orientation, inventory, network state) before FMP replaces the block. A Scala mod can keep a Scala implementation, as
+long as it returns Java collections. The part factory is registered separately with `registerPartFactory`.

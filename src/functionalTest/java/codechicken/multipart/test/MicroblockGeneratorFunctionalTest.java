@@ -17,42 +17,39 @@ import net.minecraft.nbt.NBTTagCompound;
 
 import org.junit.jupiter.api.Test;
 
-import codechicken.microblock.CornerMicroClass$;
-import codechicken.microblock.EdgeMicroClass$;
-import codechicken.microblock.FaceMicroClass$;
+import codechicken.microblock.CornerMicroClass;
+import codechicken.microblock.EdgeMicroClass;
+import codechicken.microblock.FaceMicroClass;
 import codechicken.microblock.FaceMicroblock;
-import codechicken.microblock.HollowMicroClass$;
+import codechicken.microblock.HollowMicroClass;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockClass;
 import codechicken.microblock.MicroblockGenerator;
-import codechicken.microblock.MicroblockGenerator$;
-import codechicken.microblock.PostMicroClass$;
+import codechicken.microblock.PostMicroClass;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.examples.MicroblockCreationExample;
-import scala.Tuple2;
 
 class MicroblockGeneratorFunctionalTest {
 
     @Test
     void externalMaterialTraitComposesWithEveryBuiltInShapeAndReusesClasses() throws Exception {
-        Tuple2<String, IMicroMaterial>[] materials = MicroMaterialRegistry.getIdMap();
-        Tuple2<String, IMicroMaterial> original = materials[0];
+        MaterialMapOverride materials = new MaterialMapOverride();
         IMicroMaterial material = (IMicroMaterial) Proxy.newProxyInstance(
                 getClass().getClassLoader(),
                 new Class<?>[] { IMicroMaterial.class, MicroblockGenerator.IGeneratedMaterial.class },
                 (proxy, method, args) -> {
                     if ("addTraits".equals(method.getName())) {
-                        ((BitSet) args[0]).set(ForgeMultipartFunctionalTestMod.externalScalaMicroblockTraitId);
+                        ((BitSet) args[0]).set(ForgeMultipartFunctionalTestMod.externalMicroblockTraitId);
                     }
                     return defaultValue(method.getReturnType());
                 });
-        materials[0] = new Tuple2<>(original._1(), material);
+        materials.set(0, material);
         try {
-            Class<?> trait = Class.forName("codechicken.multipart.test.ExternalScalaMicroblockFixture");
-            for (MicroblockClass factory : new MicroblockClass[] { FaceMicroClass$.MODULE$, HollowMicroClass$.MODULE$,
-                    CornerMicroClass$.MODULE$, EdgeMicroClass$.MODULE$, PostMicroClass$.MODULE$ }) {
+            Class<?> trait = Class.forName("codechicken.multipart.test.ExternalMicroblockTraitFixture");
+            for (MicroblockClass factory : new MicroblockClass[] { FaceMicroClass.INSTANCE, HollowMicroClass.INSTANCE,
+                    CornerMicroClass.INSTANCE, EdgeMicroClass.INSTANCE, PostMicroClass.INSTANCE }) {
                 Microblock first = MicroblockGenerator.create(factory, 0, false);
                 Microblock second = MicroblockGenerator.create(factory, 0, false);
                 assertSame(factory, first.microClass());
@@ -65,17 +62,16 @@ class MicroblockGeneratorFunctionalTest {
                 assertNull(first.tile());
             }
         } finally {
-            materials[0] = original;
+            materials.restore();
             MicroblockGenerator.freshBitSet();
         }
     }
 
     @Test
     void javaExampleCapturesSourceShapeBeforeMaterialCallbacksRun() {
-        Microblock source = MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false);
+        Microblock source = MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false);
         source.shape_$eq((byte) 0x25);
-        Tuple2<String, IMicroMaterial>[] materials = MicroMaterialRegistry.getIdMap();
-        Tuple2<String, IMicroMaterial> original = materials[0];
+        MaterialMapOverride materials = new MaterialMapOverride();
         IMicroMaterial material = (IMicroMaterial) Proxy.newProxyInstance(
                 getClass().getClassLoader(),
                 new Class<?>[] { IMicroMaterial.class, MicroblockGenerator.IGeneratedMaterial.class },
@@ -83,13 +79,13 @@ class MicroblockGeneratorFunctionalTest {
                     if ("addTraits".equals(method.getName())) source.shape_$eq((byte) 0x51);
                     return defaultValue(method.getReturnType());
                 });
-        materials[0] = new Tuple2<>(original._1(), material);
+        materials.set(0, material);
         try {
             Microblock created = MicroblockCreationExample.recreateForSide(source, false);
             assertEquals(0x25, created.shape());
             assertEquals(0x51, source.shape(), "Material callbacks can have side effects");
         } finally {
-            materials[0] = original;
+            materials.restore();
             MicroblockGenerator.freshBitSet();
         }
     }
@@ -97,8 +93,8 @@ class MicroblockGeneratorFunctionalTest {
     @Test
     void javaExamplePreservesEveryShapeByteWithoutCopyingBindingsOrChangingTheSource() {
         // Corners and edges override setShape with a slot offset, so every family must round-trip the raw byte.
-        MicroblockClass[] families = { FaceMicroClass$.MODULE$, HollowMicroClass$.MODULE$, CornerMicroClass$.MODULE$,
-                EdgeMicroClass$.MODULE$, PostMicroClass$.MODULE$ };
+        MicroblockClass[] families = { FaceMicroClass.INSTANCE, HollowMicroClass.INSTANCE, CornerMicroClass.INSTANCE,
+                EdgeMicroClass.INSTANCE, PostMicroClass.INSTANCE };
         for (MicroblockClass family : families) {
             Microblock source = MicroblockGenerator.create(family, 0, false);
             TileMultipart sourceTile = new TileMultipart();
@@ -121,33 +117,32 @@ class MicroblockGeneratorFunctionalTest {
     @Test
     void setShapeTakesTheAbsoluteSlotSoGetShapeDoesNotRoundTripForCornersAndEdges() {
         // Documents the trap in docs/api/MICROBLOCK_CREATION.md: pair setShape with getSlot(), not getShape().
-        Microblock corner = MicroblockGenerator.create(CornerMicroClass$.MODULE$, 0, false);
+        Microblock corner = MicroblockGenerator.create(CornerMicroClass.INSTANCE, 0, false);
         corner.shape_$eq((byte) 0x23);
-        Microblock copy = MicroblockGenerator.create(CornerMicroClass$.MODULE$, 0, false);
+        Microblock copy = MicroblockGenerator.create(CornerMicroClass.INSTANCE, 0, false);
         copy.setShape(corner.getSize(), corner.getShape());
         assertFalse(copy.shape() == corner.shape());
         copy.setShape(corner.getSize(), ((codechicken.microblock.CommonMicroblock) corner).getSlot());
         assertEquals(corner.shape(), copy.shape());
 
-        Microblock edge = MicroblockGenerator.create(EdgeMicroClass$.MODULE$, 0, false);
+        Microblock edge = MicroblockGenerator.create(EdgeMicroClass.INSTANCE, 0, false);
         edge.shape_$eq((byte) 0x45);
-        Microblock edgeCopy = MicroblockGenerator.create(EdgeMicroClass$.MODULE$, 0, false);
+        Microblock edgeCopy = MicroblockGenerator.create(EdgeMicroClass.INSTANCE, 0, false);
         edgeCopy.setShape(edge.getSize(), ((codechicken.microblock.CommonMicroblock) edge).getSlot());
         assertEquals(edge.shape(), edgeCopy.shape());
     }
 
     @Test
-    void staticAndCompanionReflectionCreateFreshPartsBeforeCallerOwnedShapeLoading() throws Exception {
-        MicroblockClass factory = FaceMicroClass$.MODULE$;
+    void reflectionCreatesFreshPartsBeforeCallerOwnedShapeLoading() throws Exception {
+        MicroblockClass factory = FaceMicroClass.INSTANCE;
         int material = MicroMaterialRegistry.materialID("minecraft:stone");
         Microblock source = factory.create(false, material);
         source.shape_$eq((byte) 0x25);
         TileMultipart sourceTile = new TileMultipart();
         source.bind(sourceTile);
-        for (Class<?> owner : new Class<?>[] { MicroblockGenerator.class, MicroblockGenerator$.class }) {
-            Object receiver = owner == MicroblockGenerator.class ? null : MicroblockGenerator$.MODULE$;
+        for (Class<?> owner : new Class<?>[] { MicroblockGenerator.class }) {
             Microblock created = (Microblock) owner.getMethod("create", MicroblockClass.class, int.class, boolean.class)
-                    .invoke(receiver, factory, material, false);
+                    .invoke(null, factory, material, false);
             assertNotSame(source, created);
             assertSame(source.getClass(), created.getClass());
             assertSame(factory, created.microClass());
@@ -170,8 +165,7 @@ class MicroblockGeneratorFunctionalTest {
 
     @Test
     void materialCallbackFailurePropagatesAndTheNextCreationClearsScratch() {
-        Tuple2<String, IMicroMaterial>[] materials = MicroMaterialRegistry.getIdMap();
-        Tuple2<String, IMicroMaterial> original = materials[0];
+        MaterialMapOverride materials = new MaterialMapOverride();
         IllegalStateException failure = new IllegalStateException("material trait failure");
         BitSet scratch = MicroblockGenerator.getBitSet();
         IMicroMaterial material = (IMicroMaterial) Proxy.newProxyInstance(
@@ -180,41 +174,40 @@ class MicroblockGeneratorFunctionalTest {
                 (proxy, method, args) -> {
                     if ("addTraits".equals(method.getName())) {
                         assertSame(scratch, args[0]);
-                        assertSame(FaceMicroClass$.MODULE$, args[1]);
+                        assertSame(FaceMicroClass.INSTANCE, args[1]);
                         assertEquals(Boolean.FALSE, args[2]);
                         ((BitSet) args[0]).set(2048);
                         throw failure;
                     }
                     return defaultValue(method.getReturnType());
                 });
-        materials[0] = new Tuple2<>(original._1(), material);
+        materials.set(0, material);
         try {
             assertSame(
                     failure,
                     assertThrows(
                             IllegalStateException.class,
-                            () -> MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false)));
+                            () -> MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false)));
             assertTrue(scratch.get(2048));
             assertSame(
                     failure,
                     assertThrows(
                             IllegalStateException.class,
-                            () -> MicroblockGenerator$.MODULE$.create(FaceMicroClass$.MODULE$, 0, false)));
-            materials[0] = original;
-            Microblock created = MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false);
+                            () -> MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false)));
+            materials.restore();
+            Microblock created = MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false);
             assertFalse(scratch.get(2048));
-            assertSame(FaceMicroClass$.MODULE$, created.microClass());
+            assertSame(FaceMicroClass.INSTANCE, created.microClass());
             assertNull(created.tile());
         } finally {
-            materials[0] = original;
+            materials.restore();
             MicroblockGenerator.freshBitSet();
         }
     }
 
     @Test
-    void generatedMaterialAddsExternalScalaTraitBeforeConstruction() throws Exception {
-        Tuple2<String, IMicroMaterial>[] materials = MicroMaterialRegistry.getIdMap();
-        Tuple2<String, IMicroMaterial> original = materials[0];
+    void generatedMaterialAddsExternalJavaTraitBeforeConstruction() throws Exception {
+        MaterialMapOverride materials = new MaterialMapOverride();
         AtomicInteger calls = new AtomicInteger();
         AtomicReference<BitSet> callbackBits = new AtomicReference<>();
         AtomicReference<BitSet> initialTraits = new AtomicReference<>();
@@ -228,33 +221,33 @@ class MicroblockGeneratorFunctionalTest {
                         BitSet traits = (BitSet) args[0];
                         callbackBits.set(traits);
                         initialTraits.set((BitSet) traits.clone());
-                        assertSame(FaceMicroClass$.MODULE$, args[1]);
+                        assertSame(FaceMicroClass.INSTANCE, args[1]);
                         assertEquals(Boolean.FALSE, args[2]);
-                        traits.set(ForgeMultipartFunctionalTestMod.externalScalaMicroblockTraitId);
+                        traits.set(ForgeMultipartFunctionalTestMod.externalMicroblockTraitId);
                     }
                     return defaultValue(method.getReturnType());
                 });
 
         BitSet scratch = MicroblockGenerator.freshBitSet();
         scratch.set(2048);
-        materials[0] = new Tuple2<>(original._1(), material);
+        materials.set(0, material);
         try {
-            Microblock generated = MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false);
+            Microblock generated = MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false);
 
             BitSet expectedInitial = new BitSet();
-            expectedInitial.set(FaceMicroClass$.MODULE$.baseTraitId());
+            expectedInitial.set(FaceMicroClass.INSTANCE.baseTraitId());
             assertEquals(1, calls.get());
             assertSame(scratch, callbackBits.get());
             assertEquals(expectedInitial, initialTraits.get());
             assertFalse(initialTraits.get().get(2048));
             assertTrue(generated instanceof FaceMicroblock);
             assertTrue(
-                    Class.forName("codechicken.multipart.test.ExternalScalaMicroblockFixture").isInstance(generated));
+                    Class.forName("codechicken.multipart.test.ExternalMicroblockTraitFixture").isInstance(generated));
             assertEquals(0, generated.material());
             assertTrue(generated.shouldRenderDynamic());
             assertEquals(41, generated.getLightValue());
         } finally {
-            materials[0] = original;
+            materials.restore();
             MicroblockGenerator.freshBitSet();
         }
     }

@@ -27,9 +27,11 @@ import org.junit.jupiter.api.Test;
 import codechicken.lib.data.MCDataInput;
 import codechicken.lib.packet.PacketCustom;
 import codechicken.lib.vec.Cuboid6;
-import codechicken.microblock.FaceMicroClass$;
+import codechicken.microblock.FaceMicroClass;
+import codechicken.microblock.HollowMicroClass;
 import codechicken.microblock.HollowMicroblockClient;
 import codechicken.microblock.MicroblockGenerator;
+import codechicken.microblock.PostMicroClass;
 import codechicken.microblock.PostMicroblockClient;
 import codechicken.multipart.MultiPartRegistry;
 import codechicken.multipart.MultipartHelper;
@@ -43,7 +45,6 @@ import codechicken.multipart.handler.MultipartSaveLoad;
 import codechicken.multipart.minecraft.ButtonPart;
 import codechicken.multipart.minecraft.TorchPart;
 import io.netty.buffer.ByteBuf;
-import scala.collection.JavaConversions;
 
 /**
  * The half of MultipartHelper a plain JVM test cannot reach. Tile construction runs the ASM generator, the NBT path
@@ -76,9 +77,17 @@ class MultipartHelperFunctionalTest {
         }, WORLD_DEPENDENT_PART);
         registerPreviewFactory(
                 PREVIEW_SERVER_FACE,
-                () -> MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false));
-        registerPreviewFactory(PREVIEW_HOLLOW_PROBE, () -> new HollowMicroblockClientFunctionalTest.ClientProbe(0));
-        registerPreviewFactory(PREVIEW_POST_PROBE, () -> new PostMicroblockClientFunctionalTest.ClientProbe(0));
+                () -> MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false));
+        registerPreviewFactory(
+                PREVIEW_HOLLOW_PROBE,
+                () -> ClientMicroblocks.create(
+                        HollowMicroClass.INSTANCE,
+                        ClientMicroblocks.clientTrait(HollowMicroClass.INSTANCE),
+                        0));
+        registerPreviewFactory(
+                PREVIEW_POST_PROBE,
+                () -> ClientMicroblocks
+                        .create(PostMicroClass.INSTANCE, ClientMicroblocks.clientTrait(PostMicroClass.INSTANCE), 0));
     }
 
     @Test
@@ -113,7 +122,7 @@ class MultipartHelperFunctionalTest {
         assertEquals("mc_button", savedParts.getCompoundTagAt(1).getString("id"));
         assertEquals(1, savedParts.getCompoundTagAt(1).getByte("meta"));
 
-        MultipartSaveLoad.loadingWorld_$eq(null);
+        MultipartSaveLoad.setLoadingWorld(null);
         TileEntity loaded = MultipartHelper.createTileFromNBT(world, tag);
 
         TileMultipart tile = assertInstanceOf(TileMultipart.class, loaded);
@@ -220,7 +229,7 @@ class MultipartHelperFunctionalTest {
     @Test
     void leavesTheLoadingWorldAloneForATagItDoesNotOwn() {
         World world = world();
-        MultipartSaveLoad.loadingWorld_$eq(world);
+        MultipartSaveLoad.setLoadingWorld(world);
 
         NBTTagCompound tag = new NBTTagCompound();
         tag.setString("id", "somethingElse");
@@ -235,7 +244,7 @@ class MultipartHelperFunctionalTest {
 
         MultipartHelper.registerTileConverter(converter);
 
-        List<?> converters = JavaConversions.seqAsJavaList(MultipartSaveLoad.converters());
+        List<?> converters = MultipartSaveLoad.converters();
         assertTrue(converters.contains(converter), "registerTileConverter must append to MultipartSaveLoad.converters");
     }
 

@@ -6,15 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Scanner;
+import java.util.stream.Stream;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
@@ -24,36 +22,34 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import codechicken.multipart.MultipartHelper;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.handler.MultipartSaveLoad;
-import codechicken.multipart.handler.MultipartSaveLoad$;
 import codechicken.multipart.minecraft.ButtonPart;
 import codechicken.multipart.minecraft.TorchPart;
+import codechicken.multipart.scalatraits.TSlottedTile;
 
 class MultipartSaveLoadFunctionalTest {
 
-    @Test
-    void referenceScalaConsumerStillLinksToTheCompanionState() throws Exception {
-        World original = MultipartSaveLoad.loadingWorld();
-        World world = world();
-        try {
-            Class<?> fixtureClass = new FixtureClassLoader(MultipartSaveLoad.class.getClassLoader())
-                    .define(loadFixture());
-            Object fixture = fixtureClass.getDeclaredConstructor().newInstance();
+    private List<MultipartHelper.IPartTileConverter<?>> previousConverters;
+    private World previousLoadingWorld;
 
-            fixtureClass.getMethod("loadingWorld_$eq", World.class).invoke(fixture, world);
+    @BeforeEach
+    void saveSharedState() {
+        previousConverters = new ArrayList<>(MultipartSaveLoad.converters());
+        previousLoadingWorld = MultipartSaveLoad.loadingWorld();
+    }
 
-            assertSame(world, MultipartSaveLoad.loadingWorld());
-            assertSame(world, MultipartSaveLoad$.MODULE$.loadingWorld());
-            assertSame(world, fixtureClass.getMethod("loadingWorld").invoke(fixture));
-            assertSame(MultipartSaveLoad.converters(), MultipartSaveLoad$.MODULE$.converters());
-        } finally {
-            MultipartSaveLoad.loadingWorld_$eq(original);
-        }
+    @AfterEach
+    void restoreSharedState() {
+        MultipartSaveLoad.converters().clear();
+        MultipartSaveLoad.converters().addAll(previousConverters);
+        MultipartSaveLoad.setLoadingWorld(previousLoadingWorld);
     }
 
     @Test
@@ -122,6 +118,31 @@ class MultipartSaveLoadFunctionalTest {
         assertSame(first.part, replacement.jPartList().get(0));
         assertEquals(1, first.calls);
         assertEquals(0, second.calls);
+    }
+
+    /** A stream's iterator can only be requested once. */
+    @Test
+    void acceptsPartsThatCanOnlyBeReadOnce() {
+        World world = world();
+        Chunk chunk = new Chunk(world, 42, 42);
+        ChunkPosition position = put(chunk, 1, tile(new StreamedTile(), world));
+        MultipartHelper.registerTileConverter(new StreamingConverter());
+
+        MultipartSaveLoad.loadTiles(chunk);
+
+        assertTorchAndButton(assertInstanceOf(TileMultipart.class, chunk.chunkTileEntityMap.get(position)));
+        assertTorchAndButton(MultipartHelper.createTileFromParts(torchAndButtonOnce()));
+    }
+
+    private static void assertTorchAndButton(TileMultipart tile) {
+        assertEquals(2, tile.jPartList().size());
+        assertEquals("mc_torch", tile.jPartList().get(0).getType());
+        assertEquals("mc_button", tile.jPartList().get(1).getType());
+        assertInstanceOf(TSlottedTile.class, tile);
+    }
+
+    private static Iterable<TMultiPart> torchAndButtonOnce() {
+        return Stream.<TMultiPart>of(new TorchPart(5), new ButtonPart(1))::iterator;
     }
 
     @Test
@@ -213,26 +234,6 @@ class MultipartSaveLoadFunctionalTest {
         return world;
     }
 
-    private static byte[] loadFixture() {
-        InputStream input = Objects.requireNonNull(
-                MultipartSaveLoadFunctionalTest.class
-                        .getResourceAsStream("/compat/ReferenceScalaMultipartSaveLoadConsumer.class.b64"));
-        try (Scanner scanner = new Scanner(input, StandardCharsets.US_ASCII.name()).useDelimiter("\\A")) {
-            return Base64.getMimeDecoder().decode(scanner.next());
-        }
-    }
-
-    private static final class FixtureClassLoader extends ClassLoader {
-
-        private FixtureClassLoader(ClassLoader parent) {
-            super(parent);
-        }
-
-        private Class<?> define(byte[] bytecode) {
-            return defineClass(null, bytecode, 0, bytecode.length);
-        }
-    }
-
     private static class RegisteredTile extends TileEntity {
     }
 
@@ -243,6 +244,9 @@ class MultipartSaveLoadFunctionalTest {
     }
 
     private static final class DeletedTile extends TileEntity {
+    }
+
+    private static final class StreamedTile extends TileEntity {
     }
 
     private static final class RecordingConverter extends MultipartHelper.IPartTileConverter<ConvertedTile> {
@@ -273,6 +277,23 @@ class MultipartSaveLoadFunctionalTest {
         public TMultiPart convertOne(ConvertedTile tile) {
             calls++;
             return new ButtonPart(1);
+        }
+    }
+
+    private static final class StreamingConverter extends MultipartHelper.IPartTileConverter<StreamedTile> {
+
+        private StreamingConverter() {
+            super(StreamedTile.class);
+        }
+
+        @Override
+        public Iterable<TMultiPart> convertMulti(StreamedTile tile) {
+            return torchAndButtonOnce();
+        }
+
+        @Override
+        public TMultiPart convertOne(StreamedTile tile) {
+            throw new AssertionError("convertMulti supplies the parts");
         }
     }
 

@@ -20,7 +20,6 @@ import codechicken.lib.packet.PacketCustom;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.handler.MicroblockSPH;
 import cpw.mods.fml.common.network.internal.FMLProxyPacket;
-import scala.Tuple2;
 
 class MicroblockPacketHandlerFunctionalTest {
 
@@ -51,7 +50,7 @@ class MicroblockPacketHandlerFunctionalTest {
 
         RecordingNetHandler handler = new RecordingNetHandler(server, player);
         try {
-            MicroblockSPH.handshakeRecieved(handler);
+            MicroblockSPH.INSTANCE.handshakeRecieved(handler);
         } finally {
             player.playerNetServerHandler = previousHandler;
         }
@@ -61,10 +60,9 @@ class MicroblockPacketHandlerFunctionalTest {
 
         PacketCustom payload = new PacketCustom(sent.payload().copy());
         assertEquals(1, payload.getType());
-        Tuple2<String, MicroMaterialRegistry.IMicroMaterial>[] materials = MicroMaterialRegistry.getIdMap();
-        assertEquals(materials.length, payload.readInt());
-        for (Tuple2<String, MicroMaterialRegistry.IMicroMaterial> material : materials) {
-            assertEquals(material._1(), payload.readString());
+        assertEquals(MicroMaterialRegistry.materialCount(), payload.readInt());
+        for (int id = 0; id < MicroMaterialRegistry.materialCount(); id++) {
+            assertEquals(MicroMaterialRegistry.materialName(id), payload.readString());
         }
         assertEquals(0, payload.getByteBuf().readableBytes());
     }

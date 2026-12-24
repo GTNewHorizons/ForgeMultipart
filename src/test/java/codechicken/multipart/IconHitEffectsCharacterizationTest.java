@@ -32,15 +32,6 @@ class IconHitEffectsCharacterizationTest {
     }
 
     @Test
-    void deprecatedBridgeMatchesTheBreakingIconFallback() {
-        SpyPart part = new SpyPart();
-
-        assertNull(JIconHitEffects$class.getBreakingIcon(part, null, 5));
-        assertEquals(1, part.brokenIconSides.size());
-        assertEquals(5, part.brokenIconSides.get(0));
-    }
-
-    @Test
     void destroyEffectsRequestAllSixSidesInOrderAndScaleToTheBounds() {
         SpyPart part = new SpyPart();
 
@@ -69,7 +60,7 @@ class IconHitEffectsCharacterizationTest {
         assertTrue(part instanceof TMultiPart);
     }
 
-    /** Mirrors the forwarder Scala emits for a class that does not override getBreakingIcon. */
+    /** Forwards to the interface default explicitly. */
     private static final class SpyPart extends TMultiPart implements JIconHitEffects {
 
         private final List<Integer> brokenIconSides = new ArrayList<>();
@@ -94,7 +85,7 @@ class IconHitEffectsCharacterizationTest {
 
         @Override
         public IIcon getBreakingIcon(Object subPart, int side) {
-            return JIconHitEffects$class.getBreakingIcon(this, subPart, side);
+            return JIconHitEffects.super.getBreakingIcon(subPart, side);
         }
     }
 }

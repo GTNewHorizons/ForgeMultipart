@@ -6,6 +6,9 @@ plugins {
 
 tasks.test {
     useJUnitPlatform()
+    // AbiResolutionTest reads the fixtures from the source tree and writes a report for review.
+    inputs.dir("src/test/fixtures/abi").withPropertyName("abiFixtures").withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(layout.buildDirectory.dir("abi")).withPropertyName("abiReport")
     testLogging {
         events("failed")
         exceptionFormat = "full"
@@ -23,9 +26,4 @@ tasks.test {
             new File(stepSummary) << "### ${summary}\n"
         }
     }
-}
-
-tasks.named('compileScala') {
-    // Zinc does not invalidate joint-compiled Java annotations when Tags.VERSION changes.
-    scalaCompileOptions.force = true
 }

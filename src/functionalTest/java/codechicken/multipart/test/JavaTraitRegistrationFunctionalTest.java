@@ -18,32 +18,34 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 
 import codechicken.lib.asm.ASMHelper;
+import codechicken.multipart.asm.ASMMixinCompiler;
 import codechicken.multipart.asm.ASMMixinCompiler.MixinInfo;
 import cpw.mods.fml.common.asm.transformers.SideTransformer;
-import scala.MatchError;
-import scala.collection.JavaConversions;
 
 class JavaTraitRegistrationFunctionalTest {
 
     private static final String ROOT = "codechicken/multipart/test/javatrait/";
 
     @Test
-    void rejectsInterfacesThenInnerClassesWithoutPublishing() throws Exception {
+    void rejectsScalaTraitsInterfacesThenInnerClassesWithoutPublishing() throws Exception {
         try (Scope scope = new Scope()) {
             ClassNode input = input("Rejected", "java/lang/Object");
             input.access |= ACC_INTERFACE | ACC_ABSTRACT;
+            input.visitAnnotation("Lscala/reflect/ScalaSignature;", true);
+            assertFailure(
+                    input,
+                    "Scala traits are no longer supported; register a Java source trait instead of " + input.name);
+            input.visibleAnnotations = null;
             input.visitInnerClass(input.name + "$Nested", input.name, "Nested", ACC_PUBLIC);
             assertFailure(
                     input,
                     "Cannot register java interface " + input.name
                             + " as a mixin trait. Try register passThroughInterface");
             input.access &= ~ACC_INTERFACE;
-            assertFailure(
-                    input,
-                    "Inner classes are not permitted for " + input.name + " as a java mixin trait. Use scala");
-            assertFalse(scope.bytes.contains(input.name));
-            assertFalse(scope.bytes.contains(input.name + "$class"));
-            assertFalse(scope.mixins.contains(input.name));
+            assertFailure(input, "Inner classes are not permitted for " + input.name + " as a java mixin trait");
+            assertFalse(scope.bytes.containsKey(input.name));
+            assertFalse(scope.bytes.containsKey(input.name + "$class"));
+            assertFalse(scope.mixins.containsKey(input.name));
         }
     }
 
@@ -88,15 +90,15 @@ class JavaTraitRegistrationFunctionalTest {
             score.visitInsn(IRETURN);
             score.visitMaxs(2, 1);
             byte[] before = ASMHelper.createBytes(input, 0);
-            COMPILER.internalDefine(input.name, before);
-            COMPILER.registerJavaTrait(input);
+            ASMMixinCompiler.internalDefine(input.name, before);
+            ASMMixinCompiler.registerJavaTrait(input);
             assertArrayEquals(before, ASMHelper.createBytes(input, 0));
-            MixinInfo info = COMPILER.getMixinInfo(input.name).get();
+            MixinInfo info = ASMMixinCompiler.getMixinInfo(input.name);
             assertEquals(parent.name, info.parent());
-            assertEquals(Arrays.asList("score()I"), JavaConversions.seqAsJavaList(info.supers()));
+            assertEquals(Arrays.asList("score()I"), info.supers());
             assertEquals(Arrays.asList("increment(I)I", "call()I", "score()I"), signatures(info));
-            assertEquals("OriginalJavaTrait.java", COMPILER.classNode(input.name + "$class").sourceFile);
-            Object result = COMPILER.mixinClasses(ROOT + "ExecutableComposite", parent.name, seq(input.name))
+            assertEquals("OriginalJavaTrait.java", ASMMixinCompiler.classNode(input.name + "$class").sourceFile);
+            Object result = ASMMixinCompiler.mixinClasses(ROOT + "ExecutableComposite", parent.name, seq(input.name))
                     .getConstructor(int.class).newInstance(20);
             assertEquals(15, result.getClass().getMethod("call").invoke(result));
             assertEquals(18, result.getClass().getMethod("call").invoke(result));
@@ -105,6 +107,37 @@ class JavaTraitRegistrationFunctionalTest {
             assertArrayEquals(
                     new Class<?>[] { java.io.IOException.class },
                     result.getClass().getMethod("increment", int.class).getExceptionTypes());
+        }
+    }
+
+    @Test
+    void superCallsWithWideArgumentsReachTheBase() throws Exception {
+        try (Scope scope = new Scope()) {
+            ClassNode parent = base("WideSuperBase");
+            MethodVisitor sum = parent.visitMethod(ACC_PUBLIC, "sum", "(JD)J", null, null);
+            sum.visitVarInsn(LLOAD, 1);
+            sum.visitVarInsn(DLOAD, 3);
+            sum.visitInsn(D2L);
+            sum.visitInsn(LADD);
+            sum.visitInsn(LRETURN);
+            sum.visitMaxs(4, 5);
+            scope.define(parent);
+            ClassNode input = input("WideSuper", parent.name);
+            MethodVisitor override = input.visitMethod(ACC_PUBLIC, "sum", "(JD)J", null, null);
+            override.visitVarInsn(ALOAD, 0);
+            override.visitVarInsn(LLOAD, 1);
+            override.visitVarInsn(DLOAD, 3);
+            override.visitMethodInsn(INVOKESPECIAL, parent.name, "sum", "(JD)J", false);
+            override.visitInsn(LCONST_1);
+            override.visitInsn(LADD);
+            override.visitInsn(LRETURN);
+            override.visitMaxs(5, 5);
+            ASMMixinCompiler.internalDefine(input.name, ASMHelper.createBytes(input, 0));
+            ASMMixinCompiler.registerJavaTrait(input);
+            assertEquals(Arrays.asList("sum(JD)J"), ASMMixinCompiler.getMixinInfo(input.name).supers());
+            Object result = ASMMixinCompiler.mixinClasses(ROOT + "WideSuperComposite", parent.name, seq(input.name))
+                    .getConstructor(int.class).newInstance(0);
+            assertEquals(43L, result.getClass().getMethod("sum", long.class, double.class).invoke(result, 40L, 2.5D));
         }
     }
 
@@ -122,13 +155,13 @@ class JavaTraitRegistrationFunctionalTest {
             getter.visitMaxs(1, 1);
             constant(input, "value", "(I)I", 91, ACC_PUBLIC);
             constant(input, "hidden", "()I", 6, ACC_PRIVATE);
-            COMPILER.registerJavaTrait(input);
-            MixinInfo info = COMPILER.getMixinInfo(input.name).get();
+            ASMMixinCompiler.registerJavaTrait(input);
+            MixinInfo info = ASMMixinCompiler.getMixinInfo(input.name);
             assertEquals(Arrays.asList("value(I)I"), signatures(info));
-            ClassNode helper = COMPILER.classNode(input.name + "$class");
+            ClassNode helper = ASMMixinCompiler.classNode(input.name + "$class");
             assertEquals(ACC_PRIVATE | ACC_STATIC, method(helper, "hidden").access);
             assertEquals(1, helper.methods.stream().filter(m -> ((MethodNode) m).name.equals("value")).count());
-            Object result = COMPILER.mixinClasses(ROOT + "AccessorComposite", parent.name, seq(input.name))
+            Object result = ASMMixinCompiler.mixinClasses(ROOT + "AccessorComposite", parent.name, seq(input.name))
                     .getConstructor(int.class).newInstance(0);
             result.getClass().getMethod("value_$eq", int.class).invoke(result, 28);
             assertEquals(28, result.getClass().getMethod("value").invoke(result));
@@ -143,18 +176,18 @@ class JavaTraitRegistrationFunctionalTest {
             scope.define(parent);
             ClassNode first = input("Parent", parent.name);
             constant(first, "fromParent", "()I", 17, ACC_PUBLIC);
-            COMPILER.registerJavaTrait(first);
-            MixinInfo firstInfo = COMPILER.getMixinInfo(first.name).get();
+            ASMMixinCompiler.registerJavaTrait(first);
+            MixinInfo firstInfo = ASMMixinCompiler.getMixinInfo(first.name);
             ClassNode second = input("Child", first.name);
             second.interfaces.add(first.name);
             constant(second, "fromChild", "()I", 23, ACC_PUBLIC);
-            COMPILER.registerJavaTrait(second);
-            MixinInfo childInfo = COMPILER.getMixinInfo(second.name).get();
+            ASMMixinCompiler.registerJavaTrait(second);
+            MixinInfo childInfo = ASMMixinCompiler.getMixinInfo(second.name);
             assertEquals(parent.name, childInfo.parent());
             assertEquals(1, childInfo.parentTraits().size());
-            assertSame(firstInfo, childInfo.parentTraits().apply(0));
-            assertEquals(Arrays.asList(first.name), COMPILER.classNode(second.name).interfaces);
-            Object value = COMPILER.mixinClasses(ROOT + "ChildComposite", parent.name, seq(second.name))
+            assertSame(firstInfo, childInfo.parentTraits().get(0));
+            assertEquals(Arrays.asList(first.name), ASMMixinCompiler.classNode(second.name).interfaces);
+            Object value = ASMMixinCompiler.mixinClasses(ROOT + "ChildComposite", parent.name, seq(second.name))
                     .getConstructor(int.class).newInstance(9);
             assertEquals(17, value.getClass().getMethod("fromParent").invoke(value));
             assertEquals(23, value.getClass().getMethod("fromChild").invoke(value));
@@ -169,7 +202,7 @@ class JavaTraitRegistrationFunctionalTest {
             scope.define(parent);
             ClassNode first = input("SuperParent", parent.name);
             constant(first, "score", "()I", 17, ACC_PUBLIC);
-            COMPILER.registerJavaTrait(first);
+            ASMMixinCompiler.registerJavaTrait(first);
             ClassNode second = input("SuperChild", first.name);
             MethodVisitor score = second.visitMethod(ACC_PUBLIC, "score", "()I", null, null);
             score.visitVarInsn(ALOAD, 0);
@@ -178,9 +211,9 @@ class JavaTraitRegistrationFunctionalTest {
             score.visitInsn(IADD);
             score.visitInsn(IRETURN);
             score.visitMaxs(2, 1);
-            COMPILER.internalDefine(second.name, ASMHelper.createBytes(second, 0));
-            COMPILER.registerJavaTrait(second);
-            Object value = COMPILER.mixinClasses(ROOT + "SuperChildComposite", parent.name, seq(second.name))
+            ASMMixinCompiler.internalDefine(second.name, ASMHelper.createBytes(second, 0));
+            ASMMixinCompiler.registerJavaTrait(second);
+            Object value = ASMMixinCompiler.mixinClasses(ROOT + "SuperChildComposite", parent.name, seq(second.name))
                     .getConstructor(int.class).newInstance(9);
             assertEquals(18, value.getClass().getMethod("score").invoke(value));
         }
@@ -193,7 +226,7 @@ class JavaTraitRegistrationFunctionalTest {
             scope.define(parent);
             ClassNode first = input("SuperBaseParent", parent.name);
             constant(first, "fromParent", "()I", 17, ACC_PUBLIC);
-            COMPILER.registerJavaTrait(first);
+            ASMMixinCompiler.registerJavaTrait(first);
             ClassNode second = input("SuperBaseChild", first.name);
             MethodVisitor score = second.visitMethod(ACC_PUBLIC, "score", "()I", null, null);
             score.visitVarInsn(ALOAD, 0);
@@ -202,9 +235,10 @@ class JavaTraitRegistrationFunctionalTest {
             score.visitInsn(IADD);
             score.visitInsn(IRETURN);
             score.visitMaxs(2, 1);
-            COMPILER.internalDefine(second.name, ASMHelper.createBytes(second, 0));
-            COMPILER.registerJavaTrait(second);
-            Object value = COMPILER.mixinClasses(ROOT + "SuperBaseChildComposite", parent.name, seq(second.name))
+            ASMMixinCompiler.internalDefine(second.name, ASMHelper.createBytes(second, 0));
+            ASMMixinCompiler.registerJavaTrait(second);
+            Object value = ASMMixinCompiler
+                    .mixinClasses(ROOT + "SuperBaseChildComposite", parent.name, seq(second.name))
                     .getConstructor(int.class).newInstance(9);
             assertEquals(10, value.getClass().getMethod("score").invoke(value));
         }
@@ -250,12 +284,12 @@ class JavaTraitRegistrationFunctionalTest {
             constant(input, "serverVisible", "()I", 43, ACC_PUBLIC);
             method(input, "serverVisible").visitAnnotation("Lcpw/mods/fml/relauncher/SideOnly;", true)
                     .visitEnum("value", "Lcpw/mods/fml/relauncher/Side;", "SERVER");
-            COMPILER.registerJavaTrait(input);
-            MixinInfo info = COMPILER.getMixinInfo(input.name).get();
+            ASMMixinCompiler.registerJavaTrait(input);
+            MixinInfo info = ASMMixinCompiler.getMixinInfo(input.name);
             assertEquals(Arrays.asList("serverVisible()I"), signatures(info));
             assertEquals(1, info.fields().size());
-            assertEquals("serverField", info.fields().apply(0).name());
-            Object value = COMPILER.mixinClasses(ROOT + "SideComposite", parent.name, seq(input.name))
+            assertEquals("serverField", info.fields().get(0).name());
+            Object value = ASMMixinCompiler.mixinClasses(ROOT + "SideComposite", parent.name, seq(input.name))
                     .getConstructor(int.class).newInstance(0);
             assertThrows(NoSuchMethodException.class, () -> value.getClass().getMethod("clientVisible"));
             assertThrows(NoSuchMethodException.class, () -> value.getClass().getMethod("clientInvisible"));
@@ -291,8 +325,9 @@ class JavaTraitRegistrationFunctionalTest {
                     new SideTransformer().transform(input.name, input.name, ASMHelper.createBytes(input, 0)),
                     0);
             assertTrue(stripped.methods.stream().noneMatch(m -> ((MethodNode) m).name.equals("<init>")));
-            COMPILER.registerJavaTrait(stripped);
-            Object value = COMPILER.mixinClasses(ROOT + "PrestrippedSideComposite", parent.name, seq(input.name))
+            ASMMixinCompiler.registerJavaTrait(stripped);
+            Object value = ASMMixinCompiler
+                    .mixinClasses(ROOT + "PrestrippedSideComposite", parent.name, seq(input.name))
                     .getConstructor(int.class).newInstance(7);
             assertEquals(7, value.getClass().getMethod("score").invoke(value));
             assertEquals(47, value.getClass().getMethod("available").invoke(value));
@@ -316,12 +351,12 @@ class JavaTraitRegistrationFunctionalTest {
             constructor.instructions.remove(constructor.instructions.getFirst());
             IllegalArgumentException failure = assertThrows(
                     IllegalArgumentException.class,
-                    () -> COMPILER.registerJavaTrait(invalid));
+                    () -> ASMMixinCompiler.registerJavaTrait(invalid));
             assertTrue(failure.getMessage().startsWith("Invalid constructor insn sequence " + invalid.name + "\n"));
             for (ClassNode node : Arrays.asList(args, statics, invalid)) {
-                assertFalse(scope.bytes.contains(node.name));
-                assertFalse(scope.bytes.contains(node.name + "$class"));
-                assertFalse(scope.mixins.contains(node.name));
+                assertFalse(scope.bytes.containsKey(node.name));
+                assertFalse(scope.bytes.containsKey(node.name + "$class"));
+                assertFalse(scope.mixins.containsKey(node.name));
             }
         }
     }
@@ -337,8 +372,9 @@ class JavaTraitRegistrationFunctionalTest {
             array.visitMaxs(1, 1);
             byte[] before = ASMHelper.createBytes(arrays, 0);
             assertEquals(
-                    "188 (of class java.lang.Integer)",
-                    assertThrows(MatchError.class, () -> COMPILER.registerJavaTrait(arrays)).getMessage());
+                    "Unhandled instruction or entry: 188",
+                    assertThrows(IllegalArgumentException.class, () -> ASMMixinCompiler.registerJavaTrait(arrays))
+                            .getMessage());
             assertArrayEquals(before, ASMHelper.createBytes(arrays, 0));
             ClassNode foreign = input("ForeignField", "java/lang/Object");
             MethodVisitor read = foreign.visitMethod(ACC_PUBLIC, "read", "(Ljava/awt/Point;)I", null, null);
@@ -348,10 +384,11 @@ class JavaTraitRegistrationFunctionalTest {
             read.visitMaxs(1, 2);
             assertEquals(
                     "key not found: x",
-                    assertThrows(java.util.NoSuchElementException.class, () -> COMPILER.registerJavaTrait(foreign))
-                            .getMessage());
-            assertFalse(scope.mixins.contains(arrays.name));
-            assertFalse(scope.mixins.contains(foreign.name));
+                    assertThrows(
+                            java.util.NoSuchElementException.class,
+                            () -> ASMMixinCompiler.registerJavaTrait(foreign)).getMessage());
+            assertFalse(scope.mixins.containsKey(arrays.name));
+            assertFalse(scope.mixins.containsKey(foreign.name));
         }
     }
 
@@ -366,17 +403,17 @@ class JavaTraitRegistrationFunctionalTest {
             read.visitMethodInsn(INVOKEVIRTUAL, input.name, "score", "()I", false);
             read.visitInsn(IRETURN);
             read.visitMaxs(1, 1);
-            COMPILER.internalDefine(input.name, ASMHelper.createBytes(input, 0));
+            ASMMixinCompiler.internalDefine(input.name, ASMHelper.createBytes(input, 0));
             InvocationTargetException failure = assertThrows(
                     InvocationTargetException.class,
-                    () -> COMPILER.registerJavaTrait(input));
+                    () -> ASMMixinCompiler.registerJavaTrait(input));
             assertInstanceOf(ClassFormatError.class, failure.getCause());
-            ClassNode helper = COMPILER.classNode(input.name + "$class");
+            ClassNode helper = ASMMixinCompiler.classNode(input.name + "$class");
             MethodNode output = method(helper, "read");
             AbstractInsnNode cast = output.instructions.getFirst().getNext();
             assertEquals("L" + parent.name + ";", ((TypeInsnNode) cast).desc);
             assertEquals(parent.name, ((MethodInsnNode) cast.getNext()).owner);
-            assertFalse(scope.mixins.contains(input.name));
+            assertFalse(scope.mixins.containsKey(input.name));
         }
     }
 
@@ -387,11 +424,11 @@ class JavaTraitRegistrationFunctionalTest {
             scope.define(input);
             InvocationTargetException failure = assertThrows(
                     InvocationTargetException.class,
-                    () -> COMPILER.registerJavaTrait(input));
+                    () -> ASMMixinCompiler.registerJavaTrait(input));
             assertInstanceOf(LinkageError.class, failure.getCause());
-            assertTrue(scope.bytes.contains(input.name + "$class"));
-            assertEquals(ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT, COMPILER.classNode(input.name).access);
-            assertFalse(scope.mixins.contains(input.name));
+            assertTrue(scope.bytes.containsKey(input.name + "$class"));
+            assertEquals(ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT, ASMMixinCompiler.classNode(input.name).access);
+            assertFalse(scope.mixins.containsKey(input.name));
             assertNotNull(scope.loader.findClass((input.name + "$class").replace('/', '.')));
         }
     }
@@ -424,13 +461,13 @@ class JavaTraitRegistrationFunctionalTest {
     }
 
     private static List<String> signatures(MixinInfo info) {
-        return JavaConversions.seqAsJavaList(info.methods()).stream().map(m -> m.name + m.desc)
-                .collect(Collectors.toList());
+        return info.methods().stream().map(m -> m.name + m.desc).collect(Collectors.toList());
     }
 
     private static void assertFailure(ClassNode input, String message) {
         assertEquals(
                 message,
-                assertThrows(IllegalArgumentException.class, () -> COMPILER.registerJavaTrait(input)).getMessage());
+                assertThrows(IllegalArgumentException.class, () -> ASMMixinCompiler.registerJavaTrait(input))
+                        .getMessage());
     }
 }

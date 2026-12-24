@@ -3,8 +3,8 @@
 [Java API index](../API.md)
 
 Use `MultipartHelper.createPreviewTileFromNBT(World, NBTTagCompound)` to rebuild saved multipart NBT as an
-uninstalled client tile. It replaces the registry reflection, client-part promotion, Scala collection conversion,
-composite generation and manual loading previously needed by preview integrations.
+uninstalled client tile. It replaces the client-part promotion, composite generation and manual loading that
+preview integrations otherwise need.
 
 ```java
 TileMultipart preview = MultipartHelper.createPreviewTileFromNBT(clientWorld, savedTile);
@@ -29,15 +29,15 @@ its parts: no `onWorldJoin` or `onPartChanged` callbacks run, since parts may as
 the helper recalculates them directly; this needs only the bound tile and gives the same bounds as a world-backed part
 change. Render caches initialize lazily.
 
-Other mods' parts get no such initialization, and attaching a world afterwards does not run the skipped callbacks.
-A part whose client render state is built only in `onAdded`, `onWorldJoin` or `onPartChanged` (WR-CBE's transmitter
-base bounds, for example) should build it on first render when it is still missing. If that is not possible, return
-null from `createPartForClientPreview`: the factory cannot tell whether a world will be supplied, so this leaves the
-whole tile out of every preview instead of failing while it renders.
+Other mods' parts get no such initialization, and attaching a world afterwards does not run the skipped callbacks. A
+part whose client render state is built only in `onAdded`, `onWorldJoin` or `onPartChanged` should build it on first
+render when it is still missing. If that is not possible, return null from `createPartForClientPreview`: the factory
+cannot tell whether a world will be supplied, so this leaves the whole tile out of every preview instead of failing
+while it renders.
 
-Part `load(tag)` runs before any world is attached, with whatever `MultipartSaveLoad.loadingWorld()` last held. A
-part that reads it while loading (ProjectRed's active timer gates) sees a stale world, or null on a client connected
-to a remote server, where the resulting exception propagates and drops the tile. FMP 2.0.0 behaves the same way.
+Part `load(tag)` runs before any world is attached, with whatever `MultipartSaveLoad.loadingWorld()` last held. A part
+that reads it while loading sees a stale world, or null on a client connected to a remote server, where the resulting
+exception propagates and drops the tile. FMP 2.0.0 behaves the same way.
 
 Use this helper only for client-side previews. Server-thread work, such as rebuilding tiles while saving in an
 integrated server, should use `TileMultipart.createFromNBT` even on a physical client.
@@ -61,15 +61,6 @@ public TMultiPart createPartForClientPreview(String name, NBTTagCompound tag) {
 }
 ```
 
-The helper calls `part.load(tag)` afterward. Legacy Boolean and Scala-function factory adapters already route preview
-construction through their client branch. Built-in microblock factories resolve the saved material name and construct
+The helper calls `part.load(tag)` afterward. The deprecated `IPartFactory` adapter routes preview
+construction through its client branch. Built-in microblock factories resolve the saved material name and construct
 the generated client microblock before loading its shape and other state.
-
-## Consumer migration
-
-- Schematica can replace its private registry map, `MicroblockClass.create`, Scala iterable conversion, companion
-  generator, reflected loader and per-part refresh loop with this helper.
-- GuideNH can replace its server-tile reconstruction, `TileMultipartClient` promotion, microblock promotion and
-  Scala reload/finalization with this helper. Its material export and part statistics already use typed Java traversal.
-
-Keep the old reflection fallback only while supporting an older FMP release that lacks this API.

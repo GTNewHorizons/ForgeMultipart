@@ -3,10 +3,6 @@ package codechicken.multipart.asm;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.objectweb.asm.Opcodes.*;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -15,7 +11,6 @@ import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.IincInsnNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.IntInsnNode;
-import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.LdcInsnNode;
@@ -35,7 +30,6 @@ import codechicken.multipart.asm.StackAnalyser.BinaryOp;
 import codechicken.multipart.asm.StackAnalyser.Cast;
 import codechicken.multipart.asm.StackAnalyser.CaughtException;
 import codechicken.multipart.asm.StackAnalyser.Const;
-import codechicken.multipart.asm.StackAnalyser.Const$;
 import codechicken.multipart.asm.StackAnalyser.GetField;
 import codechicken.multipart.asm.StackAnalyser.Invoke;
 import codechicken.multipart.asm.StackAnalyser.Load;
@@ -50,7 +44,6 @@ import codechicken.multipart.asm.StackAnalyser.StackEntry;
 import codechicken.multipart.asm.StackAnalyser.Store;
 import codechicken.multipart.asm.StackAnalyser.This;
 import codechicken.multipart.asm.StackAnalyser.UnaryOp;
-import scala.collection.mutable.ListBuffer;
 
 class StackAnalyserCharacterizationTest {
 
@@ -60,12 +53,12 @@ class StackAnalyserCharacterizationTest {
     void initializesReceiverParametersAndWideLocalAliases() {
         StackAnalyser a = analyser(0, "(IJD[Ljava/lang/String;)V");
         assertEquals(7, a.locals().size());
-        assertEquals(OWNER, ((This) a.locals().apply(0)).owner());
-        assertEquals(0, ((Param) a.locals().apply(1)).i());
-        assertEquals(1, ((Param) a.locals().apply(2)).i());
-        assertSame(a.locals().apply(2), a.locals().apply(3));
-        assertSame(a.locals().apply(4), a.locals().apply(5));
-        assertEquals(Type.getType("[Ljava/lang/String;"), a.locals().apply(6).getType());
+        assertEquals(OWNER, ((This) a.locals().get(0)).owner());
+        assertEquals(0, ((Param) a.locals().get(1)).i());
+        assertEquals(1, ((Param) a.locals().get(2)).i());
+        assertSame(a.locals().get(2), a.locals().get(3));
+        assertSame(a.locals().get(4), a.locals().get(5));
+        assertEquals(Type.getType("[Ljava/lang/String;"), a.locals().get(6).getType());
         assertTrue(a.stack().isEmpty());
         assertEquals(0, analyser(ACC_STATIC, "()V").locals().size());
         assertSame(OWNER, a.owner());
@@ -73,31 +66,45 @@ class StackAnalyserCharacterizationTest {
 
         Param wide = new Param(8, Type.LONG_TYPE);
         a.setL(9, wide);
-        assertNull(a.locals().apply(7));
-        assertNull(a.locals().apply(8));
-        assertSame(wide, a.locals().apply(9));
-        assertSame(wide, a.locals().apply(10));
+        assertNull(a.locals().get(7));
+        assertNull(a.locals().get(8));
+        assertSame(wide, a.locals().get(9));
+        assertSame(wide, a.locals().get(10));
         Param narrow = new Param(9, Type.INT_TYPE);
         a.setL(9, narrow);
-        assertSame(narrow, a.locals().apply(9));
-        assertSame(wide, a.locals().apply(10)); // A narrow overwrite leaves the second wide slot intact.
+        assertSame(narrow, a.locals().get(9));
+        assertSame(wide, a.locals().get(10)); // A narrow overwrite leaves the second wide slot intact.
     }
 
     @Test
-    void measuresWidthsThroughBothFacadeAndCompanion() {
-        ListBuffer<Type> types = new ListBuffer<>();
-        for (Type t : new Type[] { Type.VOID_TYPE, Type.INT_TYPE, Type.LONG_TYPE, OWNER, Type.DOUBLE_TYPE }) {
-            types.$plus$eq(t);
+    void staticParametersUseFormalIndicesAndWideSlotsWithoutAReceiver() {
+        StackAnalyser analyser = new StackAnalyser(null, method(ACC_STATIC, "(JDI[[J)V"));
+        assertEquals(6, analyser.locals().size());
+        int[] slots = { 0, 2, 4, 5 };
+        Type[] types = { Type.LONG_TYPE, Type.DOUBLE_TYPE, Type.INT_TYPE, Type.getType("[[J") };
+        for (int i = 0; i < slots.length; i++) {
+            Param parameter = (Param) analyser.locals().get(slots[i]);
+            assertEquals(i, parameter.i());
+            assertEquals(types[i], parameter.t());
+        }
+        assertSame(analyser.locals().get(0), analyser.locals().get(1));
+        assertSame(analyser.locals().get(2), analyser.locals().get(3));
+        assertNull(analyser.owner());
+    }
+
+    @Test
+    void measuresWidths() {
+        Type[] types = { Type.VOID_TYPE, Type.INT_TYPE, Type.LONG_TYPE, OWNER, Type.DOUBLE_TYPE };
+        for (Type t : types) {
             assertEquals(t.getSize(), StackAnalyser.width(t));
-            assertEquals(t.getSize(), StackAnalyser$.MODULE$.width(t.getDescriptor()));
+            assertEquals(t.getSize(), StackAnalyser.width(t.getDescriptor()));
         }
         assertEquals(6, StackAnalyser.width(types));
-        assertEquals(6, StackAnalyser$.MODULE$.width(types));
-        assertEquals(0, StackAnalyser.width(new ListBuffer<Type>()));
+        assertEquals(0, StackAnalyser.width(new Type[0]));
     }
 
     @Test
-    void keepsSlotBasedStackMutationAndPartialFailures() {
+    void mutatesTheStackBySlotAndRejectsMismatchedWidePairs() {
         StackAnalyser a = empty();
         Const one = constant(1), wide = constant(2L);
         a.push(one);
@@ -113,22 +120,13 @@ class StackAnalyserCharacterizationTest {
         assertSame(one, a._pop(0));
         assertThrows(IndexOutOfBoundsException.class, () -> a.pop(0));
 
-        a.stack().$plus$eq(one);
-        a.stack().$plus$eq(wide);
-        IllegalStateException error = assertThrows(IllegalStateException.class, () -> a.pop(0));
-        assertEquals("Wide stack entry elems don't match (Const(2),Const(1)", error.getMessage());
-        assertSlots(a, one); // The first slot was removed before validation failed.
-
-        a.stack().clear();
-        Const equalWide = new Const(2L, new InsnNode(NOP));
-        a.stack().$plus$eq(equalWide);
-        a.stack().$plus$eq(wide);
-        assertSame(wide, a.pop(0)); // Pair validation uses Scala equality, not identity.
-        assertTrue(a.stack().isEmpty());
+        a.stack().add(one);
+        a.stack().add(wide);
+        assertThrows(IllegalStateException.class, () -> a.pop(0));
     }
 
     @Test
-    void freezesEveryDuplicationOpcodeIncludingWideSlotQuirks() {
+    void appliesEveryDuplicationOpcode() {
         int[] ops = { POP, POP2, DUP, DUP_X1, DUP_X2, DUP2, DUP2_X1, DUP2_X2, SWAP };
         String[] expected = { "123", "12", "12344", "12434", "14234", "123434", "134234", "341234", "1243" };
         for (int i = 0; i < ops.length; i++) {
@@ -137,13 +135,6 @@ class StackAnalyserCharacterizationTest {
             a.visitInsn(new InsnNode(ops[i]));
             assertEquals(expected[i], values(a), "opcode " + ops[i]);
         }
-        StackAnalyser a = empty();
-        Const wide = constant(7L);
-        a.push(wide);
-        a.visitInsn(new InsnNode(DUP2));
-        assertSlots(a, wide, wide, wide, wide, wide, wide);
-        a.visitInsn(new InsnNode(POP2));
-        assertSlots(a, wide, wide, wide, wide);
     }
 
     @Test
@@ -177,29 +168,9 @@ class StackAnalyserCharacterizationTest {
     }
 
     @Test
-    void retainsCaseClassEqualityCopyProductsAndImplicitInstructionBinding() {
-        InsnNode first = new InsnNode(NOP), second = new InsnNode(RETURN);
-        Const c = new Const(12, first);
-        Const copy = c.copy(c.copy$default$1(), second);
-        assertEquals(c, copy);
-        assertEquals(c.hashCode(), copy.hashCode());
-        assertSame(first, c.insn());
-        assertSame(second, copy.insn());
-        assertEquals("Const(12)", copy.toString());
-        assertEquals(1, copy.productArity());
-        assertEquals(12, copy.productElement(0));
-        assertThrows(IndexOutOfBoundsException.class, () -> copy.productElement(1));
-        assertEquals(12, Const$.MODULE$.unapply(copy).get());
-        assertFalse(Const$.MODULE$.unapply(null).isDefined());
-        assertEquals(c, Const$.MODULE$.apply(12, second));
-        assertEquals(new ReturnAddress(first), new ReturnAddress(second));
-        assertEquals(Type.INT_TYPE, new ReturnAddress(first).getType());
-    }
-
-    @Test
     void loadsStoresAndIncrementsPreserveExpressionTrees() {
         StackAnalyser a = analyser(0, "(J)V");
-        LocalEntry receiver = a.locals().apply(0);
+        LocalEntry receiver = a.locals().get(0);
         VarInsnNode load = new VarInsnNode(ALOAD, 0);
         a.visitInsn(load);
         assertSame(receiver, ((Load) a.peek(0)).e());
@@ -207,15 +178,15 @@ class StackAnalyserCharacterizationTest {
         VarInsnNode store = new VarInsnNode(ASTORE, 5);
         StackEntry loaded = a.peek(0);
         a.visitInsn(store);
-        Store stored = (Store) a.locals().apply(5);
+        Store stored = (Store) a.locals().get(5);
         assertSame(loaded, stored.e());
         assertSame(store, stored.insn());
         assertEquals(OWNER, stored.getType());
         a.setL(3, new Param(2, Type.INT_TYPE));
-        LocalEntry before = a.locals().apply(3);
+        LocalEntry before = a.locals().get(3);
         IincInsnNode inc = new IincInsnNode(3, -4);
         a.visitInsn(inc);
-        Store incremented = (Store) a.locals().apply(3);
+        Store incremented = (Store) a.locals().get(3);
         BinaryOp sum = (BinaryOp) incremented.e();
         assertEquals(IINC, sum.op());
         assertEquals(-4, ((Const) sum.e2()).c());
@@ -418,7 +389,7 @@ class StackAnalyserCharacterizationTest {
         m.tryCatchBlocks.add(first);
         m.tryCatchBlocks.add(last);
         StackAnalyser a = new StackAnalyser(OWNER, m);
-        assertSame(last, a.codechicken$multipart$asm$StackAnalyser$$catchHandlers().apply(handler));
+        assertSame(last, a.catchHandlers().get(handler));
         Const bottom = constant(4);
         a.push(bottom);
         a.visitInsn(new LabelNode());
@@ -428,79 +399,20 @@ class StackAnalyserCharacterizationTest {
         assertEquals(Type.getObjectType("java/lang/Throwable"), caught.getType());
         assertSame(handler, caught.insn());
         assertSlots(a, bottom);
-        last.type = null;
-        assertThrows(NullPointerException.class, () -> a.visitInsn(handler));
-        assertSlots(a, bottom);
     }
 
     @Test
-    void unsupportedOpcodesRetainFailureAndNoOpBoundaries() {
+    void rejectsUnsupportedOpcodesAndSkipsMetadataNodes() {
         StackAnalyser a = empty();
         Const count = constant(5);
         a.push(count);
-        scala.MatchError error = assertThrows(
-                scala.MatchError.class,
-                () -> a.visitInsn(new IntInsnNode(NEWARRAY, T_INT)));
-        assertEquals("188 (of class java.lang.Integer)", error.getMessage());
-        assertSlots(a, count);
-        assertThrows(scala.MatchError.class, () -> a.visitInsn(new VarInsnNode(RET, 0)));
-        for (AbstractInsnNode ignored : new AbstractInsnNode[] { new InsnNode(NOP), new InsnNode(255),
-                new FrameNode(F_SAME, 0, null, 0, null), new LineNumberNode(12, new LabelNode()),
-                new InvokeDynamicInsnNode("call", "()V", null), null }) {
+        assertThrows(IllegalArgumentException.class, () -> a.visitInsn(new IntInsnNode(NEWARRAY, T_INT)));
+        assertThrows(IllegalArgumentException.class, () -> a.visitInsn(new VarInsnNode(RET, 0)));
+        for (AbstractInsnNode ignored : new AbstractInsnNode[] { new InsnNode(NOP),
+                new FrameNode(F_SAME, 0, null, 0, null), new LineNumberNode(12, new LabelNode()) }) {
             a.visitInsn(ignored);
             assertSlots(a, count);
         }
-        // The unreachable TypeInsnNode spelling of NEWARRAY is nevertheless part of current dispatch.
-        a.visitInsn(new TypeInsnNode(NEWARRAY, "[I"));
-        NewArray result = (NewArray) a.pop(0);
-        assertSame(count, result.len());
-        assertEquals(Type.getType("[I"), result.getType());
-    }
-
-    @Test
-    void internalCallsStillDispatchThroughOverridesAndDefaultArgumentMethods() {
-        List<String> calls = new ArrayList<>();
-        StackAnalyser a = new StackAnalyser(OWNER, method(ACC_STATIC, "()V")) {
-
-            @Override
-            public void insert(int i, StackEntry e) {
-                calls.add("insert:" + i);
-                super.insert(i, e);
-            }
-
-            @Override
-            public int pop$default$1() {
-                calls.add("default");
-                return 1;
-            }
-
-            @Override
-            public StackEntry pop(int i) {
-                calls.add("pop:" + i);
-                return super.pop(i);
-            }
-
-            @Override
-            public StackEntry _pop(int i) {
-                calls.add("raw:" + i);
-                return super._pop(i);
-            }
-
-            @Override
-            public void setL(int i, LocalEntry e) {
-                calls.add("local:" + i);
-                super.setL(i, e);
-            }
-        };
-        Const one = constant(1), two = constant(2);
-        a.push(one);
-        a.push(two);
-        a.visitInsn(new VarInsnNode(ISTORE, 0));
-        assertSame(one, ((Store) a.locals().apply(0)).e());
-        assertSlots(a, two);
-        assertEquals(Arrays.asList("insert:0", "insert:0", "default", "pop:1", "raw:1", "local:0"), calls);
-        assertEquals(0, a._pop$default$1());
-        assertEquals(0, a.peek$default$1());
     }
 
     private static StackAnalyser empty() {
@@ -521,12 +433,12 @@ class StackAnalyserCharacterizationTest {
 
     private static void assertSlots(StackAnalyser a, StackEntry... expected) {
         assertEquals(expected.length, a.stack().size());
-        for (int i = 0; i < expected.length; i++) assertSame(expected[i], a.stack().apply(i), "slot " + i);
+        for (int i = 0; i < expected.length; i++) assertSame(expected[i], a.stack().get(i), "slot " + i);
     }
 
     private static String values(StackAnalyser a) {
         StringBuilder result = new StringBuilder();
-        for (int i = 0; i < a.stack().size(); i++) result.append(((Const) a.stack().apply(i)).c());
+        for (int i = 0; i < a.stack().size(); i++) result.append(((Const) a.stack().get(i)).c());
         return result.toString();
     }
 }

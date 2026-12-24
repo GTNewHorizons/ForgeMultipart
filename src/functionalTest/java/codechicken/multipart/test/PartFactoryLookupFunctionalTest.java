@@ -19,11 +19,9 @@ import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockClass;
 import codechicken.microblock.MicroblockClient;
 import codechicken.multipart.MultiPartRegistry;
-import codechicken.multipart.MultiPartRegistry$;
 import codechicken.multipart.MultiPartRegistry.IPartFactory2;
 import codechicken.multipart.examples.PartFactoryLookupExample;
 import cpw.mods.fml.relauncher.ReflectionHelper;
-import scala.Option;
 
 class PartFactoryLookupFunctionalTest {
 
@@ -53,14 +51,9 @@ class PartFactoryLookupFunctionalTest {
     @Test
     @SuppressWarnings("unchecked")
     void reflectedFactoriesSupportMicroblockConstructionAndLoading() throws Exception {
-        Field field = ReflectionHelper
-                .findField(MultiPartRegistry$.class, "codechicken$multipart$MultiPartRegistry$$typeMap");
-        scala.collection.mutable.Map<String, IPartFactory2> map = (scala.collection.mutable.Map<String, IPartFactory2>) field
-                .get(MultiPartRegistry$.MODULE$);
-        checkMicroblocks(name -> {
-            Option<IPartFactory2> factory = map.get(name);
-            return factory.isEmpty() ? null : factory.get();
-        });
+        Field field = ReflectionHelper.findField(MultiPartRegistry.class, "typeMap");
+        java.util.Map<String, IPartFactory2> map = (java.util.Map<String, IPartFactory2>) field.get(null);
+        checkMicroblocks(map::get);
     }
 
     private static void checkMicroblocks(Function<String, IPartFactory2> lookup) throws Exception {

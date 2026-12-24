@@ -17,6 +17,7 @@ import static org.objectweb.asm.Opcodes.V1_6;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -30,11 +31,19 @@ import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 import codechicken.lib.asm.ASMHelper;
-import codechicken.multipart.asm.MultipartMixinFactory$;
+import codechicken.multipart.TileMultipart;
+import codechicken.multipart.asm.ASMMixinFactory;
+import codechicken.multipart.asm.MultipartMixinFactory;
 
 class MultipartMixinFactoryFunctionalTest {
 
     private static final String TILE = "codechicken/multipart/TileMultipart";
+
+    /** Must run before JUnit scans this package, which loads the trait class. */
+    static int registerDuringInit() {
+        return MultipartMixinFactory.registerTrait("codechicken.multipart.test.WideFieldTileTrait");
+    }
+
     private static final String COPY_DESC = "(L" + TILE + ";)V";
 
     @Test
@@ -44,7 +53,7 @@ class MultipartMixinFactoryFunctionalTest {
             if (transientField) node.visitField(ACC_PUBLIC | ACC_TRANSIENT, "cache", "I", null, null);
             byte[] before = ASMHelper.createBytes(node, 0);
 
-            MultipartMixinFactory$.MODULE$.autoCompleteJavaTrait(node);
+            autoComplete(node);
 
             assertEquals(0, node.methods.size());
             assertArrayEquals(before, ASMHelper.createBytes(node, 0));
@@ -62,7 +71,7 @@ class MultipartMixinFactoryFunctionalTest {
         node.methods.add(existing);
         byte[] before = ASMHelper.createBytes(node, 0);
 
-        MultipartMixinFactory$.MODULE$.autoCompleteJavaTrait(node);
+        autoComplete(node);
 
         assertEquals(1, node.methods.size());
         assertSame(existing, node.methods.get(0));
@@ -76,7 +85,7 @@ class MultipartMixinFactoryFunctionalTest {
         node.visitField(ACC_PUBLIC | ACC_TRANSIENT, "cache", "I", null, null);
         node.visitField(ACC_PUBLIC, "second", "Ljava/lang/String;", null, null);
 
-        MultipartMixinFactory$.MODULE$.autoCompleteJavaTrait(node);
+        autoComplete(node);
 
         assertEquals(1, node.methods.size());
         MethodNode copy = node.methods.get(0);
@@ -133,13 +142,39 @@ class MultipartMixinFactoryFunctionalTest {
                 fields);
 
         byte[] before = ASMHelper.createBytes(node, 0);
-        MultipartMixinFactory$.MODULE$.autoCompleteJavaTrait(node);
+        autoComplete(node);
         assertArrayEquals(before, ASMHelper.createBytes(node, 0), "A second completion must not duplicate copyFrom");
+    }
+
+    @Test
+    void copiesLongAndDoubleFieldsOfARegisteredTrait() throws Exception {
+        BitSet traits = new BitSet();
+        traits.set(registerDuringInit());
+        TileMultipart source = MultipartMixinFactory.construct(traits);
+        TileMultipart target = MultipartMixinFactory.construct(traits);
+        Class<?> type = source.getClass();
+        type.getMethod("store", int.class, long.class, double.class).invoke(source, 3, Long.MIN_VALUE + 5, -2.5D);
+
+        target.copyFrom(source);
+
+        assertEquals(3, type.getMethod("count").invoke(target));
+        assertEquals(Long.MIN_VALUE + 5, type.getMethod("ticks").invoke(target));
+        assertEquals(-2.5D, type.getMethod("level").invoke(target));
     }
 
     private static ClassNode trait() {
         ClassNode node = new ClassNode();
         node.visit(V1_6, ACC_PUBLIC, "test/CopyFromFixture", null, TILE, null);
         return node;
+    }
+
+    private static void autoComplete(ClassNode node) {
+        try {
+            java.lang.reflect.Field field = MultipartMixinFactory.class.getDeclaredField("FACTORY");
+            field.setAccessible(true);
+            ((ASMMixinFactory<?>) field.get(null)).autoCompleteJavaTrait(node);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 }

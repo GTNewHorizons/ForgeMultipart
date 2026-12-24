@@ -51,16 +51,6 @@ class ItemMultiPartCharacterizationTest {
     }
 
     @Test
-    void deprecatedBridgeMatchesTheHitDepth() {
-        SpyItem item = new SpyItem();
-        Vector3 vhit = new Vector3(0.25, 0.5, 0.75);
-
-        for (int side = 0; side < 6; side++) {
-            assertEquals(item.getHitDepth(vhit, side), TItemMultiPart$class.getHitDepth(item, vhit, side));
-        }
-    }
-
-    @Test
     void shallowHitTriesTheClickedBlockThenTheNeighbour() {
         SpyItem item = new SpyItem();
 
@@ -108,7 +98,7 @@ class ItemMultiPartCharacterizationTest {
         assertEquals(0.3, vhit.z, 1e-6);
     }
 
-    /** Mirrors the forwarders Scala emits, so this file compiles against the trait and against the Java interface. */
+    /** Delegates as {@link TItemMultiPart} asks implementors to. */
     private static final class SpyItem extends Item implements TItemMultiPart {
 
         private final List<String> attempts = new ArrayList<>();
@@ -118,13 +108,13 @@ class ItemMultiPartCharacterizationTest {
 
         @Override
         public double getHitDepth(Vector3 vhit, int side) {
-            return TItemMultiPart$class.getHitDepth(this, vhit, side);
+            return TItemMultiPart.super.getHitDepth(vhit, side);
         }
 
         @Override
         public boolean onItemUse(ItemStack item, EntityPlayer player, World world, int x, int y, int z, int side,
                 float hitX, float hitY, float hitZ) {
-            return TItemMultiPart$class.onItemUse(this, item, player, world, x, y, z, side, hitX, hitY, hitZ);
+            return JItemMultiPart.onItemUse(this, item, player, world, x, y, z, side, hitX, hitY, hitZ);
         }
 
         @Override

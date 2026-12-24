@@ -2,7 +2,7 @@
 
 [API index](../API.md)
 
-`TileMultipart.getRenderID()` and `setRenderID(int)` expose FMP's existing global block-render registration ID.
+`TileMultipart.getRenderID()` and `setRenderID(int)` expose FMP's global block-render registration ID.
 
 ```java
 int renderType = TileMultipart.getRenderID();
@@ -25,7 +25,6 @@ or rebuild rendering. FMP's later renderer initialization still performs its own
 should read the value and leave registration to FMP. Make any intentional setup changes on the initialization/game
 thread; there is no new synchronization guarantee.
 
-## Legacy compatibility
+## Replaced names
 
-The old static and companion `renderID()` / `renderID_$eq(int)` methods remain with unchanged descriptors and bodies,
-and are deprecated in favor of the Java names. All readers and writers share the original storage.
+2.1.0 removed the Scala-style `renderID()` and `renderID_$eq(int)`.
