@@ -107,7 +107,9 @@ public final class MultipartMixinFactory {
         Label end = new Label();
         mv.visitJumpInsn(IFEQ, end);
 
+        int maxStack = 2;
         for (FieldNode field : copyFields) {
+            maxStack = Math.max(maxStack, 1 + StackAnalyser.width(field.desc));
             mv.visitVarInsn(ALOAD, 0);
             mv.visitVarInsn(ALOAD, 1);
             mv.visitFieldInsn(GETFIELD, cnode.name, field.name, field.desc);
@@ -116,7 +118,7 @@ public final class MultipartMixinFactory {
 
         mv.visitLabel(end);
         mv.visitInsn(RETURN);
-        mv.visitMaxs(2, 2);
+        mv.visitMaxs(maxStack, 2);
     }
 
     public static String generatePassThroughTrait(String s_interface) {

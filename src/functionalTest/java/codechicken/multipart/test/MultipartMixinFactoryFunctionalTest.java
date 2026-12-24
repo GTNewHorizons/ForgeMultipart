@@ -17,6 +17,7 @@ import static org.objectweb.asm.Opcodes.V1_6;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -30,12 +31,19 @@ import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 import codechicken.lib.asm.ASMHelper;
+import codechicken.multipart.TileMultipart;
 import codechicken.multipart.asm.ASMMixinFactory;
 import codechicken.multipart.asm.MultipartMixinFactory;
 
 class MultipartMixinFactoryFunctionalTest {
 
     private static final String TILE = "codechicken/multipart/TileMultipart";
+
+    /** Must run before JUnit scans this package, which loads the trait class. */
+    static int registerDuringInit() {
+        return MultipartMixinFactory.registerTrait("codechicken.multipart.test.WideFieldTileTrait");
+    }
+
     private static final String COPY_DESC = "(L" + TILE + ";)V";
 
     @Test
@@ -136,6 +144,22 @@ class MultipartMixinFactoryFunctionalTest {
         byte[] before = ASMHelper.createBytes(node, 0);
         autoComplete(node);
         assertArrayEquals(before, ASMHelper.createBytes(node, 0), "A second completion must not duplicate copyFrom");
+    }
+
+    @Test
+    void copiesLongAndDoubleFieldsOfARegisteredTrait() throws Exception {
+        BitSet traits = new BitSet();
+        traits.set(registerDuringInit());
+        TileMultipart source = MultipartMixinFactory.construct(traits);
+        TileMultipart target = MultipartMixinFactory.construct(traits);
+        Class<?> type = source.getClass();
+        type.getMethod("store", int.class, long.class, double.class).invoke(source, 3, Long.MIN_VALUE + 5, -2.5D);
+
+        target.copyFrom(source);
+
+        assertEquals(3, type.getMethod("count").invoke(target));
+        assertEquals(Long.MIN_VALUE + 5, type.getMethod("ticks").invoke(target));
+        assertEquals(-2.5D, type.getMethod("level").invoke(target));
     }
 
     private static ClassNode trait() {

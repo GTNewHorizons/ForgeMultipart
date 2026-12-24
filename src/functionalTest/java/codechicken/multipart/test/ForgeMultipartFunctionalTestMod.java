@@ -62,6 +62,7 @@ public final class ForgeMultipartFunctionalTestMod {
         PartRegistrationFunctionalTest.registerDuringInit();
         MultipartHelperFunctionalTest.registerDuringInit();
         PartSyncFunctionalTest.registerDuringInit();
+        MultipartMixinFactoryFunctionalTest.registerDuringInit();
         MultipartGenerator.registerPassThroughInterface(GeneratorPassThroughFixture.class.getName(), false, true);
         CustomTileTraitExample.register();
         externalMicroblockTraitId = MicroblockGenerator
