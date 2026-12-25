@@ -11,7 +11,6 @@ import codechicken.microblock.handler.MicroblockProxy;
 import codechicken.nei.ItemStackMap;
 import codechicken.nei.api.API;
 import codechicken.nei.api.IConfigureNEI;
-import cpw.mods.fml.common.Loader;
 
 public class NEI_MicroblockConfig implements IConfigureNEI {
 
@@ -27,12 +26,9 @@ public class NEI_MicroblockConfig implements IConfigureNEI {
             addSubset(mcrClass, c << 8 | 4);
         }
 
-        // Extra Utilities has its own page for these recipes.
-        if (!Loader.isModLoaded("ExtraUtilities")) {
-            MicroblockRecipeHandler handler = new MicroblockRecipeHandler();
-            API.registerRecipeHandler(handler);
-            API.registerUsageHandler(handler);
-        }
+        MicroblockRecipeHandler handler = new MicroblockRecipeHandler();
+        API.registerRecipeHandler(handler);
+        API.registerUsageHandler(handler);
     }
 
     private void addSubset(MicroblockClass mcrClass, int i) {

@@ -30,6 +30,7 @@ supported-version checks; test absent and present mod loading.
 | Register part factories during mod initialization | `registerPartFactory(IPartFactory2, String...)` - [factory timing, payload ownership and migration](api/PART_REGISTRATION.md) |
 | Find the factory registered for a part type | `getPartFactory(String)` - [lookup ownership and construction paths](api/FACTORY_LOOKUP.md) |
 | Enumerate microblock materials by numeric ID | `materialCount()`, `materialName(int)`, `getMaterial(int)` - [material enumeration](api/MATERIAL_ENUMERATION.md) |
+| Add a crafting recipe that takes any microblock material, and show it in NEI | `IMicroMaterialRecipe` - [grid, result and NEI lookups](api/MATERIAL_RECIPES.md) |
 | Read a microblock material's block and metadata | `BlockMicroMaterial.block()`, `meta()` - [typed query, identity and overrides](api/MATERIAL_ACCESS.md) |
 | Create a microblock with the requested material and side | `MicroblockGenerator.create(MicroblockClass, int, boolean)` - [construction, material traits and client promotion](api/MICROBLOCK_CREATION.md) |
 | Call generated tile capabilities from Java | `TileMultipart`, `IRedstoneTile` and ordinary interfaces - [safe compilation and raw-trait pitfalls](api/TILE_TRAIT_ACCESS.md) |

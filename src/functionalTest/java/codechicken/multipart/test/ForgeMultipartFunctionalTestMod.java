@@ -120,7 +120,8 @@ public final class ForgeMultipartFunctionalTestMod {
         LauncherDiscoveryRequest discovery = LauncherDiscoveryRequestBuilder.request()
                 .selectors(
                         DiscoverySelectors.selectPackage("codechicken.multipart.test"),
-                        DiscoverySelectors.selectClass("codechicken.multipart.nei.MicroblockPatternFunctionalTest"))
+                        DiscoverySelectors.selectClass("codechicken.multipart.nei.MicroblockPatternFunctionalTest"),
+                        DiscoverySelectors.selectClass("codechicken.multipart.nei.RegisteredRecipeGridFunctionalTest"))
                 .build();
         SummaryGeneratingListener summaryListener = new SummaryGeneratingListener();
         PrintWriter stderr = new PrintWriter(System.err, true);

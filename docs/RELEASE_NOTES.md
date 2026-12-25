@@ -89,6 +89,13 @@ The static forwarders to instance methods are gone too. Call these on `INSTANCE`
 - **Errors:** invalid internal shape and slot values, and unknown packet types, throw `IllegalArgumentException`
   instead of `scala.MatchError`.
 
+## Added
+
+- **NEI:** a Microblock Crafting page shows how to cut and glue microblocks. While Extra Utilities is installed, its own
+  page shows them instead.
+- **`IMicroMaterialRecipe`:** [recipes that take any microblock material](api/MATERIAL_RECIPES.md). FMP's NEI page shows
+  those of every mod.
+
 ## Kept for Extra Utilities
 
 Extra Utilities 1.2.12 is closed source and cannot be migrated. These stay, `@Deprecated`, until it leaves the pack:

@@ -12,7 +12,7 @@ differences from the Scala version are in [DIVERGENCES.md](DIVERGENCES.md), and 
    `TileMultipart.partList()` and `MicroMaterialRegistry.getIdMap()`, empty the expected set in `ScalaReferenceTest`, and
    list their rows in the `REMOVED` allowlist of `AbiResolutionTest`. `MaterialRenderHelper$` can be folded into
    `MaterialRenderHelper`, and the deprecated `registerParts(IPartFactory, ...)` removed, at the same time. Drop the
-   Extra Utilities check in `NEI_MicroblockConfig` too: it hides FMP's recipe page while theirs exists.
+   Extra Utilities check in `MicroblockRecipeHandler` too: it hides FMP's own recipes while their page exists.
 3. **Measure performance** with the [protocol below](#performance-validation).
 
 ## Build and runtime boundaries

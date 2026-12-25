@@ -55,7 +55,7 @@ class MicroblockPatternFunctionalTest {
         int stone = MicroRecipe.findMaterial(new ItemStack(Blocks.stone));
         List<String> actual = new ArrayList<>();
         for (MicroblockPattern pattern : MicroblockPattern.all()) {
-            ItemStack[] grid = pattern.grid(new ItemStack(MicroblockProxy.sawDiamond()), stone);
+            ItemStack[] grid = pattern.fill(new ItemStack(MicroblockProxy.sawDiamond()), stone);
             ItemStack result = pattern.craft(grid);
             if (result != null) {
                 assertEquals(stone, MicroRecipe.microMaterial(result));

@@ -16,12 +16,13 @@ import codechicken.microblock.Saw;
 import codechicken.microblock.handler.MicroblockProxy;
 import codechicken.nei.PositionedStack;
 import codechicken.nei.recipe.ShapedRecipeHandler;
+import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 
 /**
- * Shows how to craft microblocks. Looking up a microblock or block shows its own material. A saw, or the list of all
- * recipes, cycles through the materials.
+ * Shows how to craft microblocks, and every registered {@link codechicken.microblock.IMicroMaterialRecipe}. Looking up
+ * something with a material shows that one. Anything else, or the list of all recipes, cycles through the materials.
  */
 @SideOnly(Side.CLIENT)
 public class MicroblockRecipeHandler extends ShapedRecipeHandler {
@@ -48,7 +49,12 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
     @Override
     public void loadCraftingRecipes(String outputId, Object... results) {
         if (outputId.equals(ALL_RECIPES)) {
-            addCyclingRecipes(MicroblockPattern.all(), allSaws());
+            List<ItemStack> saws = allSaws();
+            List<Integer> materials = allMaterials();
+            List<Integer> cuttable = cuttableMaterials(saws);
+            for (MaterialGrid grid : allGrids()) {
+                addIfAny(createCyclingRecipe(grid, grid.usesSaw() ? cuttable : materials, saws));
+            }
         } else {
             super.loadCraftingRecipes(outputId, results);
         }
@@ -57,14 +63,14 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
     /** Skips full blocks, or every block with a material would get this page for gluing it back together. */
     @Override
     public void loadCraftingRecipes(ItemStack result) {
-        int material = isMicroblock(result) ? findMaterial(result) : -1;
+        int material = namedMaterial(result);
         if (material < 0) {
             return;
         }
         List<ItemStack> saws = sawsFor(allSaws(), material);
-        for (MicroblockPattern pattern : MicroblockPattern.all()) {
-            CachedMicroRecipe recipe = createRecipe(pattern, saws, material);
-            if (recipe != null && isSameMicroblock(recipe.result.item, result)) {
+        for (MaterialGrid grid : allGrids()) {
+            CachedMicroRecipe recipe = createRecipe(grid, saws, material);
+            if (recipe != null && isSameWithMaterial(recipe.result.item, result)) {
                 arecipes.add(recipe);
             }
         }
@@ -75,90 +81,125 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
         if (ingredient.getItem() instanceof Saw) {
             ItemStack saw = ingredient.copy();
             saw.stackSize = 1;
-            addCyclingRecipes(patternsUsing(MicroblockPattern.SAW), Collections.singletonList(saw));
-            return;
+            List<ItemStack> saws = Collections.singletonList(saw);
+            List<Integer> cuttable = cuttableMaterials(saws);
+            for (MaterialGrid grid : allGrids()) {
+                if (grid.usesSaw()) {
+                    addIfAny(createCyclingRecipe(grid, cuttable, saws));
+                }
+            }
         }
 
         int material = findMaterial(ingredient);
-        if (material < 0) {
-            return;
-        }
-        List<ItemStack> saws = sawsFor(allSaws(), material);
-        int content = isMicroblock(ingredient) ? ingredient.getItemDamage() : MicroblockPattern.BLOCK;
-        for (MicroblockPattern pattern : patternsUsing(content)) {
-            CachedMicroRecipe recipe = createRecipe(pattern, saws, material);
-            if (recipe != null) {
-                arecipes.add(recipe);
+        List<ItemStack> saws = material < 0 ? Collections.emptyList() : sawsFor(allSaws(), material);
+        for (MaterialGrid grid : allGrids()) {
+            if (grid.isFixedIngredient(ingredient)) {
+                CachedMicroRecipe recipe = createCyclingRecipe(grid, allMaterials(), saws);
+                if (recipe != null) {
+                    recipe.setIngredientPermutation(recipe.ingredients, ingredient);
+                }
+                addIfAny(recipe);
+            } else if (material >= 0) {
+                CachedMicroRecipe recipe = createRecipe(grid, saws, material);
+                if (recipe != null && recipe.contains(recipe.ingredients, ingredient)) {
+                    arecipes.add(recipe);
+                }
             }
         }
     }
 
-    /** A recipe for one material with every saw that can cut it, or null if the pattern makes nothing. */
-    private CachedMicroRecipe createRecipe(MicroblockPattern pattern, List<ItemStack> saws, int material) {
-        if (saws.isEmpty() && pattern.uses(MicroblockPattern.SAW)) {
+    private void addIfAny(CachedMicroRecipe recipe) {
+        if (recipe != null) {
+            arecipes.add(recipe);
+        }
+    }
+
+    private static List<MaterialGrid> allGrids() {
+        List<MaterialGrid> grids = new ArrayList<>();
+        // Extra Utilities has its own page for FMP's recipes.
+        if (!Loader.isModLoaded("ExtraUtilities")) {
+            grids.addAll(MicroblockPattern.all());
+        }
+        grids.addAll(RegisteredRecipeGrid.all());
+        return grids;
+    }
+
+    /** A recipe for one material with every saw that can cut it, or null if the grid makes nothing. */
+    private CachedMicroRecipe createRecipe(MaterialGrid grid, List<ItemStack> saws, int material) {
+        if (saws.isEmpty() && grid.usesSaw()) {
             return null;
         }
-        ItemStack[] grid = pattern.grid(saws.isEmpty() ? null : saws.get(0), material);
-        ItemStack result = pattern.craft(grid);
+        ItemStack[] stacks = grid.fill(saws.isEmpty() ? null : saws.get(0), material);
+        ItemStack result = stacks == null ? null : grid.craft(stacks);
         if (result == null) {
             return null;
         }
         CachedMicroRecipe recipe = new CachedMicroRecipe(result);
-        for (int slot = 0; slot < grid.length; slot++) {
-            if (grid[slot] != null) {
-                Object items = pattern.isSaw(slot) ? saws.toArray(new ItemStack[0]) : grid[slot];
-                recipe.ingredients.add(new PositionedStack(items, slotX(slot), slotY(slot), false));
+        for (int slot = 0; slot < stacks.length; slot++) {
+            if (stacks[slot] != null) {
+                Object items = grid.isSaw(slot) ? saws.toArray(new ItemStack[0]) : stacks[slot];
+                recipe.ingredients.add(new PositionedStack(items, slotX(slot), slotY(slot), grid.isFixed(slot)));
             }
         }
         return recipe;
     }
 
-    private void addCyclingRecipes(List<MicroblockPattern> patterns, List<ItemStack> saws) {
+    /** A recipe that goes through the materials, or null if none works. The saws only matter if the grid uses one. */
+    private CachedMicroRecipe createCyclingRecipe(MaterialGrid grid, List<Integer> materials, List<ItemStack> saws) {
+        for (int material : materials) {
+            ItemStack[] stacks = grid.fill(grid.usesSaw() ? sawsFor(saws, material).get(0) : null, material);
+            ItemStack result = stacks == null ? null : grid.craft(stacks);
+            if (result != null) {
+                return new CyclingMicroRecipe(grid, stacks, result, materials, saws);
+            }
+            if (grid instanceof MicroblockPattern) {
+                // Its shapes make nothing, whatever the material.
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static List<Integer> allMaterials() {
         List<Integer> materials = new ArrayList<>();
         for (int material = 0; material < MicroMaterialRegistry.materialCount(); material++) {
             if (material != MicroMaterialRegistry.getMissingId()
-                    && MicroMaterialRegistry.getMaterial(material).getItem().getItem() != null
-                    && !sawsFor(saws, material).isEmpty()) {
+                    && MicroMaterialRegistry.getMaterial(material).getItem().getItem() != null) {
                 materials.add(material);
             }
         }
-        if (materials.isEmpty()) {
-            return;
-        }
-        int first = materials.get(0);
-        ItemStack saw = sawsFor(saws, first).get(0);
-        for (MicroblockPattern pattern : patterns) {
-            ItemStack[] grid = pattern.grid(saw, first);
-            ItemStack result = pattern.craft(grid);
-            if (result != null) {
-                arecipes.add(new CyclingMicroRecipe(pattern, grid, result, materials, saws));
-            }
-        }
+        return materials;
     }
 
-    private static List<MicroblockPattern> patternsUsing(int content) {
-        List<MicroblockPattern> patterns = MicroblockPattern.all();
-        patterns.removeIf(pattern -> !pattern.uses(content));
-        return patterns;
+    private static List<Integer> cuttableMaterials(List<ItemStack> saws) {
+        List<Integer> materials = allMaterials();
+        materials.removeIf(material -> sawsFor(saws, material).isEmpty());
+        return materials;
     }
 
-    private static boolean isMicroblock(ItemStack stack) {
-        return stack.getItem() == MicroblockProxy.itemMicro();
-    }
-
-    /** The material ID of a microblock or block, or -1 if it has none. */
-    private static int findMaterial(ItemStack stack) {
-        if (isMicroblock(stack) && (!stack.hasTagCompound()
-                || MicroMaterialRegistry.getMaterial(stack.getTagCompound().getString("mat")) == null)) {
+    /** The material that a microblock, or another item made from one, names in its tag. -1 if it has none. */
+    private static int namedMaterial(ItemStack stack) {
+        String name = stack.hasTagCompound() ? stack.getTagCompound().getString("mat") : "";
+        if (name.isEmpty() || MicroMaterialRegistry.getMaterial(name) == null) {
             return -1;
         }
-        int material = MicroRecipe.microMaterial(stack);
+        return withoutMissing(MicroMaterialRegistry.materialID(name));
+    }
+
+    /** The material an item names, or the one cut from a block. -1 if it has none. */
+    private static int findMaterial(ItemStack stack) {
+        int material = namedMaterial(stack);
+        return material >= 0 || stack.getItem() == MicroblockProxy.itemMicro() ? material
+                : withoutMissing(MicroRecipe.findMaterial(stack));
+    }
+
+    private static int withoutMissing(int material) {
         return material == MicroMaterialRegistry.getMissingId() ? -1 : material;
     }
 
-    private static boolean isSameMicroblock(ItemStack first, ItemStack second) {
+    private static boolean isSameWithMaterial(ItemStack first, ItemStack second) {
         return first.getItem() == second.getItem() && first.getItemDamage() == second.getItemDamage()
-                && MicroRecipe.microMaterial(first) == MicroRecipe.microMaterial(second);
+                && namedMaterial(first) == namedMaterial(second);
     }
 
     private static List<ItemStack> allSaws() {
@@ -213,25 +254,34 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
 
     /**
      * Shows one material at a time. NEI filters and cycles the alternatives of each input separately, and never those
-     * of the result, so every stack holds a single item and they all change together.
+     * of the result, so everything made of the material holds a single item and they all change together.
      */
     @SideOnly(Side.CLIENT)
     private final class CyclingMicroRecipe extends CachedMicroRecipe {
 
-        private final MicroblockPattern pattern;
+        private final MaterialGrid grid;
         private final List<Integer> materials;
         private final List<ItemStack> saws;
+        /** Per slot, null if it is empty or does not depend on the material. */
+        private final PositionedStack[] cycling;
         private int shownStep = -1;
 
-        CyclingMicroRecipe(MicroblockPattern pattern, ItemStack[] grid, ItemStack result, List<Integer> materials,
+        CyclingMicroRecipe(MaterialGrid grid, ItemStack[] stacks, ItemStack result, List<Integer> materials,
                 List<ItemStack> saws) {
             super(result);
-            this.pattern = pattern;
+            this.grid = grid;
             this.materials = materials;
             this.saws = saws;
-            for (int slot = 0; slot < grid.length; slot++) {
-                if (grid[slot] != null) {
-                    ingredients.add(new CyclingStack(grid[slot], slotX(slot), slotY(slot), this));
+            cycling = new PositionedStack[stacks.length];
+            for (int slot = 0; slot < stacks.length; slot++) {
+                if (stacks[slot] == null) {
+                    continue;
+                }
+                if (grid.isFixed(slot)) {
+                    ingredients.add(new PositionedStack(stacks[slot], slotX(slot), slotY(slot)));
+                } else {
+                    cycling[slot] = new CyclingStack(stacks[slot], slotX(slot), slotY(slot), this);
+                    ingredients.add(cycling[slot]);
                 }
             }
             showCurrentMaterial();
@@ -245,16 +295,19 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
             shownStep = step;
 
             int material = materials.get(Math.floorMod(step, materials.size()));
-            List<ItemStack> able = sawsFor(saws, material);
-            ItemStack[] grid = pattern.grid(able.get(Math.floorMod(step, able.size())), material);
-            ItemStack crafted = pattern.craft(grid);
+            ItemStack saw = null;
+            if (grid.usesSaw()) {
+                List<ItemStack> able = sawsFor(saws, material);
+                saw = able.get(Math.floorMod(step, able.size()));
+            }
+            ItemStack[] stacks = grid.fill(saw, material);
+            ItemStack crafted = stacks == null ? null : grid.craft(stacks);
             if (crafted == null) {
                 return;
             }
-            int ingredient = 0;
-            for (ItemStack stack : grid) {
-                if (stack != null) {
-                    show(ingredients.get(ingredient++), stack);
+            for (int slot = 0; slot < stacks.length; slot++) {
+                if (stacks[slot] != null && cycling[slot] != null) {
+                    show(cycling[slot], stacks[slot]);
                 }
             }
             show(result, crafted);
