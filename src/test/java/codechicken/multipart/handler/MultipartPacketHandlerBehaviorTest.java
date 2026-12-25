@@ -11,18 +11,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.util.LinkedList;
 import java.util.concurrent.atomic.AtomicReference;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.WorldClient;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.play.INetHandlerPlayClient;
 import net.minecraft.network.play.server.S40PacketDisconnect;
 import net.minecraft.profiler.Profiler;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.ChatComponentTranslation;
+import net.minecraft.world.ChunkCoordIntPair;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.WorldSettings;
 import net.minecraft.world.chunk.IChunkProvider;
@@ -149,6 +152,49 @@ class MultipartPacketHandlerBehaviorTest {
 
         assertEquals("Cannot use MultipartSPH on a client world", error.getMessage());
         assertFalse(updates.contains(world));
+    }
+
+    @Test
+    void fullChunkResendQueuesResyncOnlyForWatchedChunksAndTransitionsOutOfActiveWatchers() throws Exception {
+        EntityPlayerMP player = allocateInstance(EntityPlayerMP.class);
+        player.setEntityId(424242);
+        ChunkCoordIntPair watchedChunk = new ChunkCoordIntPair(3, -5);
+        ChunkCoordIntPair unwatchedChunk = new ChunkCoordIntPair(9, 10);
+
+        scala.collection.mutable.HashMap<Object, scala.collection.mutable.Set<ChunkCoordIntPair>> chunkWatchers = MultipartSPH$.MODULE$
+                .codechicken$multipart$handler$MultipartSPH$$chunkWatchers();
+        scala.collection.mutable.Map<Object, LinkedList<ChunkCoordIntPair>> newWatchers = MultipartSPH$.MODULE$
+                .codechicken$multipart$handler$MultipartSPH$$newWatchers();
+        chunkWatchers.remove(424242);
+        newWatchers.remove(424242);
+        try {
+            // Normal initial chunk load: not in chunkWatchers yet, so hook must be a no-op.
+            MultipartChunkResendHandler.onFullChunkSent(player, unwatchedChunk.chunkXPos, unwatchedChunk.chunkZPos);
+            assertTrue(newWatchers.get(424242).isEmpty());
+
+            // Simulate an already-watched chunk.
+            scala.collection.mutable.HashSet<ChunkCoordIntPair> watched = new scala.collection.mutable.HashSet<>();
+            watched.add(watchedChunk);
+            chunkWatchers.put(424242, watched);
+
+            MultipartChunkResendHandler.onFullChunkSent(player, watchedChunk.chunkXPos, watchedChunk.chunkZPos);
+            // Removed from active watchers so no stale update packets are sent before the desc packet.
+            assertTrue(chunkWatchers.get(424242).isEmpty());
+            assertTrue(newWatchers.get(424242).isDefined());
+            assertEquals(1, newWatchers.get(424242).get().size());
+            assertEquals(watchedChunk, newWatchers.get(424242).get().getFirst());
+
+            // Repeated resend in the same tick does not enqueue duplicates.
+            MultipartChunkResendHandler.onFullChunkSent(player, watchedChunk.chunkXPos, watchedChunk.chunkZPos);
+            assertEquals(1, newWatchers.get(424242).get().size());
+
+            // Unwatching cancels the queued resync.
+            MultipartSPH.onChunkUnWatch(player, watchedChunk);
+            assertTrue(newWatchers.get(424242).get().isEmpty());
+        } finally {
+            chunkWatchers.remove(424242);
+            newWatchers.remove(424242);
+        }
     }
 
     private static PacketCustom incoming(PacketCustom packet) {
