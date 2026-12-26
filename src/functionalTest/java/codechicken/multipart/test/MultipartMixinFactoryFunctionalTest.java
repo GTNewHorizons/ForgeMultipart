@@ -39,9 +39,11 @@ class MultipartMixinFactoryFunctionalTest {
 
     private static final String TILE = "codechicken/multipart/TileMultipart";
 
-    /** Must run before JUnit scans this package, which loads the trait class. */
-    static int registerDuringInit() {
-        return MultipartMixinFactory.registerTrait("codechicken.multipart.test.WideFieldTileTrait");
+    /** Must run before JUnit scans this package, which loads the trait classes. */
+    static void registerDuringInit() {
+        register("WideFieldTileTrait");
+        register("ChildTileTrait");
+        register("ClientFieldTileTrait");
     }
 
     private static final String COPY_DESC = "(L" + TILE + ";)V";
@@ -148,10 +150,8 @@ class MultipartMixinFactoryFunctionalTest {
 
     @Test
     void copiesLongAndDoubleFieldsOfARegisteredTrait() throws Exception {
-        BitSet traits = new BitSet();
-        traits.set(registerDuringInit());
-        TileMultipart source = MultipartMixinFactory.construct(traits);
-        TileMultipart target = MultipartMixinFactory.construct(traits);
+        TileMultipart source = construct(register("WideFieldTileTrait"));
+        TileMultipart target = construct(register("WideFieldTileTrait"));
         Class<?> type = source.getClass();
         type.getMethod("store", int.class, long.class, double.class).invoke(source, 3, Long.MIN_VALUE + 5, -2.5D);
 
@@ -160,6 +160,46 @@ class MultipartMixinFactoryFunctionalTest {
         assertEquals(3, type.getMethod("count").invoke(target));
         assertEquals(Long.MIN_VALUE + 5, type.getMethod("ticks").invoke(target));
         assertEquals(-2.5D, type.getMethod("level").invoke(target));
+    }
+
+    @Test
+    void copiesTheFieldsOfAChildTraitAndItsParent() throws Exception {
+        TileMultipart source = construct(register("ChildTileTrait"));
+        TileMultipart target = construct(register("ChildTileTrait"));
+        Class<?> type = source.getClass();
+        type.getMethod("store", int.class, long.class, double.class).invoke(source, 3, 4L, 5D);
+        type.getMethod("storeExtra", int.class).invoke(source, 6);
+
+        target.copyFrom(source);
+
+        assertEquals(3, type.getMethod("count").invoke(target));
+        assertEquals(4L, type.getMethod("ticks").invoke(target));
+        assertEquals(5D, type.getMethod("level").invoke(target));
+        assertEquals(6, type.getMethod("extra").invoke(target));
+    }
+
+    @Test
+    void copiesTheFieldsOfATraitThatExtendsTheClientTile() throws Exception {
+        int client = MultipartMixinFactory.getId("codechicken/multipart/TileMultipartClient");
+        TileMultipart source = construct(client, register("ClientFieldTileTrait"));
+        TileMultipart target = construct(client, register("ClientFieldTileTrait"));
+        Class<?> type = source.getClass();
+        type.getMethod("storeExtra", int.class).invoke(source, 6);
+
+        target.copyFrom(source);
+
+        assertEquals(6, type.getMethod("extra").invoke(target));
+    }
+
+    /** Registering a trait again returns the same ID. */
+    private static int register(String trait) {
+        return MultipartMixinFactory.registerTrait("codechicken.multipart.test." + trait);
+    }
+
+    private static TileMultipart construct(int... traits) {
+        BitSet set = new BitSet();
+        for (int trait : traits) set.set(trait);
+        return MultipartMixinFactory.construct(set);
     }
 
     private static ClassNode trait() {

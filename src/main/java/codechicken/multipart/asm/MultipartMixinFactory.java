@@ -97,11 +97,7 @@ public final class MultipartMixinFactory {
                 .visitMethod(ACC_PUBLIC, "copyFrom", "(Lcodechicken/multipart/TileMultipart;)V", null, null);
         mv.visitVarInsn(ALOAD, 0);
         mv.visitVarInsn(ALOAD, 1);
-        mv.visitMethodInsn(
-                INVOKESPECIAL,
-                "codechicken/multipart/TileMultipart",
-                "copyFrom",
-                "(Lcodechicken/multipart/TileMultipart;)V");
+        mv.visitMethodInsn(INVOKESPECIAL, cnode.superName, "copyFrom", "(Lcodechicken/multipart/TileMultipart;)V");
         mv.visitVarInsn(ALOAD, 1);
         mv.visitTypeInsn(INSTANCEOF, cnode.name);
         Label end = new Label();
