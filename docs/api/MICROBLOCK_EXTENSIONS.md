@@ -57,7 +57,7 @@ This forces the required runtime cast and keeps loops, allocation and callbacks 
 - With dimming enabled, collect all siblings carrying this extension, sum `getSize() / 8.0`, multiply by 15,
   truncate to an integer, then cap at 15. Capture the matching parts before invoking size callbacks. With dimming
   disabled, any matching sibling gives light 15, otherwise zero. Do not substitute volume for encoded size.
-- Read `tile().jPartList()` without detached-part filtering: this preserves the reference's membership behavior.
+- Read `tile().jPartList()` without filtering out detached parts.
   The part must be bound before querying light; an unbound part fails rather than inventing a light value. Callback
   failures propagate. This example adds no stored per-part state, NBT keys or packet fields.
 - Ordinary halos copy collision boxes and expand them by 0.025; source boxes remain untouched. Hollow halos instead

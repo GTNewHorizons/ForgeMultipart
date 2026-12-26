@@ -7,7 +7,7 @@ state and removal. The [compiling example](../../src/functionalTest/java/codechi
 uses one integer as representative state; replace its empty geometry and rendering with the capabilities your part
 needs.
 
-Existing part binaries remain supported; use the [release notes](../RELEASE_NOTES.md) when rebuilding source.
+Parts built against the old Scala API must be rebuilt; see the [release notes](../RELEASE_NOTES.md).
 
 ## Register and construct
 

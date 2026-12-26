@@ -33,9 +33,9 @@ differences from the Scala version are in [DIVERGENCES.md](DIVERGENCES.md), and 
 
 - Traits are Java source traits only. `JavaTraitRegistration` rejects a class with a ScalaSignature by name, because
   such a class would otherwise fail later with an unrelated error.
-- A trait may extend one already registered trait; there is no multiple inheritance. FMP's client microblock traits are
-  therefore single-parent chains, for example `MicroblockClientTrait` ← `TMicroOcclusionClientTrait` ←
-  `CommonMicroblockClientTrait` ← `FaceMicroblockClientTrait`.
+- A trait may extend one other trait, which is registered first if it was not yet; there is no multiple inheritance.
+  FMP's client microblock traits are therefore single-parent chains, for example `MicroblockClientTrait` ←
+  `TMicroOcclusionClientTrait` ← `CommonMicroblockClientTrait` ← `FaceMicroblockClientTrait`.
 - Register traits by name. A class literal can load the untransformed input before FMP rewrites it. This is why
   `MicroblockClass.baseTrait()` and `clientTrait()` return names.
 - FMP's microblock traits implement same-name interfaces (`FaceMicroblock`, `CommonMicroblockClient`, ...). Other mods
@@ -84,7 +84,7 @@ Other mods link, reflect on or store all of the following. Changing one is a bre
   ordinary helper outside the trait transformer. Use `Object` parameters when a trait-to-base cast must survive
   javac; a raw subclass parameter can cause javac to omit the required cast.
 - Trait inputs cannot carry an `InnerClasses` attribute; anonymous classes, lambdas and string switches need
-  transformer-specific scrutiny. Keep callbacks in named helper classes. Register parent Java traits first.
+  transformer-specific scrutiny. Keep callbacks in named helper classes. Static initializers are rejected.
   Mark runtime-only fields `transient` when generated `copyFrom` must not copy them.
 - Abstract mixin methods remain interface contracts until implemented by a later mixin. Source constructors must
   be no-argument; registration removes the superclass call and its argument evaluation but retains field initialization.

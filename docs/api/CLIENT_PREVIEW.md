@@ -37,7 +37,7 @@ while it renders.
 
 Part `load(tag)` runs before any world is attached, with whatever `MultipartSaveLoad.loadingWorld()` last held. A part
 that reads it while loading sees a stale world, or null on a client connected to a remote server, where the resulting
-exception propagates and drops the tile. FMP 2.0.0 behaves the same way.
+exception propagates and drops the tile.
 
 Use this helper only for client-side previews. Server-thread work, such as rebuilding tiles while saving in an
 integrated server, should use `TileMultipart.createFromNBT` even on a physical client.

@@ -38,7 +38,8 @@ slashes.
 
 The two-argument overload installs the same trait on client and server generated tiles. Use
 `registerTrait(marker, clientTrait, serverTrait)` when the sides differ; either trait name may be null. The order is
-client first, then server. Register a parent Java trait before a child trait.
+client first, then server. A trait may extend another Java
+trait; FMP registers the parent itself if needed.
 
 Registration is global for the running game. A second mapping for the same marker and side logs an error and leaves
 the first mapping active. Registration loads and validates the trait bytes, so missing or invalid traits fail at that
@@ -108,7 +109,8 @@ also where inherited field/method access and field access on method arguments be
 otherwise mistake those reads for trait-owned state.
 
 Keep the transformed class free of nested, local and anonymous classes, lambdas and compiler-generated inner-class
-helpers. Primitive-array allocation is also unsupported in a trait body. Put those operations in the ordinary helper.
+helpers. Primitive-array allocation and static initializers, including `static final` fields that are
+not compile-time constants, are also unsupported in a trait. Put those in the ordinary helper.
 Client-only members may use Forge's `@SideOnly(Side.CLIENT)`; FMP removes opposite-side members before collecting the
 trait. Test the resulting generated class on each selected side.
 

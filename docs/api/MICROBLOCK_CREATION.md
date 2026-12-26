@@ -31,7 +31,7 @@ and performs the remaining tile reconstruction.
 Call after factory/trait registration and material-map initialization, on the initialization/game thread. Numeric IDs
 belong to the active map and may change across sessions or a multiplayer handshake; persist material names, not IDs.
 See [material enumeration and ownership](MATERIAL_ENUMERATION.md). Invalid/unresolved IDs, null factories, callback
-exceptions and constructor failures propagate; there is no new fallback or rollback.
+exceptions and constructor failures propagate; there is no fallback or rollback.
 
 ## Material-provided traits
 

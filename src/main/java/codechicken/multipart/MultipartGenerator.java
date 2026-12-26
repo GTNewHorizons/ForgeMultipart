@@ -213,8 +213,8 @@ public final class MultipartGenerator {
     /**
      * Registers side-specific generated tile traits for a part marker. This has the same timing, class-loading and
      * trait authoring contract as {@link #registerTrait(String, String)}. Either trait may be null to omit the
-     * capability from that side; the argument order is client, then server. Register parent Java traits before child
-     * traits.
+     * capability from that side; the argument order is client, then server. An unregistered parent trait is registered
+     * first.
      *
      * @param marker      binary name of the ordinary interface implemented by requesting parts
      * @param clientTrait client trait binary name, or null for none

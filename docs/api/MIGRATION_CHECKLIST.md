@@ -24,7 +24,7 @@ method-specific guides linked from the API index.
   `IInventory`, `ISidedInventory` or `IFluidHandler`. Do not compile method or field access against raw classes under
   `codechicken.multipart.scalatraits` or `TileMultipartClient`; Forge transforms those classes into interfaces.
 - [ ] For recompiled Scala traits, audit every method formerly supplied by trait linearization. A successful compile is
-  insufficient: Java superclass methods can silently win over interface defaults. Apply the explicit forwarders in
+  insufficient: an inherited `TMultiPart` or `Item` method can silently take its place. Apply the explicit forwarders in
   the [release notes](../RELEASE_NOTES.md#2-silent-behavior-changes-recompiled-scala-trait-composition).
 - [ ] Use `canPlacePart` followed by `addPart` for normal server placement, and `remPart` for removal. Retain the tile
   returned by additions/removals because generated capabilities can replace the container; final removal returns null.

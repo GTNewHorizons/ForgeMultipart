@@ -39,7 +39,7 @@ The example's list is an independent copy; editing it does not change the regist
 - `materialCount()` counts ID slots, including the missing-material placeholder when present. It throws
   `IllegalStateException` before initialization and returns zero for an initialized empty map.
 - A failed handshake can leave unresolved slots. The count includes them; `materialName(id)` and `getMaterial(id)`
-  retain their existing `NullPointerException` for such slots. FMP disconnects the client for missing mappings.
+  throw `NullPointerException` for such slots. FMP disconnects the client for missing mappings.
   The count is not a handshake-success indicator, and callers should not silently skip unresolved IDs.
 - The existing indexed lookups throw `ArrayIndexOutOfBoundsException` outside the active ID range and
   `NullPointerException` before map initialization.

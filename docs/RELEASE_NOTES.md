@@ -14,8 +14,8 @@ Scala types, `X$` companion objects and `$class` helpers that 2.0.x kept for old
 forwarders and changed types listed below. A jar that still links the old API
 fails with `NoSuchMethodError` or `NoClassDefFoundError`.
 
-Who is affected: a scan of the mod jars in GTNH daily `2026-12-21+910` found one mod still linking anything
-Scala-shaped, Extra Utilities 1.2.12. The two methods it needs are [kept for now](#kept-for-extra-utilities). Every
+Who is affected: a scan of the mod jars in GTNH daily `2026-12-21+910` found one mod still linking
+Scala types, Extra Utilities 1.2.12. What it needs is [kept for now](#kept-for-extra-utilities). Every
 other FMP reference in that pack resolves against 2.1.0, checked on each build by `AbiResolutionTest`. A pack
 also needs Schematica `1.13.5-GTNH` or newer, the first release that uses the Java API.
 
@@ -44,13 +44,17 @@ also needs Schematica `1.13.5-GTNH` or newer, the first release that uses the Ja
 | `MultipartCompatiblity.canAddPart_$eq(Function4)` | `MultipartCompatiblity.setPlacementCheck(PlacementCheck)` |
 | Registering a compiled Scala trait with `registerTrait` | A [Java source trait](api/MICROBLOCK_EXTENSIONS.md). FMP rejects a Scala trait with an `IllegalArgumentException` that names it |
 
-Removed without a replacement, because no scanned mod used them: `MicroRecipe.getSaw` and `splitMap`, the static
-setters on `MultipartProxy` and `MicroblockProxy`, the `aBounds`, `occBounds` and `pBoxes` setters on the shape classes,
-and the lifecycle and packet methods that were static on the mod, event and packet handlers.
+Removed without a replacement, because no scanned mod used them:
+
+- `MicroRecipe.getSaw` and `splitMap`, `BlockMicroMaterial.toolClasses` and `TIInventoryTile.slotMap`
+- the static setters and lifecycle methods on `MultipartProxy` and `MicroblockProxy`
+- the `aBounds`, `occBounds` and `pBoxes` setters on the shape classes
+- the lifecycle and packet methods that were static on the mod, event and packet handlers
+- the classes `MultipartPH` and `MicroblockPH`
 
 The static forwarders to instance methods are gone too. Call these on `INSTANCE` instead:
 
-- the shape classes, for example `FaceMicroClass.getName()`
+- the shape classes, for example `FaceMicroClass.getName()`; `getClassId()` and the bounds getters are still static
 - `FacePlacement`, `CornerPlacement`, `EdgePlacement` and `HollowPlacement`: everything, for example
   `FacePlacement.opposite(slot, side)`
 - `EdgePlacementGrid` and `CornerPlacementGrid`: `render`, `drawLines`, `getHitSlot` and `glTransformFace`
@@ -88,9 +92,11 @@ Extra Utilities 1.2.12 is closed source and cannot be migrated. These stay, `@De
 - `TileMultipart.partList()`: a Scala view of the current list. Use `jPartList()`.
 - `MicroMaterialRegistry.getIdMap()`: a `Tuple2[]` copy of the ID map. Writing to it no longer changes the map; Extra
   Utilities only reads it. Use [`materialCount()`, `materialName(int)` and `getMaterial(int)`](api/MATERIAL_ENUMERATION.md).
+- `MultiPartRegistry.registerParts(IPartFactory, String...)`. Use
+  [`registerPartFactory(IPartFactory2, String...)`](api/PART_REGISTRATION.md).
 
-They are the only code in FMP that needs the Scala library, which Forge 1.7.10 ships. `MaterialRenderHelper$` also
-keeps its name for Extra Utilities, but it is an ordinary Java class.
+The first two are the only code in FMP that needs the Scala library, which Forge 1.7.10 ships. `MaterialRenderHelper$`
+also keeps its name for Extra Utilities, but it is an ordinary Java class.
 
 # 2.0.0 - the Java port
 
@@ -133,12 +139,10 @@ See [stable tile capability access](api/TILE_TRAIT_ACCESS.md) for the full contr
 
 **This is the dangerous one - it compiles cleanly and does the wrong thing at runtime.**
 
-A Java interface cannot supply a Scala trait's class supertype or its linearization. When a superclass method and an
-interface default both apply, the superclass wins. So recompiling `extends TMultiPart with TCuboidPart` silently
-selects `TMultiPart`'s empty methods instead of the cuboid implementations, and your part loses its collision boxes
-rather than failing to build.
-
-Where the implementation is now an interface default, forward explicitly:
+A Java interface cannot supply a Scala trait's class supertype or its linearization. The traits below now only declare
+these methods, and the ones that `TMultiPart` or `Item` already has satisfy them. So recompiling
+`extends TMultiPart with TCuboidPart` silently selects `TMultiPart`'s empty methods instead of the cuboid
+implementations, and your part loses its collision boxes rather than failing to build. Forward explicitly:
 
 | Trait | What to do when recompiling |
 | --- | --- |
@@ -157,13 +161,19 @@ non-deprecated one.
 
 These fail loudly at build time, so they are the safe category.
 
-- An FMP `object` used as a value becomes `X.INSTANCE` where there is one; its methods are static on `X`.
+- An FMP `object` used as a value becomes `X.INSTANCE` where there is one. Its methods are static on `X`, or on
+  `X.INSTANCE` for the types [listed under 2.1.0](#removed-and-what-to-use-instead).
 - Application sugar becomes an explicit `.apply(...)`, e.g. `NormalOcclusionTest.apply(...)`.
 - `x.partList(i)` becomes `x.jPartList.get(i)`.
 - Scala property assignment needs the Java method, e.g. `part.shape_$eq(...)`, `part.material_$eq(...)`.
 - `operate { p => ... }` becomes `forEachPart` with a `java.util.function.Consumer`.
 - The Face, Corner, Edge and Post bounds facades are Java static array getters, so they need an extra empty argument
   list before the index: `aBounds()(index)`.
+- `IDWriter`'s function properties are ordinary methods: `write(MCDataOutput, int)` and `read(MCDataInput)`.
+- `TileCache.map()` is a Java `Map`, `add` and `remove` return nothing, and `apply` returns null instead of `None`.
+- `ControlKeyModifer.isClientPressing = x` becomes `setClientPressing(x)`, and `map()` is a Java `Map`.
+- The `logger` of the `codechicken.multipart` and `codechicken.microblock` package objects is now
+  `MultipartProxy.logger()` and `MicroblockProxy.logger()`.
 
 # Adopting the Java API
 

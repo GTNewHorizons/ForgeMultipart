@@ -39,7 +39,7 @@ callbacks. Repeating it can create another tile and part; do not rely on identit
 
 Converters and binding hooks execute normally and can have side effects or throw. This is not a pure query or a
 placement permission check. Call it on the appropriate world thread after FMP initialization. Converter failures
-propagate without a new fallback or rollback guarantee.
+propagate, without fallback or rollback.
 
 For ordinary placement, use `canPlacePart(world, pos, part)` and then `addPart(world, pos, part)`, retaining the tile
 returned by the addition. Addition performs conversion again and handles installation, callbacks and generated tile

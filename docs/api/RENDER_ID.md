@@ -23,7 +23,7 @@ The setter is for controlled render setup. It only assigns the existing field, a
 including negative values. It does not reserve an ID, register a handler, update Forge's mapping, synchronize clients
 or rebuild rendering. FMP's later renderer initialization still performs its own assignment. Ordinary integrations
 should read the value and leave registration to FMP. Make any intentional setup changes on the initialization/game
-thread; there is no new synchronization guarantee.
+thread; it is not synchronized.
 
 ## Replaced names
 
