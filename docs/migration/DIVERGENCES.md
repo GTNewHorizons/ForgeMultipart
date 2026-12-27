@@ -38,7 +38,7 @@ of the later upstream rename, not a divergence from the `1.7.12` reference.
 | `TileMultipart.jPartList()` (2.1.0) | Always unmodifiable. The Scala setter could store a caller's mutable sequence. |
 | Hit effects on a block that just became a multipart (2.1.0) | `BlockMultipart.addHitEffects` ignores a hit without a part index. The Scala implementation read part -1, which crashed the client. This fixes a pre-existing Scala bug. |
 | `long` and `double` fields in mixin traits (2.1.0) | Work like any other field. Their generated getter and `copyFrom` reserved one stack slot too few, so the composite class failed with a `VerifyError`. This fixes a pre-existing Scala bug. |
-| Tile traits with fields that extend another trait or `TileMultipartClient` (2.1.0) | Their generated `copyFrom` calls the direct parent. It called `TileMultipart` before, which failed with a `VerifyError`. This fixes a pre-existing Scala bug. |
+| Tile traits with fields that extend another trait or `TileMultipartClient` (2.1.0) | Their generated `copyFrom` calls the direct parent. In 2.0.x it called `TileMultipart`, which failed with a `VerifyError`. The Scala version did not support such Java traits. |
 | Trait `super` calls with `long` or `double` arguments (2.1.0) | Dispatched like any other super call. They were not recognized before and stayed untransformed. This fixes a pre-existing Scala bug. |
 | Converters and callers that supply parts as a one-shot iterable (2.1.0) | `MultipartSaveLoad.loadTiles` and `MultipartHelper.createTileFromParts` read the parts once. They read them several times before, so conversion could fail or lose parts. This fixes a pre-existing Scala bug. |
 

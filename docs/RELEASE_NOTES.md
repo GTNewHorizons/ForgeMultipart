@@ -49,7 +49,8 @@ Removed without a replacement, because no scanned mod used them:
 - `MicroRecipe.getSaw` and `splitMap`, `BlockMicroMaterial.toolClasses` and `TIInventoryTile.slotMap`
 - the static setters and lifecycle methods on `MultipartProxy` and `MicroblockProxy`
 - the `aBounds`, `occBounds` and `pBoxes` setters on the shape classes
-- the lifecycle and packet methods that were static on the mod, event and packet handlers
+- the static lifecycle methods on `MultipartMod` and `MicroblockMod`, and `channel` and `registryChannel` on the packet
+  handlers
 - the classes `MultipartPH` and `MicroblockPH`
 
 The static forwarders to instance methods are gone too. Call these on `INSTANCE` instead:
@@ -62,6 +63,8 @@ The static forwarders to instance methods are gone too. Call these on `INSTANCE`
 - `MissingMicroMaterial`: everything except `key()`, which is still static
 - `MicroRecipe`: `matches`, `getRecipeSize` and `getRecipeOutput`
 - `ItemMicroPartRenderer`: everything except `renderHighlight`, which is still static
+- `MultipartCPH`, `MultipartSPH` and `MicroblockCPH`: `handlePacket` and `handshakeRecieved`; the rest is still static
+- `MultipartEventHandler` and `MicroblockEventHandler`: everything
 - `ItemSawRenderer`: everything, including the saw models from `models`, `handle`, `holder` and `blade`
 
 ## Changed types
@@ -73,7 +76,7 @@ The static forwarders to instance methods are gone too. Call these on `INSTANCE`
 | `HollowMicroblockClient.renderHollow(...)` | Takes a `HollowCuboidRenderer` instead of a `Function5` |
 | `HollowMicroClass.pBoxes()` | Returns `java.util.List[]` |
 | `RedstoneInteractions.fullVanillaBlocks()`, `MultipartSaveLoad.converters()` | Return `java.util.Set` and `java.util.List` |
-| `TPartialOcclusionTile.partialOcclusionTest`, `ConfigContent.handleIMC` | Take a `java.util.List` |
+| `TPartialOcclusionTile.partialOcclusionTest`, `ConfigContent.handleIMC`, `MultipartSPH.onTickEnd` | Take a `java.util.List` |
 | `ASMMixinFactory`, `ASMMixinCompiler` and `StackAnalyser` | Java collections, `null` instead of `Option`, varargs instead of `Seq`. `ScalaSignature` and its readers, `ByteCodeReader` and `ByteCodecs` are gone |
 
 ## Changed behavior
@@ -172,6 +175,7 @@ These fail loudly at build time, so they are the safe category.
 - `IDWriter`'s function properties are ordinary methods: `write(MCDataOutput, int)` and `read(MCDataInput)`.
 - `TileCache.map()` is a Java `Map`, `add` and `remove` return nothing, and `apply` returns null instead of `None`.
 - `ControlKeyModifer.isClientPressing = x` becomes `setClientPressing(x)`, and `map()` is a Java `Map`.
+- `ControlKeyHandler.wasPressed` becomes `ControlKeyHandler.INSTANCE.wasPressed()`.
 - The `logger` of the `codechicken.multipart` and `codechicken.microblock` package objects is now
   `MultipartProxy.logger()` and `MicroblockProxy.logger()`.
 
