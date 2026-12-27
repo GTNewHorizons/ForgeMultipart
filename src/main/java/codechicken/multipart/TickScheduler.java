@@ -97,8 +97,7 @@ public final class TickScheduler {
 
         void doScheduleTick(TMultiPart part, long time, boolean random) {
             if (part.tile() != null) {
-                ((ChunkTickScheduler) getChunkExtension(part.tile().xCoord >> 4, part.tile().zCoord >> 4))
-                        .scheduleTick(part, time, random);
+                chunkScheduler(part.tile().xCoord >> 4, part.tile().zCoord >> 4).scheduleTick(part, time, random);
             }
         }
 
@@ -159,15 +158,16 @@ public final class TickScheduler {
             }
 
             processing = false;
-            for (PartTickEntry e : pending) {
-                doScheduleTick(e.part(), e.time(), e.random());
-            }
-            pending.clear();
+            // Moves go first: a moved part keeps its deadline over the random tick it queues on joining the world.
             for (TileMultipart tile : pendingMoves) {
                 doMoveTile(tile);
             }
             pendingMoves.clear();
             unloadedChunks.clear();
+            for (PartTickEntry e : pending) {
+                doScheduleTick(e.part(), e.time(), e.random());
+            }
+            pending.clear();
 
             schedTime += 1;
         }

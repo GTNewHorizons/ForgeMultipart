@@ -2,7 +2,10 @@ package codechicken.multipart;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import net.minecraft.world.chunk.Chunk;
@@ -60,6 +63,38 @@ class TickSchedulerMoveRegressionTest {
         assertMoveSurvivesUnload(2);
     }
 
+    @Test
+    void moveFromACallbackKeepsTheRandomTickDeadline() {
+        assertEquals(Arrays.asList("random at 6"), ticksOfAMovedRandomPart(false, false));
+        assertEquals(Arrays.asList("random at 6"), ticksOfAMovedRandomPart(true, false));
+    }
+
+    @Test
+    void aTickScheduledAfterTheMoveReplacesTheRandomOne() {
+        assertEquals(Arrays.asList("scheduled at 4"), ticksOfAMovedRandomPart(false, true));
+    }
+
+    /** Moves a part with a random tick due at 6 from a callback, queueing a new random tick like onWorldJoin does. */
+    private static List<String> ticksOfAMovedRandomPart(boolean unload, boolean schedule) {
+        MappedScheduler world = new MappedScheduler();
+        TickScheduler.ChunkTickScheduler source = world.chunk(0, 0);
+        world.chunk(1, 0);
+        TileMultipart moved = tile(0);
+        RandomPart part = new RandomPart(world);
+        part.bind(moved);
+        source.scheduleTick(part(tile(0), () -> {
+            moved.xCoord = 16;
+            world.moveTile(moved);
+            world.scheduleTick(part, 800, true);
+            if (schedule) world.scheduleTick(part, 4, false);
+            if (unload) source.unload();
+        }), 0, false);
+        source.scheduleTick(part, 6, true);
+
+        tick(world, 10);
+        return part.ticks;
+    }
+
     private static void assertMoveSurvivesUnload(int callbackChunk) {
         MappedScheduler world = new MappedScheduler();
         TickScheduler.ChunkTickScheduler source = world.chunk(0, 0);
@@ -112,6 +147,34 @@ class TickSchedulerMoveRegressionTest {
         return part;
     }
 
+    private static final class RandomPart extends TMultiPart implements TRandomUpdateTick {
+
+        private final TickScheduler.WorldTickScheduler world;
+        private final List<String> ticks = new ArrayList<>();
+
+        private RandomPart(TickScheduler.WorldTickScheduler world) {
+            this.world = world;
+        }
+
+        @Override
+        public String getType() {
+            return "test:moved-random";
+        }
+
+        @Override
+        public void onWorldJoin() {}
+
+        @Override
+        public void randomUpdate() {
+            ticks.add("random at " + world.saveTag().getLong("schedTime"));
+        }
+
+        @Override
+        public void scheduledTick() {
+            ticks.add("scheduled at " + world.saveTag().getLong("schedTime"));
+        }
+    }
+
     private static final class MappedScheduler extends TickScheduler.WorldTickScheduler {
 
         private final Map<Long, TickScheduler.ChunkTickScheduler> chunks = new HashMap<>();
@@ -129,6 +192,11 @@ class TickSchedulerMoveRegressionTest {
         @Override
         TickScheduler.ChunkTickScheduler chunkScheduler(int chunkX, int chunkZ) {
             return chunks.get(key(chunkX, chunkZ));
+        }
+
+        @Override
+        int nextRandomTick() {
+            return 800;
         }
 
         private static long key(int x, int z) {
