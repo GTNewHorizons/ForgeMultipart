@@ -43,6 +43,7 @@ import codechicken.multipart.TFacePart;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.handler.MultipartProxy;
+import codechicken.multipart.handler.MultipartSPH;
 import codechicken.multipart.minecraft.LeverPart;
 
 /** What vanilla and other mods see of a multipart through its block: every call has to reach the right parts. */
@@ -82,6 +83,8 @@ class BlockMultipartFunctionalTest {
     @AfterEach
     void tearDown() {
         clear();
+        // Drops the updates that the changes above queued for watching players.
+        MultipartSPH.onTickEnd(Collections.<EntityPlayerMP>emptyList());
         player.inventory.mainInventory[player.inventory.currentItem] = previousHeld;
         player.setPositionAndRotation(
                 previousPosition[0],
