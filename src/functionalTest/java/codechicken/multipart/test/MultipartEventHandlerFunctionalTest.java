@@ -75,6 +75,7 @@ class MultipartEventHandlerFunctionalTest {
         WorldServer world = world();
         FakePlayer player = FakePlayerFactory.getMinecraft(world);
         assertNotNull(player);
+        int previousId = player.getEntityId();
         player.setEntityId(-123456789);
         Integer playerId = player.getEntityId();
         ChunkCoordIntPair chunk = new ChunkCoordIntPair(0, 0);
@@ -103,6 +104,7 @@ class MultipartEventHandlerFunctionalTest {
             players.remove(player);
             newWatchers.remove(playerId);
             chunkWatchers.remove(playerId);
+            player.setEntityId(previousId);
         }
     }
 

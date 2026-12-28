@@ -50,6 +50,7 @@ class MultipartSaveLoadFunctionalTest {
         MultipartSaveLoad.converters().clear();
         MultipartSaveLoad.converters().addAll(previousConverters);
         MultipartSaveLoad.setLoadingWorld(previousLoadingWorld);
+        MultipartSaveLoad.getClassToNameMap().remove(RegisteredTile.class);
     }
 
     @Test
