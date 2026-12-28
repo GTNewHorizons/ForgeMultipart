@@ -95,6 +95,46 @@ class TickSchedulerMoveRegressionTest {
         return part.ticks;
     }
 
+    @Test
+    void aMovedPartDoesNotTakeTheTickQueuedByAnEqualPart() {
+        MappedScheduler world = new MappedScheduler();
+        TickScheduler.ChunkTickScheduler source = world.chunk(0, 0);
+        world.chunk(1, 0);
+        TileMultipart moved = tile(0);
+        EqualPart first = new EqualPart(moved);
+        EqualPart second = new EqualPart(tile(16));
+        source.scheduleTick(part(tile(0), () -> {
+            world.scheduleTick(second, 1, false);
+            moved.xCoord = 16;
+            world.moveTile(moved);
+        }), 0, false);
+        source.scheduleTick(first, 6, false);
+
+        tick(world, 10);
+        assertEquals(0, first.calls);
+        assertEquals(1, second.calls);
+    }
+
+    @Test
+    void aTickQueuedForAChunkThatUnloadsIsDropped() {
+        MappedScheduler world = new MappedScheduler();
+        TickScheduler.ChunkTickScheduler source = world.chunk(0, 0);
+        TickScheduler.ChunkTickScheduler unloading = world.chunk(1, 0);
+        int[] calls = { 0, 0 };
+        TMultiPart lost = part(tile(16), () -> calls[0]++);
+        TMultiPart kept = part(tile(0), () -> calls[1]++);
+        source.scheduleTick(part(tile(0), () -> {
+            world.scheduleTick(lost, 1, false);
+            world.scheduleTick(kept, 1, false);
+            unloading.unload();
+            world.remove(1, 0);
+        }), 0, false);
+
+        tick(world, 4);
+        assertEquals(0, calls[0]);
+        assertEquals(1, calls[1]);
+    }
+
     private static void assertMoveSurvivesUnload(int callbackChunk) {
         MappedScheduler world = new MappedScheduler();
         TickScheduler.ChunkTickScheduler source = world.chunk(0, 0);
@@ -175,6 +215,35 @@ class TickSchedulerMoveRegressionTest {
         }
     }
 
+    private static final class EqualPart extends TMultiPart {
+
+        private int calls;
+
+        private EqualPart(TileMultipart tile) {
+            bind(tile);
+        }
+
+        @Override
+        public String getType() {
+            return "test:moved-equal";
+        }
+
+        @Override
+        public void scheduledTick() {
+            calls++;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof EqualPart;
+        }
+
+        @Override
+        public int hashCode() {
+            return 1;
+        }
+    }
+
     private static final class MappedScheduler extends TickScheduler.WorldTickScheduler {
 
         private final Map<Long, TickScheduler.ChunkTickScheduler> chunks = new HashMap<>();
@@ -187,6 +256,10 @@ class TickSchedulerMoveRegressionTest {
             TickScheduler.ChunkTickScheduler chunk = new TickScheduler.ChunkTickScheduler(new Chunk(null, x, z), this);
             chunks.put(key(x, z), chunk);
             return chunk;
+        }
+
+        void remove(int x, int z) {
+            chunks.remove(key(x, z));
         }
 
         @Override

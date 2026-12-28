@@ -96,8 +96,13 @@ public final class TickScheduler {
         }
 
         void doScheduleTick(TMultiPart part, long time, boolean random) {
-            if (part.tile() != null) {
-                chunkScheduler(part.tile().xCoord >> 4, part.tile().zCoord >> 4).scheduleTick(part, time, random);
+            if (part.tile() == null) {
+                return;
+            }
+            ChunkTickScheduler chunk = chunkScheduler(part.tile().xCoord >> 4, part.tile().zCoord >> 4);
+            // The chunk may have unloaded since the tick was queued.
+            if (chunk != null) {
+                chunk.scheduleTick(part, time, random);
             }
         }
 
@@ -134,7 +139,7 @@ public final class TickScheduler {
                 }
             }
             for (PartTickEntry e : moved) {
-                target.scheduleTick(e.part(), e.time(), e.random());
+                target.receiveMoved(e);
             }
         }
 
@@ -158,16 +163,15 @@ public final class TickScheduler {
             }
 
             processing = false;
-            // Moves go first: a moved part keeps its deadline over the random tick it queues on joining the world.
+            for (PartTickEntry e : pending) {
+                doScheduleTick(e.part(), e.time(), e.random());
+            }
+            pending.clear();
             for (TileMultipart tile : pendingMoves) {
                 doMoveTile(tile);
             }
             pendingMoves.clear();
             unloadedChunks.clear();
-            for (PartTickEntry e : pending) {
-                doScheduleTick(e.part(), e.time(), e.random());
-            }
-            pending.clear();
 
             schedTime += 1;
         }
@@ -265,6 +269,17 @@ public final class TickScheduler {
             if (tickList.size() == 1) {
                 scheduler().tickChunks.add(this);
             }
+        }
+
+        /** A moved part keeps its random deadline over the random tick it queued on joining the world. */
+        void receiveMoved(PartTickEntry moved) {
+            for (PartTickEntry e : tickList) {
+                if (e.part() == moved.part() && e.random() && moved.random()) {
+                    e.time_$eq(moved.time());
+                    return;
+                }
+            }
+            scheduleTick(moved.part(), moved.time(), moved.random());
         }
 
         int nextRandomTick() {
