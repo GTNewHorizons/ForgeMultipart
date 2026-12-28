@@ -42,6 +42,7 @@ also needs Schematica `1.13.5-GTNH` or newer, the first release that uses the Ja
 | `ItemMicroPartRenderer.renderItem(ItemRenderType, ItemStack, Seq)`, same on `ItemSawRenderer` | `INSTANCE.renderItem(ItemRenderType, ItemStack, Object...)` |
 | `MultipartSaveLoad.loadingWorld_$eq(World)` | `MultipartSaveLoad.setLoadingWorld(World)` |
 | `MultipartCompatiblity.canAddPart_$eq(Function4)` | `MultipartCompatiblity.setPlacementCheck(PlacementCheck)` |
+| `channel()` and `registryChannel()` on the packet handlers | `MultipartSPH.CHANNEL` and `MicroblockSPH.CHANNEL` |
 | Registering a compiled Scala trait with `registerTrait` | A [Java source trait](api/MICROBLOCK_EXTENSIONS.md). FMP rejects a Scala trait with an `IllegalArgumentException` that names it |
 
 Removed without a replacement, because no scanned mod used them:
@@ -49,8 +50,7 @@ Removed without a replacement, because no scanned mod used them:
 - `MicroRecipe.getSaw` and `splitMap`, `BlockMicroMaterial.toolClasses` and `TIInventoryTile.slotMap`
 - the static setters and lifecycle methods on `MultipartProxy` and `MicroblockProxy`
 - the `aBounds`, `occBounds` and `pBoxes` setters on the shape classes
-- the static lifecycle methods on `MultipartMod` and `MicroblockMod`, and `channel` and `registryChannel` on the packet
-  handlers
+- the static lifecycle methods on `MultipartMod` and `MicroblockMod`
 - the classes `MultipartPH` and `MicroblockPH`
 
 The static forwarders to instance methods are gone too. Call these on `INSTANCE` instead:
@@ -63,7 +63,8 @@ The static forwarders to instance methods are gone too. Call these on `INSTANCE`
 - `MissingMicroMaterial`: everything except `key()`, which is still static
 - `MicroRecipe`: `matches`, `getRecipeSize` and `getRecipeOutput`
 - `ItemMicroPartRenderer`: everything except `renderHighlight`, which is still static
-- `MultipartCPH`, `MultipartSPH` and `MicroblockCPH`: `handlePacket` and `handshakeRecieved`; the rest is still static
+- `MultipartCPH`, `MultipartSPH`, `MicroblockCPH` and `MicroblockSPH`: `handlePacket`, and `handshakeRecieved` on the two
+  `SPH` classes; the other methods are still static
 - `MultipartEventHandler` and `MicroblockEventHandler`: everything
 - `ItemSawRenderer`: everything, including the saw models from `models`, `handle`, `holder` and `blade`
 
