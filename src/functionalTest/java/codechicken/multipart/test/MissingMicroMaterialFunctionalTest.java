@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.MissingMicroMaterial;
-import codechicken.microblock.MissingMicroMaterial$;
 
 class MissingMicroMaterialFunctionalTest {
 
@@ -27,21 +26,20 @@ class MissingMicroMaterialFunctionalTest {
             .stream(new String[] { "getBreakingIcon", "loadIcons", "renderMicroFace" }).collect(Collectors.toSet());
 
     @Test
-    void dedicatedServerRegistersTheCompanionAfterStrippingClientState() {
-        assertSame(MissingMicroMaterial$.MODULE$, MicroMaterialRegistry.getMaterial(MissingMicroMaterial.key()));
+    void dedicatedServerRegistersThePlaceholderAfterStrippingClientState() {
+        assertSame(MissingMicroMaterial.INSTANCE, MicroMaterialRegistry.getMaterial(MissingMicroMaterial.key()));
         assertSame(
-                MissingMicroMaterial$.MODULE$,
+                MissingMicroMaterial.INSTANCE,
                 MicroMaterialRegistry.getMaterial(MicroMaterialRegistry.getMissingId()));
 
-        ItemStack item = MissingMicroMaterial$.MODULE$.getItem();
+        ItemStack item = MissingMicroMaterial.INSTANCE.getItem();
         assertSame(Item.getItemFromBlock(Blocks.stone), item.getItem());
         assertEquals(1, item.stackSize);
         assertEquals(0, item.getItemDamage());
 
         assertFalse(publicMethodNames(MissingMicroMaterial.class).stream().anyMatch(CLIENT_METHODS::contains));
-        assertFalse(publicMethodNames(MissingMicroMaterial$.class).stream().anyMatch(CLIENT_METHODS::contains));
         assertFalse(
-                Arrays.stream(MissingMicroMaterial$.class.getDeclaredFields())
+                Arrays.stream(MissingMicroMaterial.class.getDeclaredFields())
                         .filter(field -> !Modifier.isStatic(field.getModifiers())).map(Field::getName)
                         .anyMatch("icon"::equals));
     }

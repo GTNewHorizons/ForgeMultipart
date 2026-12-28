@@ -47,7 +47,7 @@ public final class ForgeMultipartFunctionalTestMod {
     static boolean postInitialized;
     static boolean serverAboutToStart;
     static boolean serverStarted;
-    static int externalScalaMicroblockTraitId;
+    static int externalMicroblockTraitId;
     static Block illuminatedLamp;
 
     @Mod.EventHandler
@@ -61,10 +61,12 @@ public final class ForgeMultipartFunctionalTestMod {
     public void init(FMLInitializationEvent event) {
         PartRegistrationFunctionalTest.registerDuringInit();
         MultipartHelperFunctionalTest.registerDuringInit();
+        PartSyncFunctionalTest.registerDuringInit();
+        MultipartMixinFactoryFunctionalTest.registerDuringInit();
         MultipartGenerator.registerPassThroughInterface(GeneratorPassThroughFixture.class.getName(), false, true);
         CustomTileTraitExample.register();
-        externalScalaMicroblockTraitId = MicroblockGenerator
-                .registerTrait("codechicken.multipart.test.ExternalScalaMicroblockFixture");
+        externalMicroblockTraitId = MicroblockGenerator
+                .registerTrait("codechicken.multipart.test.ExternalMicroblockTraitFixture");
         IlluminatedMicroblockExample.registerMaterials(illuminatedLamp);
         BlockConversionExample.register(illuminatedLamp);
         initialized = true;

@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import net.minecraft.client.Minecraft;
@@ -35,7 +36,6 @@ import codechicken.multipart.ControlKeyModifer;
 import codechicken.multipart.MultiPartRegistry;
 import codechicken.multipart.TileCache;
 import io.netty.buffer.ByteBuf;
-import scala.MatchError;
 
 class MultipartPacketHandlerBehaviorTest {
 
@@ -67,7 +67,7 @@ class MultipartPacketHandlerBehaviorTest {
         AtomicReference<S40PacketDisconnect> disconnect = new AtomicReference<>();
         PacketCustom packet = new PacketCustom("test", 3).writeInt(4).writeInt(5).writeInt(6).writeByte(0);
 
-        MultipartCPH.handlePacket(incoming(packet), minecraft, clientHandler(disconnect));
+        MultipartCPH.INSTANCE.handlePacket(incoming(packet), minecraft, clientHandler(disconnect));
 
         S40PacketDisconnect disconnectPacket = disconnect.get();
         assertNotNull(disconnectPacket);
@@ -92,23 +92,24 @@ class MultipartPacketHandlerBehaviorTest {
     }
 
     @Test
-    void rejectsUnknownPacketTypesLikeTheScalaMatches() {
+    void rejectsUnknownPacketTypes() {
         assertThrows(
-                MatchError.class,
-                () -> MultipartCPH.handlePacket(incoming(new PacketCustom("test", 4)), null, clientHandler(null)));
+                IllegalArgumentException.class,
+                () -> MultipartCPH.INSTANCE
+                        .handlePacket(incoming(new PacketCustom("test", 4)), null, clientHandler(null)));
         assertThrows(
-                MatchError.class,
-                () -> MultipartSPH.handlePacket(incoming(new PacketCustom("test", 2)), null, null));
+                IllegalArgumentException.class,
+                () -> MultipartSPH.INSTANCE.handlePacket(incoming(new PacketCustom("test", 2)), null, null));
     }
 
     @Test
     void serverPacketOneUpdatesTheControlKeyState() {
         ControlKeyModifer.map().remove(null);
         try {
-            MultipartSPH.handlePacket(incoming(new PacketCustom("test", 1).writeBoolean(true)), null, null);
+            MultipartSPH.INSTANCE.handlePacket(incoming(new PacketCustom("test", 1).writeBoolean(true)), null, null);
             assertEquals(Boolean.TRUE, ControlKeyModifer.map().get(null));
 
-            MultipartSPH$.MODULE$.handlePacket(incoming(new PacketCustom("test", 1).writeBoolean(false)), null, null);
+            MultipartSPH.INSTANCE.handlePacket(incoming(new PacketCustom("test", 1).writeBoolean(false)), null, null);
             assertEquals(Boolean.FALSE, ControlKeyModifer.map().get(null));
         } finally {
             ControlKeyModifer.map().remove(null);
@@ -116,17 +117,15 @@ class MultipartPacketHandlerBehaviorTest {
     }
 
     @Test
-    @SuppressWarnings({ "rawtypes", "unchecked" })
     void tileStreamsAreCachedPerPositionAndStartWithTheCoordinate() throws Exception {
         EmptyWorldClient world = allocateInstance(EmptyWorldClient.class);
         world.isRemote = false;
         BlockCoord position = new BlockCoord(0x01020304, -2, 0x0A0B0C0D);
-        scala.collection.mutable.Map updates = MultipartSPH$.MODULE$
-                .codechicken$multipart$handler$MultipartSPH$$updateMap();
+        Map<?, ?> updates = updateMap();
         updates.remove(world);
         try {
             MultipartSPH.MCByteStream stream = MultipartSPH.getTileStream(world, position);
-            assertSame(stream, MultipartSPH$.MODULE$.getTileStream(world, position));
+            assertSame(stream, MultipartSPH.getTileStream(world, position));
             stream.writeByte(0x7F);
             assertArrayEquals(new byte[] { 1, 2, 3, 4, -1, -1, -1, -2, 10, 11, 12, 13, 127 }, stream.getBytes());
         } finally {
@@ -135,12 +134,10 @@ class MultipartPacketHandlerBehaviorTest {
     }
 
     @Test
-    @SuppressWarnings({ "rawtypes", "unchecked" })
     void tileStreamsRejectClientWorldsBeforeCreatingState() throws Exception {
         EmptyWorldClient world = allocateInstance(EmptyWorldClient.class);
         world.isRemote = true;
-        scala.collection.mutable.Map updates = MultipartSPH$.MODULE$
-                .codechicken$multipart$handler$MultipartSPH$$updateMap();
+        Map<?, ?> updates = updateMap();
         updates.remove(world);
 
         IllegalArgumentException error = assertThrows(
@@ -148,7 +145,13 @@ class MultipartPacketHandlerBehaviorTest {
                 () -> MultipartSPH.getTileStream(world, new BlockCoord(1, 2, 3)));
 
         assertEquals("Cannot use MultipartSPH on a client world", error.getMessage());
-        assertFalse(updates.contains(world));
+        assertFalse(updates.containsKey(world));
+    }
+
+    private static Map<?, ?> updateMap() throws Exception {
+        Field field = MultipartSPH.class.getDeclaredField("updateMap");
+        field.setAccessible(true);
+        return (Map<?, ?>) field.get(null);
     }
 
     private static PacketCustom incoming(PacketCustom packet) {

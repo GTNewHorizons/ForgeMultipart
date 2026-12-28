@@ -1,9 +1,9 @@
 package codechicken.multipart.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import codechicken.microblock.ItemSaw;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.handler.MicroblockMod;
-import codechicken.microblock.handler.MicroblockMod$;
 import codechicken.microblock.handler.MicroblockProxy;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.ModContainer;
@@ -19,10 +18,10 @@ import cpw.mods.fml.common.ModContainer;
 class MicroblockModFunctionalTest {
 
     @Test
-    void fmlUsesTheCompanionAndCompletesTheMicroblockLifecycle() {
+    void fmlCompletesTheMicroblockLifecycle() {
         ModContainer container = Loader.instance().getIndexedModList().get("ForgeMicroblock");
         assertNotNull(container);
-        assertSame(MicroblockMod$.MODULE$, container.getMod());
+        assertInstanceOf(MicroblockMod.class, container.getMod());
 
         assertNotNull(MicroblockProxy.logger());
         assertNotNull(MicroblockProxy.itemMicro());
@@ -47,7 +46,7 @@ class MicroblockModFunctionalTest {
             saw.setHarvestLevel(cached + 4);
             assertEquals(cached, MicroMaterialRegistry.getMaxCuttingStrength());
 
-            MicroblockMod$.MODULE$.loadComplete(null);
+            new MicroblockMod().loadComplete(null);
             assertEquals(cached + 4, MicroMaterialRegistry.getMaxCuttingStrength());
         } finally {
             saw.setHarvestLevel(originalLevel);

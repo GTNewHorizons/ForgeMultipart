@@ -27,41 +27,30 @@ import codechicken.lib.vec.Rotation;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.BlockMicroMaterial;
 import codechicken.microblock.CommonMicroClass;
-import codechicken.microblock.CommonMicroblockClient;
 import codechicken.microblock.CornerMicroClass;
-import codechicken.microblock.CornerMicroClass$;
 import codechicken.microblock.CornerMicroblock;
 import codechicken.microblock.CornerPlacement;
-import codechicken.microblock.CornerPlacement$;
-import codechicken.microblock.CornerPlacementGrid$;
+import codechicken.microblock.CornerPlacementGrid;
 import codechicken.microblock.EdgeMicroClass;
-import codechicken.microblock.EdgeMicroClass$;
 import codechicken.microblock.EdgeMicroblock;
 import codechicken.microblock.EdgePlacement;
-import codechicken.microblock.EdgePlacement$;
-import codechicken.microblock.EdgePlacementGrid$;
+import codechicken.microblock.EdgePlacementGrid;
 import codechicken.microblock.FaceMicroClass;
-import codechicken.microblock.FaceMicroClass$;
 import codechicken.microblock.FaceMicroblock;
-import codechicken.microblock.FacePlacement$;
-import codechicken.microblock.FacePlacementGrid$;
+import codechicken.microblock.FacePlacement;
+import codechicken.microblock.FacePlacementGrid;
 import codechicken.microblock.GrassMicroMaterial;
 import codechicken.microblock.HollowMicroClass;
-import codechicken.microblock.HollowMicroClass$;
 import codechicken.microblock.HollowMicroblock;
-import codechicken.microblock.HollowMicroblockClient;
 import codechicken.microblock.HollowPlacement;
-import codechicken.microblock.HollowPlacement$;
 import codechicken.microblock.ISidedHollowConnect;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.microblock.Microblock;
+import codechicken.microblock.MicroblockClass;
 import codechicken.microblock.MissingMicroMaterial;
-import codechicken.microblock.MissingMicroMaterial$;
 import codechicken.microblock.PostMicroClass;
-import codechicken.microblock.PostMicroClass$;
 import codechicken.microblock.PostMicroblock;
-import codechicken.microblock.PostMicroblockClient;
 import codechicken.microblock.TopMicroMaterial;
 import codechicken.multipart.JPartialOcclusion;
 import codechicken.multipart.MultiPartRegistry;
@@ -72,26 +61,24 @@ import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TNormalOcclusion;
 import codechicken.multipart.TSlottedPart;
 import codechicken.multipart.TileMultipart;
-import scala.Tuple2;
-import scala.collection.JavaConversions;
 
 class DefaultContentFunctionalTest {
 
     @Test
     void registersTheExactBuiltInMicroblockClasses() throws Exception {
         CommonMicroClass[] classes = CommonMicroClass.classes();
-        assertSame(FaceMicroClass$.MODULE$, classes[0]);
-        assertSame(HollowMicroClass$.MODULE$, classes[1]);
-        assertSame(CornerMicroClass$.MODULE$, classes[2]);
-        assertSame(EdgeMicroClass$.MODULE$, classes[3]);
+        assertSame(FaceMicroClass.INSTANCE, classes[0]);
+        assertSame(HollowMicroClass.INSTANCE, classes[1]);
+        assertSame(CornerMicroClass.INSTANCE, classes[2]);
+        assertSame(EdgeMicroClass.INSTANCE, classes[3]);
         for (int id = 4; id < classes.length; id++) {
             assertNull(classes[id], "Unexpected microblock class ID " + id);
         }
 
-        assertEquals(0, FaceMicroClass$.MODULE$.getClassId());
-        assertEquals(1, HollowMicroClass$.MODULE$.getClassId());
-        assertEquals(2, CornerMicroClass$.MODULE$.getClassId());
-        assertEquals(3, EdgeMicroClass$.MODULE$.getClassId());
+        assertEquals(0, FaceMicroClass.INSTANCE.getClassId());
+        assertEquals(1, HollowMicroClass.INSTANCE.getClassId());
+        assertEquals(2, CornerMicroClass.INSTANCE.getClassId());
+        assertEquals(3, EdgeMicroClass.INSTANCE.getClassId());
 
         Map<String, IPartFactory2> factories = partFactories();
         Set<String> microblockTypes = new TreeSet<>();
@@ -103,24 +90,23 @@ class DefaultContentFunctionalTest {
         assertEquals(
                 new TreeSet<>(Arrays.asList("mcr_cnr", "mcr_edge", "mcr_face", "mcr_hllw", "mcr_post")),
                 microblockTypes);
-        assertSame(CornerMicroClass$.MODULE$, factories.get("mcr_cnr"));
-        assertSame(EdgeMicroClass$.MODULE$, factories.get("mcr_edge"));
-        assertSame(FaceMicroClass$.MODULE$, factories.get("mcr_face"));
-        assertSame(HollowMicroClass$.MODULE$, factories.get("mcr_hllw"));
-        assertSame(PostMicroClass$.MODULE$, factories.get("mcr_post"));
+        assertSame(CornerMicroClass.INSTANCE, factories.get("mcr_cnr"));
+        assertSame(EdgeMicroClass.INSTANCE, factories.get("mcr_edge"));
+        assertSame(FaceMicroClass.INSTANCE, factories.get("mcr_face"));
+        assertSame(HollowMicroClass.INSTANCE, factories.get("mcr_hllw"));
+        assertSame(PostMicroClass.INSTANCE, factories.get("mcr_post"));
     }
 
     @Test
     void keepsFaceFactoryPlacementAndAllFortyTwoBounds() {
-        FaceMicroClass$ factory = FaceMicroClass$.MODULE$;
-        assertSame(factory, FacePlacement$.MODULE$.microClass());
-        assertSame(FacePlacementGrid$.MODULE$, FacePlacement$.MODULE$.placementGrid());
-        assertSame(factory.aBounds(), FaceMicroClass.aBounds());
+        CommonMicroClass factory = FaceMicroClass.INSTANCE;
+        assertSame(factory, FacePlacement.INSTANCE.microClass());
+        assertSame(FacePlacementGrid.INSTANCE, FacePlacement.INSTANCE.placementGrid());
         assertEquals("mcr_face", factory.getName());
         assertEquals(3, factory.itemSlot());
         assertEquals(1f, factory.getResistanceFactor());
 
-        Cuboid6[] bounds = factory.aBounds();
+        Cuboid6[] bounds = FaceMicroClass.aBounds();
         assertEquals(256, bounds.length);
         int populated = 0;
         for (int side = 0; side < 6; side++) {
@@ -152,18 +138,16 @@ class DefaultContentFunctionalTest {
 
     @Test
     void keepsCornerFactoryPlacementAndAllFiftySixBounds() {
-        CornerMicroClass$ factory = CornerMicroClass$.MODULE$;
-        assertSame(factory, CornerPlacement$.MODULE$.microClass());
-        assertSame(factory, CornerPlacement.microClass());
-        assertSame(CornerPlacementGrid$.MODULE$, CornerPlacement$.MODULE$.placementGrid());
-        assertSame(factory.aBounds(), CornerMicroClass.aBounds());
+        CommonMicroClass factory = CornerMicroClass.INSTANCE;
+        assertSame(factory, CornerPlacement.INSTANCE.microClass());
+        assertSame(CornerPlacementGrid.INSTANCE, CornerPlacement.INSTANCE.placementGrid());
         assertEquals("mcr_cnr", factory.getName());
-        assertEquals(CornerMicroblock.class, factory.baseTrait());
-        assertEquals(CommonMicroblockClient.class, factory.clientTrait());
+        assertEquals("codechicken.microblock.CornerMicroblockTrait", factory.baseTrait());
+        assertEquals("codechicken.microblock.CommonMicroblockClientTrait", ClientMicroblocks.clientTrait(factory));
         assertEquals(7, factory.itemSlot());
         assertEquals(1f, factory.getResistanceFactor());
 
-        Cuboid6[] bounds = factory.aBounds();
+        Cuboid6[] bounds = CornerMicroClass.aBounds();
         assertEquals(256, bounds.length);
         int populated = 0;
         for (int corner = 0; corner < 8; corner++) {
@@ -194,18 +178,16 @@ class DefaultContentFunctionalTest {
 
     @Test
     void keepsEdgeAndPostFactoriesBoundsAndGeneratedParts() {
-        EdgeMicroClass$ edgeFactory = EdgeMicroClass$.MODULE$;
-        assertSame(edgeFactory, EdgePlacement$.MODULE$.microClass());
-        assertSame(edgeFactory, EdgePlacement.microClass());
-        assertSame(EdgePlacementGrid$.MODULE$, EdgePlacement$.MODULE$.placementGrid());
-        assertSame(edgeFactory.aBounds(), EdgeMicroClass.aBounds());
+        CommonMicroClass edgeFactory = EdgeMicroClass.INSTANCE;
+        assertSame(edgeFactory, EdgePlacement.INSTANCE.microClass());
+        assertSame(EdgePlacementGrid.INSTANCE, EdgePlacement.INSTANCE.placementGrid());
         assertEquals("mcr_edge", edgeFactory.getName());
-        assertEquals(EdgeMicroblock.class, edgeFactory.baseTrait());
-        assertEquals(CommonMicroblockClient.class, edgeFactory.clientTrait());
+        assertEquals("codechicken.microblock.EdgeMicroblockTrait", edgeFactory.baseTrait());
+        assertEquals("codechicken.microblock.CommonMicroblockClientTrait", ClientMicroblocks.clientTrait(edgeFactory));
         assertEquals(15, edgeFactory.itemSlot());
         assertEquals(0.5f, edgeFactory.getResistanceFactor());
 
-        Cuboid6[] edgeBounds = edgeFactory.aBounds();
+        Cuboid6[] edgeBounds = EdgeMicroClass.aBounds();
         assertEquals(256, edgeBounds.length);
         int populated = 0;
         for (int edge = 0; edge < 12; edge++) {
@@ -227,14 +209,13 @@ class DefaultContentFunctionalTest {
             assertEquals(slot, edge.getSlot());
         }
 
-        PostMicroClass$ postFactory = PostMicroClass$.MODULE$;
-        assertSame(postFactory.aBounds(), PostMicroClass.aBounds());
+        MicroblockClass postFactory = PostMicroClass.INSTANCE;
         assertEquals("mcr_post", postFactory.getName());
-        assertEquals(PostMicroblock.class, postFactory.baseTrait());
-        assertEquals(PostMicroblockClient.class, postFactory.clientTrait());
+        assertEquals("codechicken.microblock.PostMicroblockTrait", postFactory.baseTrait());
+        assertEquals("codechicken.microblock.PostMicroblockClientTrait", ClientMicroblocks.clientTrait(postFactory));
         assertEquals(0.5f, postFactory.getResistanceFactor());
 
-        Cuboid6[] postBounds = postFactory.aBounds();
+        Cuboid6[] postBounds = PostMicroClass.aBounds();
         assertEquals(256, postBounds.length);
         populated = 0;
         for (int axis = 0; axis < 3; axis++) {
@@ -264,27 +245,22 @@ class DefaultContentFunctionalTest {
 
     @Test
     void keepsHollowFactoryBoundsAndGeneratedServerGeometry() {
-        HollowMicroClass$ factory = HollowMicroClass$.MODULE$;
-        assertSame(factory, HollowPlacement$.MODULE$.microClass());
-        assertSame(factory, HollowPlacement.microClass());
-        assertSame(HollowPlacement.HollowPlacementGrid$.MODULE$, HollowPlacement$.MODULE$.placementGrid());
-        assertSame(factory.pBoxes(), HollowMicroClass.pBoxes());
-        assertSame(factory.occBounds(), HollowMicroClass.occBounds());
+        CommonMicroClass factory = HollowMicroClass.INSTANCE;
+        assertSame(factory, HollowPlacement.INSTANCE.microClass());
         assertEquals("mcr_hllw", factory.getName());
-        assertEquals(HollowMicroblock.class, factory.baseTrait());
-        assertEquals(HollowMicroblockClient.class, factory.clientTrait());
+        assertEquals("codechicken.microblock.HollowMicroblockTrait", factory.baseTrait());
+        assertEquals("codechicken.microblock.HollowMicroblockClientTrait", ClientMicroblocks.clientTrait(factory));
         assertEquals(3, factory.itemSlot());
         assertEquals(1f, factory.getResistanceFactor());
 
-        scala.collection.Seq<Cuboid6>[] partialBounds = factory.pBoxes();
-        Cuboid6[] occlusionBounds = factory.occBounds();
+        List<Cuboid6>[] partialBounds = HollowMicroClass.pBoxes();
+        Cuboid6[] occlusionBounds = HollowMicroClass.occBounds();
         assertEquals(256, partialBounds.length);
         assertEquals(256, occlusionBounds.length);
         for (int side = 0; side < 6; side++) {
             for (int size = 1; size < 8; size++) {
                 int shape = size << 4 | side;
-                List<Cuboid6> partial = JavaConversions.seqAsJavaList(partialBounds[shape]);
-                assertCuboids(expectedPartialBounds(side, size), partial);
+                assertCuboids(expectedPartialBounds(side, size), partialBounds[shape]);
                 assertCuboid(expectedHollowOcclusionBound(side, size), occlusionBounds[shape]);
             }
         }
@@ -305,8 +281,8 @@ class DefaultContentFunctionalTest {
         for (int side = 0; side < 6; side++) {
             generated.setShape(3, side);
             int shape = 3 << 4 | side;
-            assertSame(FaceMicroClass$.MODULE$.aBounds()[shape], hollow.getBounds());
-            assertCuboids(JavaConversions.seqAsJavaList(partialBounds[shape]), hollow.getPartialOcclusionBoxes());
+            assertSame(FaceMicroClass.aBounds()[shape], hollow.getBounds());
+            assertCuboids(partialBounds[shape], hollow.getPartialOcclusionBoxes());
             assertCuboids(expectedCollisionBounds(side, 3, 8), hollow.getCollisionBoxes());
             assertCuboids(expectedOcclusionBoxes(side, 3, 8), hollow.getOcclusionBoxes());
             assertEquals(4, hollow.getSubParts().size());
@@ -330,7 +306,7 @@ class DefaultContentFunctionalTest {
         connector.bind(tile);
         int material = MicroMaterialRegistry.materialID("minecraft:stone");
         assertTrue(material >= 0);
-        Microblock generated = HollowMicroClass$.MODULE$.create(false, material);
+        Microblock generated = HollowMicroClass.INSTANCE.create(false, material);
         generated.setShape(3, 0);
         generated.bind(tile);
         HollowMicroblock hollow = (HollowMicroblock) generated;
@@ -402,20 +378,21 @@ class DefaultContentFunctionalTest {
         }
         Collections.sort(expectedNames);
 
-        Tuple2<String, IMicroMaterial>[] idMap = MicroMaterialRegistry.getIdMap();
-        List<String> actualNames = new ArrayList<>(idMap.length);
-        for (Tuple2<String, IMicroMaterial> entry : idMap) {
-            actualNames.add(entry._1());
-            if ("minecraft:grass".equals(entry._1())) {
-                assertEquals(GrassMicroMaterial.class, entry._2().getClass());
-            } else if ("minecraft:mycelium".equals(entry._1())) {
-                assertEquals(TopMicroMaterial.class, entry._2().getClass());
-            } else if (MissingMicroMaterial.key().equals(entry._1())) {
-                assertSame(MissingMicroMaterial$.MODULE$, entry._2());
-            } else if (entry._1().startsWith("ForgeMultipartTests:illuminated_lamp_")) {
-                assertEquals(codechicken.multipart.examples.IlluminatedMicroMaterial.class, entry._2().getClass());
+        List<String> actualNames = new ArrayList<>();
+        for (int id = 0; id < MicroMaterialRegistry.materialCount(); id++) {
+            String name = MicroMaterialRegistry.materialName(id);
+            IMicroMaterial material = MicroMaterialRegistry.getMaterial(id);
+            actualNames.add(name);
+            if ("minecraft:grass".equals(name)) {
+                assertEquals(GrassMicroMaterial.class, material.getClass());
+            } else if ("minecraft:mycelium".equals(name)) {
+                assertEquals(TopMicroMaterial.class, material.getClass());
+            } else if (MissingMicroMaterial.key().equals(name)) {
+                assertSame(MissingMicroMaterial.INSTANCE, material);
+            } else if (name.startsWith("ForgeMultipartTests:illuminated_lamp_")) {
+                assertEquals(codechicken.multipart.examples.IlluminatedMicroMaterial.class, material.getClass());
             } else {
-                assertEquals(BlockMicroMaterial.class, entry._2().getClass(), entry._1());
+                assertEquals(BlockMicroMaterial.class, material.getClass(), name);
             }
         }
 
@@ -563,19 +540,9 @@ class DefaultContentFunctionalTest {
         return new Cuboid6(minX, minY, minZ, minX + sizeX, minY + sizeY, minZ + sizeZ);
     }
 
-    private static int countPopulated(Cuboid6[] bounds) {
+    private static int countPopulated(Object[] bounds) {
         int populated = 0;
-        for (Cuboid6 bound : bounds) {
-            if (bound != null) {
-                populated++;
-            }
-        }
-        return populated;
-    }
-
-    private static int countPopulated(scala.collection.Seq<Cuboid6>[] bounds) {
-        int populated = 0;
-        for (scala.collection.Seq<Cuboid6> bound : bounds) {
+        for (Object bound : bounds) {
             if (bound != null) {
                 populated++;
             }

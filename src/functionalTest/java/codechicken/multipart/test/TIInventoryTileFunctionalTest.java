@@ -28,8 +28,6 @@ import codechicken.multipart.examples.TileTraitAccessExample;
 import codechicken.multipart.scalatraits.JInventoryTile;
 import codechicken.multipart.scalatraits.TIInventoryTile;
 import codechicken.multipart.scalatraits.TSlottedTile;
-import scala.Tuple2;
-import scala.collection.immutable.Nil$;
 
 /** Consumer-visible state and behavior of the generated inventory trait. */
 class TIInventoryTileFunctionalTest {
@@ -43,18 +41,18 @@ class TIInventoryTileFunctionalTest {
 
         TIInventoryTile sourceInventory = inventory(source);
         TIInventoryTile targetInventory = inventory(target);
-        Tuple2<IInventory, Object>[] sourceMap = sourceInventory.slotMap();
+        Object[] sourceMap = slots(sourceInventory);
         target.copyFrom(source);
 
         assertSame(sourceInventory.invList(), targetInventory.invList());
-        assertNotSame(sourceMap, targetInventory.slotMap());
+        assertNotSame(sourceMap, slots(targetInventory));
         assertEquals(2, targetInventory.getSizeInventory());
 
         LinkedList<IInventory> retainedList = targetInventory.invList();
-        Tuple2<IInventory, Object>[] retainedMap = targetInventory.slotMap();
+        Object[] retainedMap = slots(targetInventory);
         target.copyFrom(new TileMultipart());
         assertSame(retainedList, targetInventory.invList());
-        assertSame(retainedMap, targetInventory.slotMap());
+        assertSame(retainedMap, slots(targetInventory));
     }
 
     @Test
@@ -79,7 +77,7 @@ class TIInventoryTileFunctionalTest {
 
         tile.clearParts();
         assertTrue(inventory.invList().isEmpty());
-        assertEquals(0, inventory.slotMap().length);
+        assertEquals(0, slots(inventory).length);
         assertTrue(tile.jPartList().isEmpty());
     }
 
@@ -130,8 +128,8 @@ class TIInventoryTileFunctionalTest {
         api.rebuildSlotMap();
 
         assertEquals(3, api.getSizeInventory());
-        assertSame(part, api.slotMap()[2]._1());
-        assertEquals(2, ((Number) api.slotMap()[2]._2()).intValue());
+        assertSame(part, slotInventory(slots(api)[2]));
+        assertEquals(2, slotIndex(slots(api)[2]));
     }
 
     @Test
@@ -150,9 +148,9 @@ class TIInventoryTileFunctionalTest {
 
         assertEquals(4, inventory.getSizeInventory());
         assertEquals(Arrays.asList(first, resized), inventory.invList());
-        assertSame(first, inventory.slotMap()[0]._1());
-        assertSame(resized, inventory.slotMap()[3]._1());
-        assertEquals(2, ((Number) inventory.slotMap()[3]._2()).intValue());
+        assertSame(first, slotInventory(slots(inventory)[0]));
+        assertSame(resized, slotInventory(slots(inventory)[3]));
+        assertEquals(2, slotIndex(slots(inventory)[3]));
         assertEquals(Arrays.asList(first, resized), tile.jPartList());
     }
 
@@ -203,11 +201,11 @@ class TIInventoryTileFunctionalTest {
         assertEquals(2, single.sizeCalls);
         assertEquals(2, large.sizeCalls);
         assertEquals(55, api.getSizeInventory());
-        assertSame(single, api.slotMap()[0]._1());
-        assertEquals(0, api.slotMap()[0]._2());
+        assertSame(single, slotInventory(slots(api)[0]));
+        assertEquals(0, slotIndex(slots(api)[0]));
         for (int slot = 0; slot < 54; slot++) {
-            assertSame(large, api.slotMap()[slot + 1]._1());
-            assertEquals(slot, api.slotMap()[slot + 1]._2());
+            assertSame(large, slotInventory(slots(api)[slot + 1]));
+            assertEquals(slot, slotIndex(slots(api)[slot + 1]));
         }
     }
 
@@ -276,7 +274,7 @@ class TIInventoryTileFunctionalTest {
         for (Class<?> input : traitInputs) {
             traits.set(MultipartMixinFactory.getId(input.getName().replace('.', '/')));
         }
-        return (TileMultipart) MultipartMixinFactory.construct(traits, Nil$.MODULE$);
+        return (TileMultipart) MultipartMixinFactory.construct(traits);
     }
 
     private static TIInventoryTile inventory(TileMultipart tile) {
@@ -440,6 +438,40 @@ class TIInventoryTileFunctionalTest {
             lastExtractSlot = slot;
             lastExtractSide = side;
             return extractResult;
+        }
+    }
+
+    private static Object[] slots(Object tile) {
+        try {
+            for (Class<?> type = tile.getClass(); type != null; type = type.getSuperclass()) {
+                for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                    if (field.getName().endsWith("slotMap")) {
+                        field.setAccessible(true);
+                        return (Object[]) field.get(tile);
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+        throw new AssertionError("No slotMap field on " + tile.getClass());
+    }
+
+    private static IInventory slotInventory(Object entry) {
+        return (IInventory) slotValue(entry, "inventory");
+    }
+
+    private static int slotIndex(Object entry) {
+        return (Integer) slotValue(entry, "slot");
+    }
+
+    private static Object slotValue(Object entry, String name) {
+        try {
+            java.lang.reflect.Method method = entry.getClass().getDeclaredMethod(name);
+            method.setAccessible(true);
+            return method.invoke(entry);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
         }
     }
 }

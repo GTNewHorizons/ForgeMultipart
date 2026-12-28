@@ -27,8 +27,6 @@ import codechicken.multipart.TileMultipart;
 import codechicken.multipart.TileMultipartClient;
 import codechicken.multipart.asm.MultipartMixinFactory;
 import codechicken.multipart.scalatraits.TRandomDisplayTickTile;
-import scala.collection.JavaConversions;
-import scala.collection.immutable.Nil$;
 
 /** Consumer-visible cache and dispatch behavior of the generated client tile traits. */
 class TileMultipartClientFunctionalTest {
@@ -65,7 +63,7 @@ class TileMultipartClientFunctionalTest {
         tile.xCoord = -3;
         tile.yCoord = 7;
         tile.zCoord = 11;
-        tile.partList_$eq(null);
+        tile.setPartList(null);
 
         TileMultipartClient client = (TileMultipartClient) tile;
         invokeUpdateRenderCache(client);
@@ -165,18 +163,18 @@ class TileMultipartClientFunctionalTest {
         int traitId = MultipartMixinFactory.getId(TileMultipartClient.class.getName().replace('.', '/'));
         BitSet traits = new BitSet();
         traits.set(traitId);
-        return (TileMultipart) MultipartMixinFactory.construct(traits, Nil$.MODULE$);
+        return (TileMultipart) MultipartMixinFactory.construct(traits);
     }
 
     private static TileMultipart newRandomDisplayTickTile() {
         BitSet traits = new BitSet();
         traits.set(MultipartMixinFactory.getId(TileMultipartClient.class.getName().replace('.', '/')));
         traits.set(MultipartMixinFactory.getId(TRandomDisplayTickTile.class.getName().replace('.', '/')));
-        return (TileMultipart) MultipartMixinFactory.construct(traits, Nil$.MODULE$);
+        return (TileMultipart) MultipartMixinFactory.construct(traits);
     }
 
     private static void setParts(TileMultipart tile, TMultiPart... parts) {
-        tile.partList_$eq(JavaConversions.asScalaBuffer(Arrays.asList(parts)).toList());
+        tile.setPartList(Arrays.asList(parts));
     }
 
     private static void invokeUpdateRenderCache(TileMultipartClient client) throws Exception {

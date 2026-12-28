@@ -24,7 +24,6 @@ import codechicken.lib.data.MCDataInput;
 import codechicken.lib.packet.PacketCustom;
 import codechicken.lib.vec.BlockCoord;
 import codechicken.multipart.MultiPartRegistry;
-import codechicken.multipart.MultiPartRegistry$;
 import codechicken.multipart.MultiPartRegistry.IPartFactory;
 import codechicken.multipart.MultiPartRegistry.IPartFactory2;
 import codechicken.multipart.TMultiPart;
@@ -33,9 +32,6 @@ import codechicken.multipart.examples.PartRegistrationExample;
 import codechicken.multipart.examples.PartRegistrationExample.ExamplePart;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.common.ModContainer;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
-import scala.runtime.AbstractFunction2;
 
 class PartRegistrationFunctionalTest {
 
@@ -43,9 +39,7 @@ class PartRegistrationFunctionalTest {
 
     private static final List<BiConsumer<IPartFactory2, String[]>> ENTRIES = Arrays.asList(
             (factory, types) -> MultiPartRegistry.registerParts(factory, types),
-            (factory, types) -> MultiPartRegistry$.MODULE$.registerParts(factory, types),
-            (factory, types) -> MultiPartRegistry.registerParts(factory, seq(types)),
-            (factory, types) -> MultiPartRegistry$.MODULE$.registerParts(factory, seq(types)),
+            (factory, types) -> MultiPartRegistry.registerParts(factory, types),
             MultiPartRegistry::registerPartFactory);
     private static final IPartFactory2 FACTORY = new IPartFactory2() {
 
@@ -76,16 +70,7 @@ class PartRegistrationFunctionalTest {
         }
         IPartFactory oldFactory = (name, client) -> new Part(name, client, null, null, -1);
         MultiPartRegistry.registerParts(oldFactory, "test:registration_boolean_static");
-        MultiPartRegistry$.MODULE$.registerParts(oldFactory, "test:registration_boolean_companion");
-        AbstractFunction2<String, Object, TMultiPart> function = new AbstractFunction2<String, Object, TMultiPart>() {
-
-            @Override
-            public TMultiPart apply(String name, Object client) {
-                return oldFactory.createPart(name, (Boolean) client);
-            }
-        };
-        MultiPartRegistry.registerParts(function, seq("test:registration_function_static"));
-        MultiPartRegistry$.MODULE$.registerParts(function, seq("test:registration_function_companion"));
+        MultiPartRegistry.registerParts(oldFactory, "test:registration_boolean_companion");
         for (int i = 0; i < ENTRIES.size(); i++) {
             final int entry = i;
             duplicateFailure = assertThrows(
@@ -198,8 +183,7 @@ class PartRegistrationFunctionalTest {
 
     @Test
     void booleanAndScalaFunctionAdaptersKeepTheSideAndLeavePayloadConsumptionToThePart() {
-        for (String suffix : Arrays
-                .asList("boolean_static", "boolean_companion", "function_static", "function_companion")) {
+        for (String suffix : Arrays.asList("boolean_static", "boolean_companion")) {
             String name = "test:registration_" + suffix;
             Part server = (Part) MultiPartRegistry.loadPart(name, new NBTTagCompound());
             assertFalse(server.client);
@@ -232,18 +216,10 @@ class PartRegistrationFunctionalTest {
                     assertThrows(IllegalStateException.class, () -> entry.accept(null, new String[0])).getMessage());
         }
         assertThrows(IllegalStateException.class, () -> MultiPartRegistry.registerParts(FACTORY, (String[]) null));
-        assertThrows(NullPointerException.class, () -> MultiPartRegistry.registerParts(FACTORY, (Seq<String>) null));
-        assertThrows(
-                NullPointerException.class,
-                () -> MultiPartRegistry$.MODULE$.registerParts(FACTORY, (Seq<String>) null));
     }
 
     private static String type(int index) {
         return "test:registration_" + index;
-    }
-
-    private static Seq<String> seq(String... types) {
-        return JavaConversions.asScalaBuffer(Arrays.asList(types)).toList();
     }
 
     private static PacketCustom packet(TMultiPart part) {

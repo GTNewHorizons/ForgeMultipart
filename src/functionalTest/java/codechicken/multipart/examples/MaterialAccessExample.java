@@ -16,7 +16,7 @@ public final class MaterialAccessExample {
 
     private MaterialAccessExample() {}
 
-    /** Returns the first usable block ID using GuideNH's metadata suffix policy; failures propagate to the caller. */
+    /** Returns the first usable block ID with a suffix for positive metadata; failures propagate to the caller. */
     public static String resolvePrimaryMicroblockId(TileEntity tile) {
         if (!(tile instanceof TileMultipart)) return null;
         for (TMultiPart part : ((TileMultipart) tile).jPartList()) {

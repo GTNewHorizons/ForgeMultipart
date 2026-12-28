@@ -3,11 +3,8 @@ package codechicken.microblock.handler;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
@@ -29,36 +26,19 @@ class MicroblockEventHandlerCharacterizationTest {
                     "drawBlockHighlight(Lnet/minecraftforge/client/event/DrawBlockHighlightEvent;)V",
                     "postTextureStitch(Lnet/minecraftforge/client/event/TextureStitchEvent$Post;)V"));
 
+    /** Forge's event bus only finds public instance methods on a public class. */
     @Test
-    void keepsBothSingletonTypesAndEventDescriptors() throws Exception {
-        assertHandlerType(MicroblockEventHandler.class, true);
-        assertHandlerType(MicroblockEventHandler$.class, false);
-
-        assertEquals(0, MicroblockEventHandler.class.getFields().length);
-        Field module = MicroblockEventHandler$.class.getField("MODULE$");
-        assertSame(MicroblockEventHandler$.class, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertSame(MicroblockEventHandler$.MODULE$, module.get(null));
+    void exposesInstanceEventMethods() {
+        assertTrue(Modifier.isPublic(MicroblockEventHandler.class.getModifiers()));
+        assertEquals(EVENT_METHODS, publicMethodSignatures(MicroblockEventHandler.class));
+        for (Method method : MicroblockEventHandler.class.getDeclaredMethods()) {
+            assertFalse(Modifier.isStatic(method.getModifiers()), method.toString());
+        }
     }
 
     @Test
     void keepsBothClientOnlyEventAnnotations() {
         assertEventAnnotations(MicroblockEventHandler.class);
-        assertEventAnnotations(MicroblockEventHandler$.class);
-    }
-
-    private static void assertHandlerType(Class<?> type, boolean staticMethods) {
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isFinal(type.getModifiers()));
-        assertNull(type.getAnnotation(SideOnly.class));
-        assertEquals(EVENT_METHODS, publicMethodSignatures(type));
-
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                assertEquals(staticMethods, Modifier.isStatic(method.getModifiers()));
-            }
-        }
     }
 
     private static void assertEventAnnotations(Class<?> type) {

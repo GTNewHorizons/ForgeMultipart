@@ -12,13 +12,8 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
-import java.util.TreeSet;
 
 import net.minecraft.block.Block.SoundType;
 import net.minecraft.entity.Entity;
@@ -29,7 +24,6 @@ import net.minecraft.util.IIcon;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.objectweb.asm.Type;
 
 import codechicken.lib.data.MCDataInput;
 import codechicken.lib.data.MCDataOutput;
@@ -39,62 +33,13 @@ import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.microblock.handler.MicroblockProxy;
-import codechicken.multipart.JPartialOcclusion;
-import codechicken.multipart.TCuboidPart;
-import codechicken.multipart.TIconHitEffects;
+import codechicken.microblock.handler.MicroblockProxyState;
 import codechicken.multipart.TMultiPart;
-import codechicken.multipart.TSlottedPart;
 import codechicken.multipart.TileMultipart;
 
 class MicroblockCharacterizationTest {
 
     private static final String MATERIAL_NAME = "test:microblock_base";
-    private static final Set<String> BASE_METHODS = signatures(
-            "$lessinit$greater$default$1()I",
-            "doesTick()Z",
-            "drawBreaking(Lnet/minecraft/client/renderer/RenderBlocks;)V",
-            "explosionResistance(Lnet/minecraft/entity/Entity;)F",
-            "getCollisionBoxes()Ljava/lang/Iterable;",
-            "getDrops()Ljava/lang/Iterable;",
-            "getBrokenColour(ILnet/minecraft/world/IBlockAccess;III)I",
-            "getDrops()Ljava/util/List;",
-            "getIMaterial()Lcodechicken/microblock/MicroMaterialRegistry$IMicroMaterial;",
-            "getLightValue()I",
-            "getMaterial()I",
-            "getShape()I",
-            "getSize()I",
-            "getStrength(Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/entity/player/EntityPlayer;)F",
-            "getSubParts()Ljava/lang/Iterable;",
-            "getType()Ljava/lang/String;",
-            "isTransparent()Z",
-            "itemClassID()I",
-            "load(Lnet/minecraft/nbt/NBTTagCompound;)V",
-            "material()I",
-            "material_$eq(I)V",
-            "microClass()Lcodechicken/microblock/MicroblockClass;",
-            "pickItem(Lnet/minecraft/util/MovingObjectPosition;)Lnet/minecraft/item/ItemStack;",
-            "read(Lcodechicken/lib/data/MCDataInput;)V",
-            "readDesc(Lcodechicken/lib/data/MCDataInput;)V",
-            "save(Lnet/minecraft/nbt/NBTTagCompound;)V",
-            "sendShapeUpdate()V",
-            "setShape(II)V",
-            "shape()B",
-            "shape_$eq(B)V",
-            "writeDesc(Lcodechicken/lib/data/MCDataOutput;)V");
-    private static final Set<String> CLIENT_METHODS = signatures(
-            "addDestroyEffects(Lnet/minecraft/client/particle/EffectRenderer;)V",
-            "addHitEffects(Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/client/particle/EffectRenderer;)V",
-            "getBrokenIcon(I)Lnet/minecraft/util/IIcon;",
-            "getRenderBounds()Lcodechicken/lib/vec/Cuboid6;",
-            "render(Lcodechicken/lib/vec/Vector3;I)V",
-            "renderStatic(Lcodechicken/lib/vec/Vector3;I)Z");
-    private static final Set<String> COMMON_METHODS = signatures(
-            "getPartialOcclusionBoxes()Ljava/util/List;",
-            "getSlot()I",
-            "getSlotMask()I",
-            "itemClassID()I",
-            "microClass()Lcodechicken/microblock/CommonMicroClass;");
-
     private static final TestMaterial MATERIAL = new TestMaterial();
     private static int materialId;
     private static TestMicroClass microClass;
@@ -102,74 +47,14 @@ class MicroblockCharacterizationTest {
     @BeforeAll
     static void registerMaterialAndAllocateClass() throws Exception {
         if (MicroMaterialRegistry.getMaterial(MissingMicroMaterial.key()) == null) {
-            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial$.MODULE$, MissingMicroMaterial.key());
+            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial.INSTANCE, MissingMicroMaterial.key());
         }
         if (MicroMaterialRegistry.getMaterial(MATERIAL_NAME) == null) {
             MicroMaterialRegistry.registerMaterial(MATERIAL, MATERIAL_NAME);
         }
-        MicroMaterialRegistry$.MODULE$.setupIDMap();
+        MicroMaterialRegistry.setupIDMap();
         materialId = MicroMaterialRegistry.materialID(MATERIAL_NAME);
         microClass = allocateInstance(TestMicroClass.class);
-    }
-
-    @Test
-    void keepsTheBaseCompanionAndThreeMixinSurfaces() throws Exception {
-        assertTrue(Modifier.isPublic(Microblock.class.getModifiers()));
-        assertTrue(Modifier.isAbstract(Microblock.class.getModifiers()));
-        assertSame(TMultiPart.class, Microblock.class.getSuperclass());
-        assertArrayEquals(new Class<?>[] { TCuboidPart.class }, Microblock.class.getInterfaces());
-        assertEquals(BASE_METHODS, publicDeclaredMethods(Microblock.class));
-        assertEquals(1, Microblock.class.getDeclaredConstructors().length);
-        assertTrue(Modifier.isPublic(Microblock.class.getDeclaredConstructor(int.class).getModifiers()));
-        assertField(Microblock.class, "material", int.class);
-        assertField(Microblock.class, "shape", byte.class);
-        assertEquals(2, Microblock.class.getDeclaredFields().length);
-
-        assertTrue(Modifier.isFinal(Microblock$.class.getModifiers()));
-        assertEquals(signatures("$lessinit$greater$default$1()I"), publicDeclaredMethods(Microblock$.class));
-        Field module = Microblock$.class.getField("MODULE$");
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertSame(Microblock$.MODULE$, module.get(null));
-        assertEquals(0, Microblock.$lessinit$greater$default$1());
-        assertEquals(0, Microblock$.MODULE$.$lessinit$greater$default$1());
-
-        assertTrait(
-                MicroblockClient.class,
-                new Class<?>[] { TIconHitEffects.class, IMicroMaterialRender.class },
-                CLIENT_METHODS);
-        assertHelper(
-                "codechicken.microblock.MicroblockClient$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/MicroblockClient;)V",
-                        "addDestroyEffects(Lcodechicken/microblock/MicroblockClient;Lnet/minecraft/client/particle/EffectRenderer;)V",
-                        "addHitEffects(Lcodechicken/microblock/MicroblockClient;Lnet/minecraft/util/MovingObjectPosition;Lnet/minecraft/client/particle/EffectRenderer;)V",
-                        "getBrokenIcon(Lcodechicken/microblock/MicroblockClient;I)Lnet/minecraft/util/IIcon;",
-                        "getRenderBounds(Lcodechicken/microblock/MicroblockClient;)Lcodechicken/lib/vec/Cuboid6;",
-                        "renderStatic(Lcodechicken/microblock/MicroblockClient;Lcodechicken/lib/vec/Vector3;I)Z"));
-
-        assertTrait(
-                CommonMicroblock.class,
-                new Class<?>[] { JPartialOcclusion.class, TMicroOcclusion.class, TSlottedPart.class },
-                COMMON_METHODS);
-        assertHelper(
-                "codechicken.microblock.CommonMicroblock$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/CommonMicroblock;)V",
-                        "getPartialOcclusionBoxes(Lcodechicken/microblock/CommonMicroblock;)Ljava/util/List;",
-                        "getSlot(Lcodechicken/microblock/CommonMicroblock;)I",
-                        "getSlotMask(Lcodechicken/microblock/CommonMicroblock;)I",
-                        "itemClassID(Lcodechicken/microblock/CommonMicroblock;)I"));
-
-        assertTrait(
-                CommonMicroblockClient.class,
-                new Class<?>[] { CommonMicroblock.class, MicroblockClient.class, TMicroOcclusionClient.class },
-                signatures("render(Lcodechicken/lib/vec/Vector3;I)V"));
-        assertHelper(
-                "codechicken.microblock.CommonMicroblockClient$class",
-                signatures(
-                        "$init$(Lcodechicken/microblock/CommonMicroblockClient;)V",
-                        "render(Lcodechicken/microblock/CommonMicroblockClient;Lcodechicken/lib/vec/Vector3;I)V"));
     }
 
     @Test
@@ -196,7 +81,7 @@ class MicroblockCharacterizationTest {
 
         ItemMicroPart previous = MicroblockProxy.itemMicro();
         ItemMicroPart item = new ItemMicroPart();
-        MicroblockProxy.itemMicro_$eq(item);
+        MicroblockProxyState.setItemMicro(item);
         try {
             List<ItemStack> drops = part.getDrops();
             assertEquals(3, drops.size());
@@ -207,7 +92,7 @@ class MicroblockCharacterizationTest {
             part.setShape(6, 1);
             assertItem(part.pickItem(null), item, 1, 7 << 8 | 2);
         } finally {
-            MicroblockProxy.itemMicro_$eq(previous);
+            MicroblockProxyState.setItemMicro(previous);
         }
 
         part.setShape(8, 15);
@@ -265,7 +150,7 @@ class MicroblockCharacterizationTest {
         assertEquals(1, part.shapeWrites);
         ItemMicroPart previous = MicroblockProxy.itemMicro();
         ItemMicroPart item = new ItemMicroPart();
-        MicroblockProxy.itemMicro_$eq(item);
+        MicroblockProxyState.setItemMicro(item);
         try {
             List<ItemStack> drops = part.getDrops();
             assertEquals(3, drops.size());
@@ -275,7 +160,7 @@ class MicroblockCharacterizationTest {
             part.setShape(6, 1);
             assertItem(part.pickItem(null), item, 1, 7 << 8 | 2);
         } finally {
-            MicroblockProxy.itemMicro_$eq(previous);
+            MicroblockProxyState.setItemMicro(previous);
         }
         part.setShape(8, 15);
         assertEquals(-8, part.getSize());
@@ -327,28 +212,6 @@ class MicroblockCharacterizationTest {
         assertSame(part, tile.changedPart);
     }
 
-    private static void assertTrait(Class<?> type, Class<?>[] interfaces, Set<String> methods) {
-        assertTrue(type.isInterface());
-        assertArrayEquals(interfaces, type.getInterfaces());
-        assertEquals(methods, publicDeclaredMethods(type));
-    }
-
-    private static void assertHelper(String name, Set<String> methods) throws Exception {
-        Class<?> type = Class.forName(name);
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isAbstract(type.getModifiers()));
-        assertSame(Object.class, type.getSuperclass());
-        assertEquals(methods, publicDeclaredMethods(type));
-    }
-
-    private static void assertField(Class<?> owner, String name, Class<?> type) throws Exception {
-        Field field = owner.getDeclaredField(name);
-        assertSame(type, field.getType());
-        assertTrue(Modifier.isPrivate(field.getModifiers()));
-        assertFalse(Modifier.isFinal(field.getModifiers()));
-        assertFalse(Modifier.isStatic(field.getModifiers()));
-    }
-
     private static void assertItem(ItemStack stack, ItemMicroPart item, int amount, int damage) {
         assertSame(item, stack.getItem());
         assertEquals(amount, stack.stackSize);
@@ -371,20 +234,6 @@ class MicroblockCharacterizationTest {
                     }
                     throw new AssertionError("Unexpected read method: " + method.getName());
                 });
-    }
-
-    private static Set<String> signatures(String... values) {
-        return new TreeSet<>(Arrays.asList(values));
-    }
-
-    private static Set<String> publicDeclaredMethods(Class<?> type) {
-        Set<String> methods = new TreeSet<>();
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                methods.add(method.getName() + Type.getMethodDescriptor(method));
-            }
-        }
-        return methods;
     }
 
     @SuppressWarnings("unchecked")
@@ -461,13 +310,13 @@ class MicroblockCharacterizationTest {
         }
 
         @Override
-        public Class<? extends Microblock> baseTrait() {
-            return TestMicroblock.class;
+        public String baseTrait() {
+            return "codechicken.microblock.MicroblockCharacterizationTest$TestMicroblock";
         }
 
         @Override
-        public Class<? extends MicroblockClient> clientTrait() {
-            return MicroblockClient.class;
+        public String clientTrait() {
+            return "codechicken.microblock.MicroblockClientTrait";
         }
 
         @Override

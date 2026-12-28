@@ -1,0 +1,63 @@
+package codechicken.microblock;
+
+import java.util.Collections;
+import java.util.List;
+
+import net.minecraft.init.Blocks;
+import net.minecraft.util.IIcon;
+
+import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Vector3;
+import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
+
+/** Implementation behind the common microblock traits. */
+final class MicroblockTraitLogic {
+
+    private MicroblockTraitLogic() {}
+
+    static IIcon getBrokenIcon(MicroblockClient part, int side) {
+        IMicroMaterial material = ((Microblock) part).getIMaterial();
+        return material == null ? Blocks.stone.getIcon(0, 0) : material.getBreakingIcon(side);
+    }
+
+    static boolean renderStatic(MicroblockClient part, Vector3 pos, int pass) {
+        if (((Microblock) part).getIMaterial().canRenderInPass(pass)) {
+            part.render(pos, pass);
+            return true;
+        }
+        return false;
+    }
+
+    static Cuboid6 getRenderBounds(MicroblockClient part) {
+        return part.getBounds();
+    }
+
+    static void render(CommonMicroblockClient part, Vector3 pos, int pass) {
+        if (pass < 0) {
+            MicroblockRender.renderCuboid(pos, ((Microblock) part).getIMaterial(), pass, part.getBounds(), 0);
+        } else {
+            MicroblockRender.renderCuboid(
+                    pos,
+                    ((Microblock) part).getIMaterial(),
+                    pass,
+                    part.renderBounds(),
+                    part.renderMask());
+        }
+    }
+
+    static int getSlot(CommonMicroblock part) {
+        return ((Microblock) part).getShape();
+    }
+
+    static int getSlotMask(CommonMicroblock part) {
+        return 1 << part.getSlot();
+    }
+
+    static List<Cuboid6> getPartialOcclusionBoxes(CommonMicroblock part) {
+        return Collections.singletonList(part.getBounds());
+    }
+
+    static int itemClassID(CommonMicroblock part) {
+        return part.microClass().getClassId();
+    }
+}

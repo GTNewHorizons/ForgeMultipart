@@ -12,6 +12,7 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.Map;
 
 import net.minecraft.launchwrapper.LaunchClassLoader;
 
@@ -22,11 +23,8 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Type;
 
 import codechicken.multipart.asm.ASMMixinCompiler;
-import codechicken.multipart.asm.ASMMixinCompiler$;
 import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo;
-import codechicken.multipart.asm.DebugPrinter$;
-import scala.collection.JavaConversions;
-import scala.collection.mutable.Map;
+import codechicken.multipart.asm.DebugPrinter;
 
 class ClassDefinitionFunctionalTest {
 
@@ -39,17 +37,17 @@ class ClassDefinitionFunctionalTest {
             String alias = NAME + "Alias", dotted = alias.replace('/', '.');
             state.info.put(alias, null);
             state.info.put(dotted, null);
-            state.debug.setBoolean(state.printer, true);
+            state.debug.setBoolean(null, true);
             byte[] bytes = definition(NAME, 7, true);
             Class<?> defined = ASMMixinCompiler.define(dotted, bytes);
             assertEquals(NAME.replace('/', '.'), defined.getName());
             assertSame(state.loader, defined.getClassLoader());
             assertSame(defined, state.loader.loaded(defined.getName()));
-            assertSame(bytes, state.bytes.apply(alias));
-            assertFalse(state.bytes.contains(dotted));
-            assertFalse(state.info.contains(alias));
-            assertTrue(state.info.contains(dotted));
-            assertEquals(NAME, state.compiler.classNode(alias).name);
+            assertSame(bytes, state.bytes.get(alias));
+            assertFalse(state.bytes.containsKey(dotted));
+            assertFalse(state.info.containsKey(alias));
+            assertTrue(state.info.containsKey(dotted));
+            assertEquals(NAME, ASMMixinCompiler.classNode(alias).name);
             assertEquals(state.oldUsed + bytes.length, state.used());
             assertNull(System.getProperty(MARKER));
             String dump = new String(Files.readAllBytes(state.dump(alias)), java.nio.charset.StandardCharsets.UTF_8);
@@ -63,15 +61,15 @@ class ClassDefinitionFunctionalTest {
     void duplicateDefinitionsStayReflectionWrappedAfterReplacingCachesAndCountingBytes() throws Exception {
         try (State state = new State()) {
             byte[] first = definition(NAME, 7, false), second = definition(NAME, 9, false);
-            Class<?> defined = state.compiler.define(NAME, first);
+            Class<?> defined = ASMMixinCompiler.define(NAME, first);
             state.info.put(NAME, null);
             InvocationTargetException thrown = assertThrows(
                     InvocationTargetException.class,
-                    () -> state.compiler.define(NAME, second));
+                    () -> ASMMixinCompiler.define(NAME, second));
             assertInstanceOf(LinkageError.class, thrown.getCause());
             assertTrue(thrown.getCause().getMessage().contains("duplicate"));
-            assertSame(second, state.bytes.apply(NAME));
-            assertFalse(state.info.contains(NAME));
+            assertSame(second, state.bytes.get(NAME));
+            assertFalse(state.info.containsKey(NAME));
             assertEquals(state.oldUsed + first.length + second.length, state.used());
             assertSame(defined, state.loader.loaded(NAME.replace('/', '.')));
             assertEquals(7, defined.getMethod("value").invoke(null));
@@ -85,10 +83,10 @@ class ClassDefinitionFunctionalTest {
             state.info.put(NAME, null);
             InvocationTargetException thrown = assertThrows(
                     InvocationTargetException.class,
-                    () -> state.compiler.define(NAME, malformed));
+                    () -> ASMMixinCompiler.define(NAME, malformed));
             assertInstanceOf(ClassFormatError.class, thrown.getCause());
-            assertSame(malformed, state.bytes.apply(NAME));
-            assertFalse(state.info.contains(NAME));
+            assertSame(malformed, state.bytes.get(NAME));
+            assertFalse(state.info.containsKey(NAME));
             assertEquals(state.oldUsed + malformed.length, state.used());
             assertNull(state.loader.loaded(NAME.replace('/', '.')));
         }
@@ -98,10 +96,10 @@ class ClassDefinitionFunctionalTest {
     void nullBytesArePublishedBeforeAccountingFails() throws Exception {
         try (State state = new State()) {
             state.info.put(NAME, null);
-            assertThrows(NullPointerException.class, () -> state.compiler.define(NAME, null));
-            assertTrue(state.bytes.get(NAME).isDefined());
-            assertNull(state.bytes.apply(NAME));
-            assertFalse(state.info.contains(NAME));
+            assertThrows(NullPointerException.class, () -> ASMMixinCompiler.define(NAME, null));
+            assertTrue(state.bytes.containsKey(NAME));
+            assertNull(state.bytes.get(NAME));
+            assertFalse(state.info.containsKey(NAME));
             assertEquals(state.oldUsed, state.used());
             assertNull(state.loader.loaded(NAME.replace('/', '.')));
         }
@@ -111,16 +109,16 @@ class ClassDefinitionFunctionalTest {
     void nullNamesAreAcceptedWithoutDumpsButFailBeforeAccountingWhenDumpsAreEnabled() throws Exception {
         try (State state = new State()) {
             byte[] bytes = definition(NAME, 7, false);
-            Class<?> defined = state.compiler.define(null, bytes);
+            Class<?> defined = ASMMixinCompiler.define(null, bytes);
             assertEquals(NAME.replace('/', '.'), defined.getName());
-            assertSame(bytes, state.bytes.apply(null));
+            assertSame(bytes, state.bytes.get(null));
             int counted = state.used();
-            state.debug.setBoolean(state.printer, true);
+            state.debug.setBoolean(null, true);
             byte[] second = definition(NAME + "Other", 9, false);
             state.info.put(null, null);
-            assertThrows(NullPointerException.class, () -> state.compiler.define(null, second));
-            assertSame(second, state.bytes.apply(null));
-            assertFalse(state.info.contains(null));
+            assertThrows(NullPointerException.class, () -> ASMMixinCompiler.define(null, second));
+            assertSame(second, state.bytes.get(null));
+            assertFalse(state.info.containsKey(null));
             assertEquals(counted, state.used());
             assertNull(state.loader.loaded((NAME + "Other").replace('/', '.')));
         }
@@ -132,15 +130,15 @@ class ClassDefinitionFunctionalTest {
             Path blocked = state.dump(NAME);
             Files.createDirectory(blocked);
             try {
-                state.debug.setBoolean(state.printer, true);
+                state.debug.setBoolean(null, true);
                 state.info.put(NAME, null);
                 byte[] bytes = definition(NAME, 7, false);
                 RuntimeException thrown = assertThrows(
                         RuntimeException.class,
-                        () -> state.compiler.define(NAME, bytes));
+                        () -> ASMMixinCompiler.define(NAME, bytes));
                 assertInstanceOf(IOException.class, thrown.getCause());
-                assertSame(bytes, state.bytes.apply(NAME));
-                assertFalse(state.info.contains(NAME));
+                assertSame(bytes, state.bytes.get(NAME));
+                assertFalse(state.info.containsKey(NAME));
                 assertEquals(state.oldUsed, state.used());
                 assertNull(state.loader.loaded(NAME.replace('/', '.')));
             } finally {
@@ -153,9 +151,9 @@ class ClassDefinitionFunctionalTest {
     void accountingFailuresEscapeBeforeTheDuplicateErrorHandler() throws Exception {
         try (State state = new State()) {
             LinkageError failure = new LinkageError("duplicate accounting failure");
-            state.counter.setInt(state.printer, 15999);
+            state.counter.setInt(null, 15999);
             state.logger.set(
-                    state.printer,
+                    null,
                     Proxy.newProxyInstance(
                             Logger.class.getClassLoader(),
                             new Class<?>[] { Logger.class },
@@ -164,8 +162,8 @@ class ClassDefinitionFunctionalTest {
                                 throw failure;
                             }));
             byte[] bytes = definition(NAME, 7, false);
-            assertSame(failure, assertThrows(LinkageError.class, () -> state.compiler.define(NAME, bytes)));
-            assertSame(bytes, state.bytes.apply(NAME));
+            assertSame(failure, assertThrows(LinkageError.class, () -> ASMMixinCompiler.define(NAME, bytes)));
+            assertSame(bytes, state.bytes.get(NAME));
             assertEquals(15999, state.used());
             assertNull(state.loader.loaded(NAME.replace('/', '.')));
         }
@@ -176,8 +174,8 @@ class ClassDefinitionFunctionalTest {
         try (State state = new State()) {
             state.originalDefine.setAccessible(false);
             byte[] bytes = definition(NAME, 7, false);
-            assertThrows(IllegalAccessException.class, () -> state.compiler.define(NAME, bytes));
-            assertSame(bytes, state.bytes.apply(NAME));
+            assertThrows(IllegalAccessException.class, () -> ASMMixinCompiler.define(NAME, bytes));
+            assertSame(bytes, state.bytes.get(NAME));
             assertEquals(state.oldUsed + bytes.length, state.used());
             assertNull(state.loader.loaded(NAME.replace('/', '.')));
         }
@@ -191,14 +189,14 @@ class ClassDefinitionFunctionalTest {
             String dotted = NAME.replace('/', '.');
             IllegalStateException thrown = assertThrows(
                     IllegalStateException.class,
-                    () -> state.compiler.define(dotted, bytes));
+                    () -> ASMMixinCompiler.define(dotted, bytes));
             assertEquals(
                     "class with name: " + dotted
                             + " already loaded. Do not reference your java mixin classes before registering",
                     thrown.getMessage());
             assertInstanceOf(LinkageError.class, thrown.getCause());
             assertEquals("prefix duplicate suffix", thrown.getCause().getMessage());
-            assertSame(bytes, state.bytes.apply(NAME));
+            assertSame(bytes, state.bytes.get(NAME));
             assertEquals(state.oldUsed + bytes.length, state.used());
         }
     }
@@ -210,12 +208,12 @@ class ClassDefinitionFunctionalTest {
                 state.directFailure(message);
                 byte[] bytes = definition(NAME, 7, false);
                 if (message == null) {
-                    assertThrows(NullPointerException.class, () -> state.compiler.define(NAME, bytes));
+                    assertThrows(NullPointerException.class, () -> ASMMixinCompiler.define(NAME, bytes));
                 } else {
-                    LinkageError thrown = assertThrows(LinkageError.class, () -> state.compiler.define(NAME, bytes));
+                    LinkageError thrown = assertThrows(LinkageError.class, () -> ASMMixinCompiler.define(NAME, bytes));
                     assertEquals(message, thrown.getMessage());
                 }
-                assertSame(bytes, state.bytes.apply(NAME));
+                assertSame(bytes, state.bytes.get(NAME));
                 assertEquals(state.oldUsed + bytes.length, state.used());
             }
         }
@@ -273,38 +271,36 @@ class ClassDefinitionFunctionalTest {
 
     private static class State implements AutoCloseable {
 
-        final ASMMixinCompiler$ compiler = ASMMixinCompiler$.MODULE$;
-        final DebugPrinter$ printer = DebugPrinter$.MODULE$;
-        final Field cl = field(ASMMixinCompiler$.class, "cl");
-        final Object oldLoader = cl.get(compiler);
+        final Field cl = field(ASMMixinCompiler.class, "cl");
+        final Object oldLoader = cl.get(null);
         final DefinitionLoader loader = new DefinitionLoader();
-        final Field define = field(ASMMixinCompiler$.class, "m_defineClass");
-        final Method originalDefine = compiler.m_defineClass();
+        final Field define = field(ASMMixinCompiler.class, "m_defineClass");
+        final Method originalDefine = ASMMixinCompiler.m_defineClass();
         final boolean oldAccessible = originalDefine.isAccessible();
-        final Field debug = field(DebugPrinter$.class, "debug");
-        final boolean oldDebug = printer.debug();
-        final Field counter = field(DebugPrinter$.class, "permGenUsed");
+        final Field debug = field(DebugPrinter.class, "debug");
+        final boolean oldDebug = DebugPrinter.debug();
+        final Field counter = field(DebugPrinter.class, "permGenUsed");
         final int oldUsed = used();
-        final Field logger = field(DebugPrinter$.class, "logger");
-        final Object oldLogger = printer.logger();
+        final Field logger = field(DebugPrinter.class, "logger");
+        final Object oldLogger = DebugPrinter.logger();
         final Map<String, byte[]> bytes = cache("traitByteMap");
         final Map<String, ClassInfo> info = cache("infoCache");
-        final java.util.Map<String, byte[]> oldBytes = new HashMap<>(JavaConversions.mapAsJavaMap(bytes));
-        final java.util.Map<String, ClassInfo> oldInfo = new HashMap<>(JavaConversions.mapAsJavaMap(info));
+        final Map<String, byte[]> oldBytes = new HashMap<>(bytes);
+        final Map<String, ClassInfo> oldInfo = new HashMap<>(info);
         final String oldMarker = System.getProperty(MARKER);
 
         State() throws Exception {
-            cl.set(compiler, loader);
-            debug.setBoolean(printer, false);
+            cl.set(null, loader);
+            debug.setBoolean(null, false);
             System.clearProperty(MARKER);
         }
 
         int used() throws Exception {
-            return counter.getInt(printer);
+            return counter.getInt(null);
         }
 
         Path dump(String name) {
-            return printer.dir().toPath().resolve(name.replace('/', '#') + ".txt");
+            return DebugPrinter.dir().toPath().resolve(name.replace('/', '#') + ".txt");
         }
 
         void directFailure(String message) throws Exception {
@@ -330,23 +326,23 @@ class ClassDefinitionFunctionalTest {
             method.visitEnd();
             writer.visitEnd();
             define.set(
-                    compiler,
+                    null,
                     loader.install(writer.toByteArray()).getMethod("define", byte[].class, int.class, int.class));
         }
 
         @SuppressWarnings("unchecked")
         private <T> Map<String, T> cache(String name) throws Exception {
-            return (Map<String, T>) field(ASMMixinCompiler$.class, name).get(compiler);
+            return (Map<String, T>) field(ASMMixinCompiler.class, name).get(null);
         }
 
         @Override
         public void close() throws Exception {
-            cl.set(compiler, oldLoader);
-            define.set(compiler, originalDefine);
+            cl.set(null, oldLoader);
+            define.set(null, originalDefine);
             originalDefine.setAccessible(oldAccessible);
-            debug.setBoolean(printer, oldDebug);
-            counter.setInt(printer, oldUsed);
-            logger.set(printer, oldLogger);
+            debug.setBoolean(null, oldDebug);
+            counter.setInt(null, oldUsed);
+            logger.set(null, oldLogger);
             bytes.clear();
             oldBytes.forEach(bytes::put);
             info.clear();

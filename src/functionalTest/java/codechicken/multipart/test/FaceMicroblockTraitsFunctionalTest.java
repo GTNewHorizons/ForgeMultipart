@@ -10,22 +10,19 @@ import org.junit.jupiter.api.Test;
 
 import codechicken.lib.vec.Cuboid6;
 import codechicken.microblock.FaceMicroClass;
-import codechicken.microblock.FaceMicroClass$;
 import codechicken.microblock.FaceMicroblock;
-import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockGenerator;
-import scala.Tuple2;
 
 class FaceMicroblockTraitsFunctionalTest {
 
     @Test
     void generatedFaceSelectsFactoryBoundsForEverySupportedShape() {
-        Microblock part = MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false);
+        Microblock part = MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false);
         FaceMicroblock face = (FaceMicroblock) part;
-        assertSame(FaceMicroClass$.MODULE$, face.microClass());
-        assertSame(FaceMicroClass$.MODULE$, part.microClass());
+        assertSame(FaceMicroClass.INSTANCE, face.microClass());
+        assertSame(FaceMicroClass.INSTANCE, part.microClass());
         for (int size = 1; size <= 7; size++) {
             for (int side = 0; side < 6; side++) {
                 part.setShape(size, side);
@@ -44,8 +41,8 @@ class FaceMicroblockTraitsFunctionalTest {
     }
 
     @Test
-    void boundsLookupKeepsSignedIndexingNullEntriesAndLiveArrayReplacement() {
-        Microblock part = MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false);
+    void boundsIndexTheSharedArrayWithTheSignedShape() {
+        Microblock part = MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false);
         FaceMicroblock face = (FaceMicroblock) part;
         part.shape_$eq((byte) 0);
         assertNull(face.getBounds());
@@ -55,30 +52,15 @@ class FaceMicroblockTraitsFunctionalTest {
             part.shape_$eq((byte) shape);
             assertThrows(ArrayIndexOutOfBoundsException.class, face::getBounds);
         }
-        Cuboid6[] original = FaceMicroClass.aBounds();
-        Cuboid6[] replacement = new Cuboid6[256];
-        Cuboid6 sentinel = new Cuboid6(0.2, 0.3, 0.4, 0.5, 0.6, 0.7);
-        replacement[35] = sentinel;
         part.shape_$eq((byte) 35);
-        try {
-            FaceMicroClass.aBounds_$eq(replacement);
-            assertSame(sentinel, face.getBounds());
-            replacement[35] = null;
-            assertNull(face.getBounds());
-            FaceMicroClass.aBounds_$eq(new Cuboid6[1]);
-            assertThrows(ArrayIndexOutOfBoundsException.class, face::getBounds);
-        } finally {
-            FaceMicroClass.aBounds_$eq(original);
-        }
-        assertSame(original[35], face.getBounds());
+        assertSame(FaceMicroClass.aBounds()[35], face.getBounds());
     }
 
     @Test
     void solidityDelegatesToCurrentMaterialAndIgnoresTheSide() {
-        Microblock part = MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false);
+        Microblock part = MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false);
         FaceMicroblock face = (FaceMicroblock) part;
-        Tuple2<String, IMicroMaterial>[] materials = MicroMaterialRegistry.getIdMap();
-        Tuple2<String, IMicroMaterial> original = materials[0];
+        MaterialMapOverride materials = new MaterialMapOverride();
         AtomicBoolean solid = new AtomicBoolean();
         AtomicInteger calls = new AtomicInteger();
         IMicroMaterial material = (IMicroMaterial) Proxy.newProxyInstance(
@@ -90,16 +72,16 @@ class FaceMicroblockTraitsFunctionalTest {
                     return solid.get();
                 });
         try {
-            materials[0] = new Tuple2<>(original._1(), material);
+            materials.set(0, material);
             for (boolean value : new boolean[] { false, true }) {
                 solid.set(value);
                 for (int side : new int[] { -1, 0, 1, 2, 3, 4, 5, 6 }) assertEquals(value, face.solid(side));
             }
             assertEquals(16, calls.get());
-            materials[0] = new Tuple2<>(original._1(), null);
+            materials.set(0, null);
             assertThrows(NullPointerException.class, () -> face.solid(0));
         } finally {
-            materials[0] = original;
+            materials.restore();
         }
     }
 }

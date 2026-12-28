@@ -21,7 +21,6 @@ import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TSlottedPart;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.scalatraits.TSlottedTile;
-import scala.collection.JavaConversions;
 
 /** Consumer-visible multipart ordering and lifecycle behavior that requires a real world and generated tile. */
 class TileMultipartLifecycleFunctionalTest {
@@ -162,7 +161,7 @@ class TileMultipartLifecycleFunctionalTest {
 
     @Test
     void legacyLoadingRebuildsGeneratedSlotsAndNotifiesAfterBinding() {
-        checkLoading((tile, parts) -> tile.loadParts(JavaConversions.asScalaBuffer(parts).toList()));
+        checkLoading((tile, parts) -> tile.loadPartList(parts));
     }
 
     @Test

@@ -8,6 +8,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.net.URL;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 
 import net.minecraft.launchwrapper.LaunchClassLoader;
@@ -17,26 +18,23 @@ import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 
-import codechicken.multipart.asm.ASMMixinCompiler$;
+import codechicken.multipart.asm.ASMMixinCompiler;
 import codechicken.multipart.asm.ASMMixinCompiler.ClassInfo;
 import codechicken.multipart.asm.ASMMixinCompiler.MixinInfo;
-import scala.collection.JavaConversions;
-import scala.collection.mutable.Map;
 
 class ASMMixinCompilerStartupFunctionalTest {
 
-    private static final ASMMixinCompiler$ COMPILER = ASMMixinCompiler$.MODULE$;
     private static final String PREFIX = "codechicken/multipart/test/bootstrap/";
 
     @Test
     void bindsTheCompilerToItsActualForgeLaunchClassLoader() {
-        assertSame(ASMMixinCompiler$.class.getClassLoader(), COMPILER.cl());
-        assertInstanceOf(LaunchClassLoader.class, COMPILER.cl());
+        assertSame(ASMMixinCompiler.class.getClassLoader(), ASMMixinCompiler.cl());
+        assertInstanceOf(LaunchClassLoader.class, ASMMixinCompiler.cl());
     }
 
     @Test
     void resolvesAndOpensTheExactJdkAndLaunchWrapperMembers() {
-        Method define = COMPILER.m_defineClass();
+        Method define = ASMMixinCompiler.m_defineClass();
         assertEquals(ClassLoader.class, define.getDeclaringClass());
         assertEquals("defineClass", define.getName());
         assertArrayEquals(new Class<?>[] { byte[].class, int.class, int.class }, define.getParameterTypes());
@@ -44,7 +42,7 @@ class ASMMixinCompilerStartupFunctionalTest {
         assertTrue(Modifier.isFinal(define.getModifiers()));
         assertTrue(define.isAccessible());
 
-        Method transform = COMPILER.m_runTransformers();
+        Method transform = ASMMixinCompiler.m_runTransformers();
         assertEquals(LaunchClassLoader.class, transform.getDeclaringClass());
         assertEquals("runTransformers", transform.getName());
         assertArrayEquals(new Class<?>[] { String.class, String.class, byte[].class }, transform.getParameterTypes());
@@ -52,7 +50,7 @@ class ASMMixinCompilerStartupFunctionalTest {
         assertTrue(Modifier.isPrivate(transform.getModifiers()));
         assertTrue(transform.isAccessible());
 
-        Field exclusions = COMPILER.f_transformerExceptions();
+        Field exclusions = ASMMixinCompiler.f_transformerExceptions();
         assertEquals(LaunchClassLoader.class, exclusions.getDeclaringClass());
         assertEquals("transformerExceptions", exclusions.getName());
         assertEquals(Set.class, exclusions.getType());
@@ -64,7 +62,7 @@ class ASMMixinCompilerStartupFunctionalTest {
     void openedDefineMethodDefinesExecutableBytesOnAnIndependentLoader() throws Exception {
         byte[] bytes = executable(PREFIX + "Defined", 73);
         try (LaunchClassLoader loader = new LaunchClassLoader(new URL[0])) {
-            Class<?> defined = (Class<?>) COMPILER.m_defineClass().invoke(loader, bytes, 0, bytes.length);
+            Class<?> defined = (Class<?>) ASMMixinCompiler.m_defineClass().invoke(loader, bytes, 0, bytes.length);
             assertSame(loader, defined.getClassLoader());
             assertEquals(PREFIX.replace('/', '.') + "Defined", defined.getName());
             assertEquals(73, defined.getMethod("value").invoke(null));
@@ -75,7 +73,7 @@ class ASMMixinCompilerStartupFunctionalTest {
     void openedTransformerMethodUsesTheReceiverLoaderAndPreservesBytesWithNoTransformers() throws Exception {
         byte[] bytes = executable(PREFIX + "Transformed", 29);
         try (LaunchClassLoader loader = new LaunchClassLoader(new URL[0])) {
-            byte[] transformed = (byte[]) COMPILER.m_runTransformers().invoke(
+            byte[] transformed = (byte[]) ASMMixinCompiler.m_runTransformers().invoke(
                     loader,
                     PREFIX.replace('/', '.') + "Transformed",
                     PREFIX.replace('/', '.') + "Transformed",
@@ -88,17 +86,17 @@ class ASMMixinCompilerStartupFunctionalTest {
 
     @Test
     void openedTransformerExceptionFieldIsTheLiveSetUsedByTheCompilerLoader() throws Exception {
-        Field exclusions = COMPILER.f_transformerExceptions();
+        Field exclusions = ASMMixinCompiler.f_transformerExceptions();
         @SuppressWarnings("unchecked")
-        Set<String> value = (Set<String>) exclusions.get(COMPILER.cl());
+        Set<String> value = (Set<String>) exclusions.get(ASMMixinCompiler.cl());
         Field direct = LaunchClassLoader.class.getDeclaredField("transformerExceptions");
         direct.setAccessible(true);
-        assertSame(direct.get(COMPILER.cl()), value);
+        assertSame(direct.get(ASMMixinCompiler.cl()), value);
         String marker = PREFIX.replace('/', '.') + "excluded";
         boolean present = value.contains(marker);
         try {
             value.add(marker);
-            assertTrue(((Set<?>) direct.get(COMPILER.cl())).contains(marker));
+            assertTrue(((Set<?>) direct.get(ASMMixinCompiler.cl())).contains(marker));
         } finally {
             if (!present) value.remove(marker);
         }
@@ -109,23 +107,23 @@ class ASMMixinCompilerStartupFunctionalTest {
         Map<String, byte[]> bytes = map("traitByteMap");
         Map<String, MixinInfo> mixins = map("mixinMap");
         Map<String, ClassInfo> info = map("infoCache");
-        assertEquals("scala.collection.mutable.HashMap", bytes.getClass().getName());
+        assertEquals("java.util.HashMap", bytes.getClass().getName());
         assertEquals(bytes.getClass(), mixins.getClass());
         assertEquals(bytes.getClass(), info.getClass());
         assertNotSame(bytes, mixins);
         assertNotSame(bytes, info);
         assertNotSame(mixins, info);
 
-        java.util.Map<String, byte[]> oldBytes = new HashMap<>(JavaConversions.mapAsJavaMap(bytes));
-        java.util.Map<String, MixinInfo> oldMixins = new HashMap<>(JavaConversions.mapAsJavaMap(mixins));
-        java.util.Map<String, ClassInfo> oldInfo = new HashMap<>(JavaConversions.mapAsJavaMap(info));
+        Map<String, byte[]> oldBytes = new HashMap<>(bytes);
+        Map<String, MixinInfo> oldMixins = new HashMap<>(mixins);
+        Map<String, ClassInfo> oldInfo = new HashMap<>(info);
         try {
             String key = PREFIX + "independent";
             bytes.put(key, new byte[] { 1 });
-            assertFalse(mixins.contains(key));
-            assertFalse(info.contains(key));
+            assertFalse(mixins.containsKey(key));
+            assertFalse(info.containsKey(key));
             mixins.put(key, null);
-            assertFalse(info.contains(key));
+            assertFalse(info.containsKey(key));
         } finally {
             bytes.clear();
             oldBytes.forEach(bytes::put);
@@ -138,7 +136,7 @@ class ASMMixinCompilerStartupFunctionalTest {
 
     @Test
     void sanityCheckerBytesAreAvailableThroughTheInitializedCompilerPath() throws Exception {
-        byte[] bytes = COMPILER.getBytes("cpw/mods/fml/common/asm/FMLSanityChecker");
+        byte[] bytes = ASMMixinCompiler.getBytes("cpw/mods/fml/common/asm/FMLSanityChecker");
         assertNotNull(bytes);
         ClassReader reader = new ClassReader(bytes);
         assertEquals("cpw/mods/fml/common/asm/FMLSanityChecker", reader.getClassName());
@@ -160,8 +158,8 @@ class ASMMixinCompilerStartupFunctionalTest {
 
     @SuppressWarnings("unchecked")
     private static <T> Map<String, T> map(String name) throws Exception {
-        Field field = ASMMixinCompiler$.class.getDeclaredField(name);
+        Field field = ASMMixinCompiler.class.getDeclaredField(name);
         field.setAccessible(true);
-        return (Map<String, T>) field.get(COMPILER);
+        return (Map<String, T>) field.get(null);
     }
 }

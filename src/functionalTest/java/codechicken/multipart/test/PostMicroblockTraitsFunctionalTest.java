@@ -17,12 +17,11 @@ import codechicken.lib.data.MCDataInput;
 import codechicken.lib.data.MCDataOutputWrapper;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.microblock.EdgeMicroClass;
-import codechicken.microblock.FaceMicroClass$;
+import codechicken.microblock.FaceMicroClass;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockGenerator;
 import codechicken.microblock.PostMicroClass;
-import codechicken.microblock.PostMicroClass$;
 import codechicken.microblock.PostMicroblock;
 
 class PostMicroblockTraitsFunctionalTest {
@@ -31,8 +30,8 @@ class PostMicroblockTraitsFunctionalTest {
     void generatedPostsKeepAllNineBoundsTorchSupportAndEdgeItems() {
         Microblock part = createPost();
         PostMicroblock post = (PostMicroblock) part;
-        assertSame(PostMicroClass$.MODULE$, post.microClass());
-        assertSame(PostMicroClass$.MODULE$, part.microClass());
+        assertSame(PostMicroClass.INSTANCE, post.microClass());
+        assertSame(PostMicroClass.INSTANCE, part.microClass());
         assertEquals("mcr_post", part.getType());
         assertEquals(0.5F, post.getResistanceFactor());
         assertFalse(post.allowCompleteOcclusion());
@@ -68,7 +67,7 @@ class PostMicroblockTraitsFunctionalTest {
     }
 
     @Test
-    void boundsKeepSignedIndexFailuresAndLiveArrayReplacement() {
+    void boundsIndexTheSharedArrayWithTheSignedShape() {
         Microblock part = createPost();
         for (int shape : new int[] { 0, 16, 35, 127 }) {
             part.shape_$eq((byte) shape);
@@ -78,24 +77,8 @@ class PostMicroblockTraitsFunctionalTest {
             part.shape_$eq((byte) shape);
             assertThrows(ArrayIndexOutOfBoundsException.class, part::getBounds);
         }
-        Cuboid6[] original = PostMicroClass.aBounds();
-        Cuboid6[] replacement = new Cuboid6[256];
-        Cuboid6 sentinel = new Cuboid6(0.1, 0.2, 0.3, 0.4, 0.5, 0.6);
-        replacement[65] = sentinel;
         part.setShape(4, 1);
-        try {
-            PostMicroClass.aBounds_$eq(replacement);
-            assertSame(sentinel, part.getBounds());
-            replacement[65] = null;
-            assertNull(part.getBounds());
-            PostMicroClass.aBounds_$eq(new Cuboid6[1]);
-            assertThrows(ArrayIndexOutOfBoundsException.class, part::getBounds);
-            PostMicroClass.aBounds_$eq(null);
-            assertThrows(NullPointerException.class, part::getBounds);
-        } finally {
-            PostMicroClass.aBounds_$eq(original);
-        }
-        assertSame(original[65], part.getBounds());
+        assertSame(PostMicroClass.aBounds()[65], part.getBounds());
     }
 
     @Test
@@ -144,7 +127,7 @@ class PostMicroblockTraitsFunctionalTest {
     void generatedOcclusionAllowsCrossingPostsAndOnlyAlignedOrNonOverlappingCovers() {
         Microblock part = createPost();
         Microblock other = createPost();
-        Microblock face = MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false);
+        Microblock face = MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false);
         for (int size : new int[] { 2, 4, 6 }) {
             for (int axis = 0; axis < 3; axis++) {
                 part.setShape(size, axis);
@@ -169,6 +152,6 @@ class PostMicroblockTraitsFunctionalTest {
     }
 
     private static Microblock createPost() {
-        return MicroblockGenerator.create(PostMicroClass$.MODULE$, 0, false);
+        return MicroblockGenerator.create(PostMicroClass.INSTANCE, 0, false);
     }
 }

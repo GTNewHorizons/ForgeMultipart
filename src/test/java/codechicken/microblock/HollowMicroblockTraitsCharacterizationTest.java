@@ -2,15 +2,10 @@ package codechicken.microblock;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
-import java.util.Scanner;
 
 import org.junit.jupiter.api.Test;
 
@@ -128,7 +123,7 @@ class HollowMicroblockTraitsCharacterizationTest {
     }
 
     @Test
-    void normalAndPartialOverlapShortCircuitTheRealScalaSuperChain() throws Exception {
+    void normalAndPartialOverlapShortCircuitTheSuperChain() throws Exception {
         Fixture f = new Fixture();
         Candidate candidate = new Candidate(f.events);
         Cuboid6 separate = new Cuboid6(2, 2, 2, 3, 3, 3);
@@ -139,18 +134,12 @@ class HollowMicroblockTraitsCharacterizationTest {
             assertFalse(f.part.occlusionTest(candidate));
             assertEquals(Arrays.asList("normal:other", "partial:other", "normal:self"), f.events);
         }
+        // The super chain reaches TMicroOcclusionTrait, which passes any part that is not a microblock.
         candidate.normal = Collections.singletonList(separate);
         candidate.partial = Collections.emptyList();
-        for (boolean result : new boolean[] { false, true }) {
-            f.set("superResult", boolean.class, result);
-            f.reset();
-            assertEquals(result, f.part.occlusionTest(candidate));
-            assertEquals(Arrays.asList("normal:other", "partial:other", "normal:self", "super"), f.events);
-        }
-        f.set("superFailure", boolean.class, true);
-        assertEquals(
-                "super failure",
-                assertThrows(IllegalStateException.class, () -> f.part.occlusionTest(candidate)).getMessage());
+        f.reset();
+        assertTrue(f.part.occlusionTest(candidate));
+        assertEquals(Arrays.asList("normal:other", "partial:other", "normal:self"), f.events);
     }
 
     private static double volume(List<Cuboid6> boxes) {
@@ -226,37 +215,77 @@ class HollowMicroblockTraitsCharacterizationTest {
         }
     }
 
-    private static final class Fixture extends ClassLoader {
+    /** Drives HollowMicroblockTrait as a plain class with observable virtual getters. */
+    public static final class Reference extends HollowMicroblockTrait {
 
-        final List<String> events = new ArrayList<>();
-        final Microblock part;
-        final HollowMicroblock hollow;
+        public List<String> events = new ArrayList<>();
+        public TileMultipart firstTile;
+        public TileMultipart secondTile;
+        public int tileReads;
+        public byte firstShape = 48;
+        public byte secondShape = 48;
+        public int shapeReads;
+        public int slot;
+        public boolean overrideSize;
+        public int hollowSize = 8;
+        public boolean overrideCollision;
+        public List<Cuboid6> collision;
+        public Iterable<Cuboid6> normal = Collections.singletonList(Cuboid6.full);
 
-        Fixture() throws Exception {
-            super(Microblock.class.getClassLoader());
-            for (String name : new String[] { "ReferenceHollowMicroblockBase", "ReferenceScalaHollowMicroblock" }) {
-                InputStream input = Objects
-                        .requireNonNull(getClass().getResourceAsStream("/compat/" + name + ".class.b64"));
-                byte[] bytes;
-                try (Scanner scanner = new Scanner(input, StandardCharsets.US_ASCII.name()).useDelimiter("\\A")) {
-                    bytes = Base64.getMimeDecoder().decode(scanner.next());
-                }
-                defineClass(null, bytes, 0, bytes.length);
-            }
-            part = (Microblock) loadClass("codechicken.multipart.compat.ReferenceScalaHollowMicroblock")
-                    .getConstructor().newInstance();
-            hollow = (HollowMicroblock) part;
-            set("events", List.class, events);
+        @Override
+        public TileMultipart tile() {
+            events.add("tile");
+            tileReads++;
+            return tileReads == 1 ? firstTile : secondTile;
         }
+
+        @Override
+        public byte shape() {
+            events.add("shape");
+            shapeReads++;
+            return shapeReads == 1 ? firstShape : secondShape;
+        }
+
+        @Override
+        public int getSlot() {
+            events.add("slot");
+            return slot;
+        }
+
+        @Override
+        public int getHollowSize() {
+            events.add("size");
+            return overrideSize ? hollowSize : super.getHollowSize();
+        }
+
+        @Override
+        public List<Cuboid6> getCollisionBoxes() {
+            events.add("collision");
+            return overrideCollision ? collision : super.getCollisionBoxes();
+        }
+
+        @Override
+        public Iterable<Cuboid6> getOcclusionBoxes() {
+            events.add("normal:self");
+            return normal;
+        }
+    }
+
+    private static final class Fixture {
+
+        final Reference reference = new Reference();
+        final List<String> events = reference.events;
+        final Microblock part = reference;
+        final HollowMicroblock hollow = reference;
 
         void set(String name, Class<?> type, Object value) throws Exception {
-            part.getClass().getMethod(name + "_$eq", type).invoke(part, value);
+            Reference.class.getField(name).set(reference, value);
         }
 
-        void reset() throws Exception {
+        void reset() {
             events.clear();
-            set("tileReads", int.class, 0);
-            set("shapeReads", int.class, 0);
+            reference.tileReads = 0;
+            reference.shapeReads = 0;
         }
     }
 }

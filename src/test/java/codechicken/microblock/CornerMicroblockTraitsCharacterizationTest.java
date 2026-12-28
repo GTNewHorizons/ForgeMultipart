@@ -2,15 +2,9 @@ package codechicken.microblock;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-import java.util.Objects;
-import java.util.Scanner;
-
 import org.junit.jupiter.api.Test;
 
-/** Executes corner-trait forwarders compiled against the untouched Scala implementation. */
+/** Characterizes CornerMicroblockTrait shape packing and slot decoding. */
 class CornerMicroblockTraitsCharacterizationTest {
 
     @Test
@@ -65,29 +59,44 @@ class CornerMicroblockTraitsCharacterizationTest {
         assertEquals(0, f.part.shape());
     }
 
-    private static final class Fixture extends ClassLoader {
+    /** Drives CornerMicroblockTrait as a plain class with observable virtual shape access. */
+    public static final class Reference extends CornerMicroblockTrait {
 
-        final Microblock part;
-        final CornerMicroblock corner;
+        public int writes;
+        public byte writtenShape;
+        public int reads;
+        public boolean overrideShape;
+        public int selectedShape;
 
-        Fixture() throws Exception {
-            super(Microblock.class.getClassLoader());
-            InputStream input = Objects
-                    .requireNonNull(getClass().getResourceAsStream("/compat/ReferenceScalaCornerMicroblock.class.b64"));
-            byte[] bytes;
-            try (Scanner scanner = new Scanner(input, StandardCharsets.US_ASCII.name()).useDelimiter("\\A")) {
-                bytes = Base64.getMimeDecoder().decode(scanner.next());
-            }
-            part = (Microblock) defineClass(null, bytes, 0, bytes.length).getConstructor().newInstance();
-            corner = (CornerMicroblock) part;
+        public Reference() {
+            material_$eq(29);
         }
 
+        @Override
+        public void shape_$eq(byte value) {
+            writes++;
+            writtenShape = value;
+            super.shape_$eq(value);
+        }
+
+        @Override
+        public int getShape() {
+            reads++;
+            return overrideShape ? selectedShape : super.getShape();
+        }
+    }
+
+    private static final class Fixture {
+
+        final Microblock part = new Reference();
+        final CornerMicroblock corner = (CornerMicroblock) part;
+
         Object get(String name) throws Exception {
-            return part.getClass().getMethod(name).invoke(part);
+            return Reference.class.getField(name).get(part);
         }
 
         void set(String name, Class<?> type, Object value) throws Exception {
-            part.getClass().getMethod(name + "_$eq", type).invoke(part, value);
+            Reference.class.getField(name).set(part, value);
         }
     }
 }

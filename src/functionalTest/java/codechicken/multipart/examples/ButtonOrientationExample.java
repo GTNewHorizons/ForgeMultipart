@@ -9,7 +9,7 @@ public final class ButtonOrientationExample {
 
     private ButtonOrientationExample() {}
 
-    /** Enables the floor and ceiling metadata supplied by Et Futurum Requiem's button extension. */
+    /** Enables floor and ceiling button metadata. */
     public static void registerVerticalOrientations() {
         ButtonPart.setOrientation(0, ForgeDirection.UP);
         ButtonPart.setOrientation(5, ForgeDirection.DOWN);

@@ -22,7 +22,6 @@ import java.util.LinkedList;
 import java.util.Set;
 import java.util.TreeSet;
 
-import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.ISidedInventory;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
@@ -34,8 +33,8 @@ import codechicken.lib.data.MCDataInput;
 import codechicken.lib.data.MCDataOutput;
 import codechicken.lib.data.MCDataOutputWrapper;
 import codechicken.lib.vec.Cuboid6;
-import codechicken.microblock.FaceMicroClass$;
-import codechicken.microblock.HollowMicroClass$;
+import codechicken.microblock.FaceMicroClass;
+import codechicken.microblock.HollowMicroClass;
 import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockGenerator;
 import codechicken.multipart.JPartialOcclusion;
@@ -55,27 +54,24 @@ import codechicken.multipart.scalatraits.TTileChangeTile;
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.Loader;
 import cpw.mods.fml.relauncher.FMLLaunchHandler;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
-import scala.collection.immutable.Nil$;
 
 class ForgeEnvironmentSmokeTest {
 
     @Test
     void renderIdRemainsUninitializedOnTheDedicatedServerAndSharesBlockState() {
-        int previous = TileMultipart.renderID();
+        int previous = TileMultipart.getRenderID();
         assertEquals(-1, previous);
         assertEquals(previous, TileMultipart.getRenderID());
         try {
-            TileMultipart.renderID_$eq(37);
+            TileMultipart.setRenderID(37);
             assertEquals(37, codechicken.multipart.handler.MultipartProxy.block().getRenderType());
-            assertEquals(37, codechicken.multipart.TileMultipart$.MODULE$.renderID());
+            assertEquals(37, codechicken.multipart.TileMultipart.getRenderID());
             assertEquals(37, TileMultipart.getRenderID());
             TileMultipart.setRenderID(38);
             assertEquals(38, codechicken.multipart.handler.MultipartProxy.block().getRenderType());
-            assertEquals(38, TileMultipart.renderID());
+            assertEquals(38, TileMultipart.getRenderID());
         } finally {
-            TileMultipart.renderID_$eq(previous);
+            TileMultipart.setRenderID(previous);
         }
     }
 
@@ -105,8 +101,8 @@ class ForgeEnvironmentSmokeTest {
      */
     @Test
     void generatedMicroblockInheritsFacePartDefaults() {
-        Microblock face = MicroblockGenerator.create(FaceMicroClass$.MODULE$, 0, false);
-        Microblock hollow = MicroblockGenerator.create(HollowMicroClass$.MODULE$, 0, false);
+        Microblock face = MicroblockGenerator.create(FaceMicroClass.INSTANCE, 0, false);
+        Microblock hollow = MicroblockGenerator.create(HollowMicroClass.INSTANCE, 0, false);
 
         assertTrue(face instanceof TFacePart);
         assertEquals(0, ((TFacePart) face).redstoneConductionMap());
@@ -118,14 +114,12 @@ class ForgeEnvironmentSmokeTest {
     }
 
     @Test
-    void generatedMicroblockInitializesAndDispatchesAnExternalScalaTrait() throws Exception {
+    void generatedMicroblockInitializesAndDispatchesAnExternalJavaTrait() throws Exception {
         BitSet traits = new BitSet();
-        traits.set(FaceMicroClass$.MODULE$.baseTraitId());
-        traits.set(ForgeMultipartFunctionalTestMod.externalScalaMicroblockTraitId);
-        Seq<Object> arguments = JavaConversions.asScalaBuffer(Collections.<Object>singletonList(0)).toList();
-
-        Microblock microblock = (Microblock) MicroblockGenerator.construct(traits, arguments);
-        Class<?> trait = Class.forName("codechicken.multipart.test.ExternalScalaMicroblockFixture");
+        traits.set(FaceMicroClass.INSTANCE.baseTraitId());
+        traits.set(ForgeMultipartFunctionalTestMod.externalMicroblockTraitId);
+        Microblock microblock = MicroblockGenerator.construct(traits, 0);
+        Class<?> trait = Class.forName("codechicken.multipart.test.ExternalMicroblockTraitFixture");
 
         assertTrue(trait.isInterface());
         assertTrue(trait.isInstance(microblock));
@@ -198,8 +192,8 @@ class ForgeEnvironmentSmokeTest {
 
         BitSet traits = new BitSet();
         traits.set(traitId);
-        Object first = MultipartMixinFactory.construct(traits, Nil$.MODULE$);
-        Object second = MultipartMixinFactory.construct(traits, Nil$.MODULE$);
+        Object first = MultipartMixinFactory.construct(traits);
+        Object second = MultipartMixinFactory.construct(traits);
         Class<?> trait = Class.forName("codechicken.multipart.scalatraits.TSlottedTile");
 
         assertTrue(first instanceof TileMultipart);
@@ -254,8 +248,8 @@ class ForgeEnvironmentSmokeTest {
 
         BitSet traits = new BitSet();
         traits.set(traitId);
-        Object first = MultipartMixinFactory.construct(traits, Nil$.MODULE$);
-        Object second = MultipartMixinFactory.construct(traits, Nil$.MODULE$);
+        Object first = MultipartMixinFactory.construct(traits);
+        Object second = MultipartMixinFactory.construct(traits);
         Class<?> trait = Class.forName("codechicken.multipart.scalatraits.TTileChangeTile");
 
         assertTrue(first instanceof TileMultipart);
@@ -300,8 +294,8 @@ class ForgeEnvironmentSmokeTest {
 
         BitSet traits = new BitSet();
         traits.set(traitId);
-        Object first = MultipartMixinFactory.construct(traits, Nil$.MODULE$);
-        Object second = MultipartMixinFactory.construct(traits, Nil$.MODULE$);
+        Object first = MultipartMixinFactory.construct(traits);
+        Object second = MultipartMixinFactory.construct(traits);
         Class<?> trait = Class.forName("codechicken.multipart.scalatraits.TFluidHandlerTile");
 
         assertTrue(first instanceof TileMultipart);
@@ -361,8 +355,8 @@ class ForgeEnvironmentSmokeTest {
 
         BitSet traits = new BitSet();
         traits.set(traitId);
-        Object first = MultipartMixinFactory.construct(traits, Nil$.MODULE$);
-        Object second = MultipartMixinFactory.construct(traits, Nil$.MODULE$);
+        Object first = MultipartMixinFactory.construct(traits);
+        Object second = MultipartMixinFactory.construct(traits);
         Class<?> inventoryTrait = Class.forName("codechicken.multipart.scalatraits.TIInventoryTile");
         Class<?> javaTrait = Class.forName("codechicken.multipart.scalatraits.JInventoryTile");
 
@@ -383,7 +377,6 @@ class ForgeEnvironmentSmokeTest {
         for (java.lang.reflect.Method method : inventoryTrait.getDeclaredMethods()) {
             inventorySignatures.add(method.getName() + org.objectweb.asm.Type.getMethodDescriptor(method));
         }
-        String inventoryPrefix = "codechicken$multipart$scalatraits$TIInventoryTile$$super$";
         assertEquals(
                 new TreeSet<>(
                         Arrays.asList(
@@ -402,19 +395,12 @@ class ForgeEnvironmentSmokeTest {
                                 "getStackInSlotOnClosing(I)Lnet/minecraft/item/ItemStack;",
                                 "hasCustomInventoryName()Z",
                                 "invList()Ljava/util/LinkedList;",
-                                "invList_$eq(Ljava/util/LinkedList;)V",
                                 "isItemValidForSlot(ILnet/minecraft/item/ItemStack;)Z",
                                 "isUseableByPlayer(Lnet/minecraft/entity/player/EntityPlayer;)Z",
                                 "openInventory()V",
                                 "partRemoved(Lcodechicken/multipart/TMultiPart;I)V",
                                 "rebuildSlotMap()V",
-                                "setInventorySlotContents(ILnet/minecraft/item/ItemStack;)V",
-                                "slotMap()[Lscala/Tuple2;",
-                                "slotMap_$eq([Lscala/Tuple2;)V",
-                                inventoryPrefix + "bindPart(Lcodechicken/multipart/TMultiPart;)V",
-                                inventoryPrefix + "clearParts()V",
-                                inventoryPrefix + "copyFrom(Lcodechicken/multipart/TileMultipart;)V",
-                                inventoryPrefix + "partRemoved(Lcodechicken/multipart/TMultiPart;I)V")),
+                                "setInventorySlotContents(ILnet/minecraft/item/ItemStack;)V")),
                 inventorySignatures);
 
         Set<String> javaSignatures = new TreeSet<>();
@@ -440,7 +426,6 @@ class ForgeEnvironmentSmokeTest {
                                 "getStackInSlotOnClosing(I)Lnet/minecraft/item/ItemStack;",
                                 "hasCustomInventoryName()Z",
                                 "invList()Ljava/util/LinkedList;",
-                                "invList_$eq(Ljava/util/LinkedList;)V",
                                 "isItemValidForSlot(ILnet/minecraft/item/ItemStack;)Z",
                                 "isUseableByPlayer(Lnet/minecraft/entity/player/EntityPlayer;)Z",
                                 "openInventory()V",
@@ -448,16 +433,10 @@ class ForgeEnvironmentSmokeTest {
                                 "rebuildSlotMap()V",
                                 "refreshInventorySlots()V",
                                 "setInventorySlotContents(ILnet/minecraft/item/ItemStack;)V",
-                                "slotMap()[Lscala/Tuple2;",
-                                "slotMap_$eq([Lscala/Tuple2;)V",
                                 javaPrefix + "invList()Ljava/util/LinkedList;",
                                 javaPrefix + "invList_$eq(Ljava/util/LinkedList;)V",
-                                javaPrefix + "slotMap()[Lscala/Tuple2;",
-                                javaPrefix + "slotMap_$eq([Lscala/Tuple2;)V",
-                                inventoryPrefix + "bindPart(Lcodechicken/multipart/TMultiPart;)V",
-                                inventoryPrefix + "clearParts()V",
-                                inventoryPrefix + "copyFrom(Lcodechicken/multipart/TileMultipart;)V",
-                                inventoryPrefix + "partRemoved(Lcodechicken/multipart/TMultiPart;I)V",
+                                javaPrefix + "slotMap()[Lcodechicken/multipart/scalatraits/InventorySlot;",
+                                javaPrefix + "slotMap_$eq([Lcodechicken/multipart/scalatraits/InventorySlot;)V",
                                 javaPrefix + "super$bindPart(Lcodechicken/multipart/TMultiPart;)V",
                                 javaPrefix + "super$clearParts()V",
                                 javaPrefix + "super$copyFrom(Lcodechicken/multipart/TileMultipart;)V",
@@ -468,25 +447,19 @@ class ForgeEnvironmentSmokeTest {
         java.lang.reflect.Field listField = first.getClass().getDeclaredField(fieldPrefix + "invList");
         java.lang.reflect.Field mapField = first.getClass().getDeclaredField(fieldPrefix + "slotMap");
         assertEquals(LinkedList.class, listField.getType());
-        assertEquals(scala.Tuple2[].class, mapField.getType());
+        assertEquals("[Lcodechicken.multipart.scalatraits.InventorySlot;", mapField.getType().getName());
         assertTrue(Modifier.isPrivate(listField.getModifiers()));
         assertTrue(Modifier.isPrivate(mapField.getModifiers()));
 
         LinkedList<?> firstList = (LinkedList<?>) javaTrait.getMethod("invList").invoke(first);
         LinkedList<?> secondList = (LinkedList<?>) javaTrait.getMethod("invList").invoke(second);
-        Object[] firstMap = (Object[]) javaTrait.getMethod("slotMap").invoke(first);
-        Object[] secondMap = (Object[]) javaTrait.getMethod("slotMap").invoke(second);
+        mapField.setAccessible(true);
+        Object[] firstMap = (Object[]) mapField.get(first);
+        Object[] secondMap = (Object[]) mapField.get(second);
         assertTrue(firstList.isEmpty());
         assertEquals(0, firstMap.length);
         assertNotSame(firstList, secondList, "Each generated tile must initialize its inventory list");
         assertNotSame(firstMap, secondMap, "Each generated tile must initialize its slot map");
-
-        LinkedList<IInventory> replacementList = new LinkedList<>();
-        scala.Tuple2<?, ?>[] replacementMap = new scala.Tuple2[0];
-        javaTrait.getMethod("invList_$eq", LinkedList.class).invoke(first, replacementList);
-        javaTrait.getMethod("slotMap_$eq", scala.Tuple2[].class).invoke(first, (Object) replacementMap);
-        assertSame(replacementList, javaTrait.getMethod("invList").invoke(first));
-        assertSame(replacementMap, javaTrait.getMethod("slotMap").invoke(first));
     }
 
     @Test
@@ -498,11 +471,11 @@ class ForgeEnvironmentSmokeTest {
 
         BitSet clientTraits = new BitSet();
         clientTraits.set(clientTraitId);
-        Object first = MultipartMixinFactory.construct(clientTraits, Nil$.MODULE$);
-        Object second = MultipartMixinFactory.construct(clientTraits, Nil$.MODULE$);
+        Object first = MultipartMixinFactory.construct(clientTraits);
+        Object second = MultipartMixinFactory.construct(clientTraits);
         BitSet randomTraits = (BitSet) clientTraits.clone();
         randomTraits.set(randomTraitId);
-        Object randomTile = MultipartMixinFactory.construct(randomTraits, Nil$.MODULE$);
+        Object randomTile = MultipartMixinFactory.construct(randomTraits);
         Class<?> clientTrait = Class.forName("codechicken.multipart.TileMultipartClient");
         Class<?> randomTrait = Class.forName("codechicken.multipart.scalatraits.TRandomDisplayTickTile");
 
@@ -520,9 +493,9 @@ class ForgeEnvironmentSmokeTest {
         assertEquals(0, clientTrait.getDeclaredFields().length);
         assertEquals(0, randomTrait.getDeclaredFields().length);
 
-        org.objectweb.asm.tree.ClassNode clientNode = codechicken.multipart.asm.ASMMixinCompiler$.MODULE$
+        org.objectweb.asm.tree.ClassNode clientNode = codechicken.multipart.asm.ASMMixinCompiler
                 .classNode("codechicken/multipart/TileMultipartClient");
-        org.objectweb.asm.tree.ClassNode randomNode = codechicken.multipart.asm.ASMMixinCompiler$.MODULE$
+        org.objectweb.asm.tree.ClassNode randomNode = codechicken.multipart.asm.ASMMixinCompiler
                 .classNode("codechicken/multipart/scalatraits/TRandomDisplayTickTile");
         assertTrue((clientNode.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0);
         assertTrue((randomNode.access & org.objectweb.asm.Opcodes.ACC_INTERFACE) != 0);
@@ -599,17 +572,17 @@ class ForgeEnvironmentSmokeTest {
                 new TreeSet<>(
                         Arrays.asList(
                                 "codechicken$multipart$scalatraits$TPartialOcclusionTile$$super$occlusionTest"
-                                        + "(Lscala/collection/Seq;Lcodechicken/multipart/TMultiPart;)Z",
-                                "occlusionTest(Lscala/collection/Seq;Lcodechicken/multipart/TMultiPart;)Z",
-                                "partialOcclusionTest(Lscala/collection/Seq;)Z")),
+                                        + "(Ljava/util/List;Lcodechicken/multipart/TMultiPart;)Z",
+                                "occlusionTest(Ljava/util/List;Lcodechicken/multipart/TMultiPart;)Z",
+                                "partialOcclusionTest(Ljava/util/List;)Z")),
                 signatures);
         assertEquals(
                 boolean.class,
-                tile.getClass().getMethod("partialOcclusionTest", scala.collection.Seq.class).getReturnType());
+                tile.getClass().getMethod("partialOcclusionTest", java.util.List.class).getReturnType());
         assertTrue(tile.canAddPart(new PartialPart(voxel(1))));
         assertFalse(tile.canAddPart(new PartialPart(voxel(0))));
-        assertTrue(tile.occlusionTest(tile.partList(), new PartialPart(voxel(1))));
-        assertFalse(tile.occlusionTest(tile.partList(), new PartialPart(voxel(0))));
+        assertTrue(tile.occlusionTest(tile.jPartList(), new PartialPart(voxel(1))));
+        assertFalse(tile.occlusionTest(tile.jPartList(), new PartialPart(voxel(0))));
     }
 
     @Test

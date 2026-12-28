@@ -1,10 +1,9 @@
 package codechicken.multipart.handler;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
@@ -16,6 +15,7 @@ import org.objectweb.asm.Type;
 
 import codechicken.multipart.Tags;
 import cpw.mods.fml.common.Mod;
+import cpw.mods.fml.common.SidedProxy;
 
 class MultipartModCharacterizationTest {
 
@@ -28,26 +28,8 @@ class MultipartModCharacterizationTest {
                     "serverStopped(Lcpw/mods/fml/common/event/FMLServerStoppedEvent;)V"));
 
     @Test
-    void keepsBothAnnotatedSingletonTypesAndLifecycleMethods() throws Exception {
-        assertModType(MultipartMod.class, true);
-        assertModType(MultipartMod$.class, false);
-
-        assertEquals(0, MultipartMod.class.getFields().length);
-        Field module = MultipartMod$.class.getField("MODULE$");
-        assertSame(MultipartMod$.class, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertSame(MultipartMod$.MODULE$, module.get(null));
-    }
-
-    @Test
-    void packetHandlerChannelUsesTheModCompanionIdentity() throws Exception {
-        assertSame(MultipartMod$.MODULE$, new MultipartPH().channel());
-        assertSame(MultipartMod$.class, MultipartPH.class.getDeclaredMethod("channel").getReturnType());
-        assertSame(MultipartMod$.class, MultipartPH.class.getDeclaredField("channel").getType());
-    }
-
-    private static void assertModType(Class<?> type, boolean staticMethods) {
+    void isAPlainJavaModWithItsOwnSidedProxy() throws Exception {
+        Class<?> type = MultipartMod.class;
         assertTrue(Modifier.isPublic(type.getModifiers()));
         assertTrue(Modifier.isFinal(type.getModifiers()));
         assertEquals(EVENT_METHODS, publicMethodSignatures(type));
@@ -57,14 +39,20 @@ class MultipartModCharacterizationTest {
         assertEquals("Forge Multipart", mod.name());
         assertEquals("[1.7.10]", mod.acceptedMinecraftVersions());
         assertEquals(Tags.VERSION, mod.version());
-        assertEquals("scala", mod.modLanguage());
+        assertEquals("java", mod.modLanguage());
 
         for (Method method : type.getDeclaredMethods()) {
             if (Modifier.isPublic(method.getModifiers())) {
                 assertTrue(method.isAnnotationPresent(Mod.EventHandler.class));
-                assertEquals(staticMethods, Modifier.isStatic(method.getModifiers()));
+                assertFalse(Modifier.isStatic(method.getModifiers()));
             }
         }
+
+        // Three mods share this jar, so the injection must name its mod.
+        SidedProxy proxy = type.getDeclaredField("proxy").getAnnotation(SidedProxy.class);
+        assertEquals("ForgeMultipart", proxy.modId());
+        assertEquals(MultipartProxy_clientImpl.class.getName(), proxy.clientSide());
+        assertEquals(MultipartProxy_serverImpl.class.getName(), proxy.serverSide());
     }
 
     private static Set<String> publicMethodSignatures(Class<?> type) {

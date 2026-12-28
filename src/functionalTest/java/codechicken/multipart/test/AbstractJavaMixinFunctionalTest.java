@@ -13,6 +13,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
 import codechicken.lib.asm.ASMHelper;
+import codechicken.multipart.asm.ASMMixinCompiler;
 import codechicken.multipart.asm.ASMMixinCompiler.MixinInfo;
 
 class AbstractJavaMixinFunctionalTest {
@@ -26,35 +27,35 @@ class AbstractJavaMixinFunctionalTest {
             Class<?> baseClass = scope.define(base);
             ClassNode layer = abstractInput("Layer", base.name);
             byte[] before = ASMHelper.createBytes(layer, 0);
-            COMPILER.registerJavaTrait(layer);
+            ASMMixinCompiler.registerJavaTrait(layer);
 
             assertArrayEquals(before, ASMHelper.createBytes(layer, 0));
-            ClassNode contract = COMPILER.classNode(layer.name);
+            ClassNode contract = ASMMixinCompiler.classNode(layer.name);
             MethodNode required = method(contract, "required");
             assertEquals(ACC_PUBLIC | ACC_ABSTRACT, required.access);
             assertEquals(Arrays.asList("java/io/IOException"), required.exceptions);
-            ClassNode helper = COMPILER.classNode(layer.name + "$class");
+            ClassNode helper = ASMMixinCompiler.classNode(layer.name + "$class");
             assertFalse(helper.methods.stream().anyMatch(m -> ((MethodNode) m).name.equals("required")));
-            MixinInfo layerInfo = COMPILER.getMixinInfo(layer.name).get();
+            MixinInfo layerInfo = ASMMixinCompiler.getMixinInfo(layer.name);
             assertEquals(base.name, layerInfo.parent());
             assertEquals(1, layerInfo.methods().size());
-            assertEquals("fromMixin", layerInfo.methods().apply(0).name);
+            assertEquals("fromMixin", layerInfo.methods().get(0).name);
 
             ClassNode child = concreteInput("Child", layer.name);
-            COMPILER.registerJavaTrait(child);
-            MixinInfo childInfo = COMPILER.getMixinInfo(child.name).get();
+            ASMMixinCompiler.registerJavaTrait(child);
+            MixinInfo childInfo = ASMMixinCompiler.getMixinInfo(child.name);
             assertEquals(base.name, childInfo.parent());
             assertEquals(1, childInfo.parentTraits().size());
-            assertSame(layerInfo, childInfo.parentTraits().apply(0));
+            assertSame(layerInfo, childInfo.parentTraits().get(0));
 
-            Class<?> composite = COMPILER.mixinClasses(ROOT + "LayerComposite", base.name, seq(child.name));
+            Class<?> composite = ASMMixinCompiler.mixinClasses(ROOT + "LayerComposite", base.name, seq(child.name));
             assertFalse(Modifier.isAbstract(composite.getModifiers()));
             Object value = composite.getConstructor(int.class).newInstance(41);
             assertEquals(41, composite.getField("seed").get(value));
             assertEquals(23, composite.getMethod("required").invoke(value));
             assertEquals(23, composite.getMethod("fromMixin").invoke(value));
             assertEquals(23, baseClass.getMethod("fromBase").invoke(value));
-            String fieldName = layerInfo.fields().apply(0).accessName(layer.name);
+            String fieldName = layerInfo.fields().get(0).accessName(layer.name);
             assertEquals(11, composite.getMethod(fieldName).invoke(value));
         }
     }
@@ -66,7 +67,7 @@ class AbstractJavaMixinFunctionalTest {
             arguments.visitMethod(ACC_PUBLIC, "<init>", "(I)V", null, null);
             assertEquals(
                     "Constructor arguments are not permitted " + arguments.name + " as a mixin trait",
-                    assertThrows(IllegalArgumentException.class, () -> COMPILER.registerJavaTrait(arguments))
+                    assertThrows(IllegalArgumentException.class, () -> ASMMixinCompiler.registerJavaTrait(arguments))
                             .getMessage());
 
             ClassNode invalid = node(ROOT + "Invalid", ROOT + "ExpectedBase", ACC_PUBLIC | ACC_ABSTRACT);
@@ -77,13 +78,13 @@ class AbstractJavaMixinFunctionalTest {
             constructor.visitMaxs(1, 1);
             IllegalArgumentException failure = assertThrows(
                     IllegalArgumentException.class,
-                    () -> COMPILER.registerJavaTrait(invalid));
+                    () -> ASMMixinCompiler.registerJavaTrait(invalid));
             assertTrue(failure.getMessage().startsWith("Invalid constructor insn sequence " + invalid.name + "\n"));
 
             for (ClassNode input : Arrays.asList(arguments, invalid)) {
-                assertFalse(scope.bytes.contains(input.name));
-                assertFalse(scope.bytes.contains(input.name + "$class"));
-                assertFalse(scope.mixins.contains(input.name));
+                assertFalse(scope.bytes.containsKey(input.name));
+                assertFalse(scope.bytes.containsKey(input.name + "$class"));
+                assertFalse(scope.mixins.containsKey(input.name));
             }
         }
     }
@@ -94,12 +95,12 @@ class AbstractJavaMixinFunctionalTest {
             ClassNode base = abstractBase("Base");
             Class<?> baseClass = scope.define(base);
             ClassNode input = concreteInput("Concrete", base.name);
-            COMPILER.registerJavaTrait(input);
+            ASMMixinCompiler.registerJavaTrait(input);
 
-            MixinInfo info = COMPILER.getMixinInfo(input.name).get();
+            MixinInfo info = ASMMixinCompiler.getMixinInfo(input.name);
             assertEquals(base.name, info.parent());
             assertEquals(2, info.methods().size());
-            Class<?> composite = COMPILER.mixinClasses(ROOT + "Composite", base.name, seq(input.name));
+            Class<?> composite = ASMMixinCompiler.mixinClasses(ROOT + "Composite", base.name, seq(input.name));
             assertFalse(Modifier.isAbstract(composite.getModifiers()));
             Object value = composite.getConstructor().newInstance();
             assertEquals(23, composite.getMethod("required").invoke(value));

@@ -5,13 +5,10 @@ import static org.objectweb.asm.Opcodes.*;
 
 import java.io.InputStream;
 import java.lang.reflect.Proxy;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
-import java.util.Scanner;
 
 import net.minecraft.client.renderer.RenderBlocks;
 import net.minecraft.entity.Entity;
@@ -24,6 +21,7 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Type;
 
+import codechicken.lib.raytracer.IndexedCuboid6;
 import codechicken.lib.render.CCRenderState;
 import codechicken.lib.render.CCRenderState.IVertexOperation;
 import codechicken.lib.render.uv.IconTransformation;
@@ -33,10 +31,6 @@ import codechicken.lib.vec.Transformation;
 import codechicken.lib.vec.Translation;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
-import scala.Function5;
-import scala.MatchError;
-import scala.runtime.AbstractFunction5;
-import scala.runtime.BoxedUnit;
 
 /** Executes original frozen forwarders, replacing only GPU-facing services with a call recorder. */
 public class HollowMicroblockClientCharacterizationTest {
@@ -113,7 +107,7 @@ public class HollowMicroblockClientCharacterizationTest {
                 f.client.render(f.pos, pass);
                 for (Object[] draw : f.draws) {
                     sides.clear();
-                    callback(draw).apply(f.pos, material, 7, f.bounds, 0x15);
+                    callback(draw).render(f.pos, material, 7, f.bounds, 0x15);
                     assertEquals(Arrays.asList(1, 3, 5), sides);
                 }
             }
@@ -206,7 +200,9 @@ public class HollowMicroblockClientCharacterizationTest {
         assertEquals(Arrays.asList("hollow", "material"), f.events);
         for (int side : new int[] { -1, 6, 32 }) {
             f.set("slot", int.class, side);
-            assertThrows(MatchError.class, () -> f.client.renderHollow(null, 0, f.bounds, 0, false, null));
+            assertThrows(
+                    IllegalArgumentException.class,
+                    () -> f.client.renderHollow(null, 0, f.bounds, 0, false, null));
         }
         f.set("slot", int.class, 0);
         int[] calls = { 0 };
@@ -300,7 +296,7 @@ public class HollowMicroblockClientCharacterizationTest {
         assertSame(f.bounds, draw[2]);
         assertEquals(0, draw[3]);
         assertEquals(false, draw[4]);
-        callback(draw).apply(null, null, 0, f.bounds, 37);
+        callback(draw).render(null, null, 0, f.bounds, 37);
         assertSame(f.bounds, RenderRecorder.breakBox);
         assertEquals(37, RenderRecorder.breakMask);
         f.clear();
@@ -313,27 +309,195 @@ public class HollowMicroblockClientCharacterizationTest {
         void accept(Vector3 pos, IMicroMaterial material, int pass, Cuboid6 box, int mask);
     }
 
-    private static Function5<Vector3, IMicroMaterial, Object, Cuboid6, Object, BoxedUnit> collect(Draw draw) {
-        return new AbstractFunction5<Vector3, IMicroMaterial, Object, Cuboid6, Object, BoxedUnit>() {
-
-            @Override
-            public BoxedUnit apply(Vector3 pos, IMicroMaterial material, Object pass, Cuboid6 box, Object mask) {
-                draw.accept(pos, material, (Integer) pass, box, (Integer) mask);
-                return BoxedUnit.UNIT;
-            }
-        };
+    private static HollowCuboidRenderer collect(Draw draw) {
+        return draw::accept;
     }
 
-    @SuppressWarnings("unchecked")
-    private static Function5<Vector3, IMicroMaterial, Object, Cuboid6, Object, BoxedUnit> callback(Object[] draw) {
-        return (Function5<Vector3, IMicroMaterial, Object, Cuboid6, Object, BoxedUnit>) draw[5];
+    private static HollowCuboidRenderer callback(Object[] draw) {
+        return (HollowCuboidRenderer) draw[5];
     }
 
     private static double[] coords(Cuboid6 c) {
         return new double[] { c.min.x, c.min.y, c.min.z, c.max.x, c.max.y, c.max.z };
     }
 
+    /** Stands in for HollowMicroblockClientTrait's predecessor so its super recalculation is observable. */
+    public abstract static class HollowClientBase extends CommonMicroblockClientTrait {
+
+        public List<String> events = new ArrayList<>();
+        public boolean failSuper;
+        public int superMask = 0x12345665;
+
+        public HollowClientBase() {
+            material_$eq(41);
+            renderMask_$eq(0x123401);
+        }
+
+        @Override
+        public void recalcBounds() {
+            events.add("super");
+            renderMask_$eq(superMask);
+            if (failSuper) throw new IllegalStateException("super");
+        }
+    }
+
+    /** Child-loaded on top of a rewritten HollowMicroblockClientTrait whose superclass is HollowClientBase. */
+    public static final class Reference extends HollowMicroblockClientTrait {
+
+        public Cuboid6 bounds = new Cuboid6(0.1, 0.2, 0.3, 0.9, 0.8, 0.7);
+        public IMicroMaterial selectedMaterial;
+        public boolean transparent;
+        public int slot;
+        public int slotAdvance;
+        public int hollowSize = 8;
+        public boolean changeMaskOnSize;
+        public byte rawShape = 48;
+        public int shapeAdvance;
+        public boolean runHollow;
+        public Runnable afterHollow;
+        public List<Object[]> draws = new ArrayList<>();
+
+        @SuppressWarnings("unchecked")
+        private List<String> events() {
+            try {
+                return (List<String>) getClass().getField("events").get(this);
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        }
+
+        @Override
+        public String getType() {
+            return "mcr_hllw";
+        }
+
+        @Override
+        public CommonMicroClass microClass() {
+            throw new AssertionError("class must not be read");
+        }
+
+        @Override
+        public Cuboid6 getBounds() {
+            events().add("bounds");
+            return bounds;
+        }
+
+        @Override
+        public IMicroMaterial getIMaterial() {
+            events().add("material");
+            return selectedMaterial;
+        }
+
+        @Override
+        public boolean isTransparent() {
+            events().add("transparent");
+            return transparent;
+        }
+
+        @Override
+        public int getSlot() {
+            events().add("slot");
+            int result = slot;
+            slot += slotAdvance;
+            return result;
+        }
+
+        @Override
+        public int getSlotMask() {
+            throw new AssertionError("slot mask");
+        }
+
+        @Override
+        public int getHollowSize() {
+            events().add("size");
+            if (changeMaskOnSize) renderMask_$eq(0xdeadbeef);
+            return hollowSize;
+        }
+
+        @Override
+        public byte shape() {
+            events().add("shape");
+            byte result = rawShape;
+            rawShape = (byte) (rawShape + shapeAdvance);
+            return result;
+        }
+
+        @Override
+        public int x() {
+            events().add("x");
+            return 2;
+        }
+
+        @Override
+        public int y() {
+            events().add("y");
+            return -3;
+        }
+
+        @Override
+        public int z() {
+            events().add("z");
+            return 4;
+        }
+
+        @Override
+        public void renderHollow(Vector3 pos, int pass, Cuboid6 c, int mask, boolean face, HollowCuboidRenderer f) {
+            events().add("hollow");
+            draws.add(new Object[] { pos, pass, c, mask, face, f });
+            if (afterHollow != null) afterHollow.run();
+            if (runHollow) super.renderHollow(pos, pass, c, mask, face, f);
+        }
+
+        @Override
+        public boolean edgeCornerOcclusionTest(TMicroOcclusion edge, TMicroOcclusion corner) {
+            throw new AssertionError("edge corner");
+        }
+
+        @Override
+        public List<Cuboid6> getPartialOcclusionBoxes() {
+            throw new AssertionError("partial boxes");
+        }
+
+        @Override
+        public int itemClassID() {
+            throw new AssertionError("item class");
+        }
+
+        @Override
+        public Iterable<Cuboid6> getOcclusionBoxes() {
+            throw new AssertionError("occlusion boxes");
+        }
+
+        @Override
+        public List<Cuboid6> getCollisionBoxes() {
+            throw new AssertionError("collision boxes");
+        }
+
+        @Override
+        public List<IndexedCuboid6> getSubParts() {
+            throw new AssertionError("sub parts");
+        }
+
+        @Override
+        public boolean allowCompleteOcclusion() {
+            throw new AssertionError("complete occlusion");
+        }
+
+        @Override
+        public boolean solid(int side) {
+            throw new AssertionError("solid");
+        }
+
+        @Override
+        public int redstoneConductionMap() {
+            throw new AssertionError("conduction");
+        }
+    }
+
     private static final class Fixture extends ClassLoader {
+
+        static final String TRAIT = "codechicken.microblock.HollowMicroblockClientTrait";
+        static final String REFERENCE = Reference.class.getName();
 
         final List<String> events = new ArrayList<>();
         final List<Object[]> draws;
@@ -345,20 +509,10 @@ public class HollowMicroblockClientCharacterizationTest {
         @SuppressWarnings("unchecked")
         Fixture() throws Exception {
             super(Microblock.class.getClassLoader());
-            for (String name : new String[] { "ReferenceHollowClientBase", "ReferenceScalaHollowMicroblockClient" }) {
-                byte[] bytes;
-                try (Scanner scanner = new Scanner(
-                        getResourceAsStream("compat/" + name + ".class.b64"),
-                        StandardCharsets.US_ASCII.name()).useDelimiter("\\A")) {
-                    bytes = Base64.getMimeDecoder().decode(scanner.next());
-                }
-                defineClass(null, bytes, 0, bytes.length);
-            }
-            part = (Microblock) loadClass("codechicken.multipart.compat.ReferenceScalaHollowMicroblockClient")
-                    .getConstructor().newInstance();
+            part = (Microblock) loadClass(REFERENCE).getConstructor().newInstance();
             client = (HollowMicroblockClient) part;
-            bounds = (Cuboid6) part.getClass().getMethod("bounds").invoke(part);
-            draws = (List<Object[]>) part.getClass().getMethod("draws").invoke(part);
+            bounds = (Cuboid6) part.getClass().getField("bounds").get(part);
+            draws = (List<Object[]>) part.getClass().getField("draws").get(part);
             set("events", List.class, events);
             RenderRecorder.events = events;
             RenderRecorder.outlines.clear();
@@ -366,7 +520,7 @@ public class HollowMicroblockClientCharacterizationTest {
         }
 
         void set(String name, Class<?> type, Object value) throws Exception {
-            part.getClass().getMethod(name + "_$eq", type).invoke(part, value);
+            part.getClass().getField(name).set(part, value);
         }
 
         void setUnchecked(String name, Class<?> type, Object value) {
@@ -394,7 +548,7 @@ public class HollowMicroblockClientCharacterizationTest {
 
         @Override
         protected synchronized Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-            if (!name.startsWith("codechicken.microblock.HollowMicroblockClient$")
+            if (!name.equals(TRAIT) && !name.equals(REFERENCE)
                     && !name.startsWith("codechicken.microblock.HollowMicroblockClientLogic"))
                 return super.loadClass(name, resolve);
             Class<?> loaded = findLoadedClass(name);
@@ -403,7 +557,21 @@ public class HollowMicroblockClientCharacterizationTest {
                     if (input == null) throw new ClassNotFoundException(name);
                     ClassReader reader = new ClassReader(input);
                     ClassWriter writer = new ClassWriter(0);
+                    String parent = "codechicken/microblock/CommonMicroblockClientTrait";
+                    String base = Type.getInternalName(HollowClientBase.class);
                     reader.accept(new ClassVisitor(ASM5, writer) {
+
+                        @Override
+                        public void visit(int version, int access, String name, String sig, String superName,
+                                String[] interfaces) {
+                            super.visit(
+                                    version,
+                                    access,
+                                    name,
+                                    sig,
+                                    parent.equals(superName) ? base : superName,
+                                    interfaces);
+                        }
 
                         @Override
                         public MethodVisitor visitMethod(int access, String method, String desc, String sig,
@@ -437,6 +605,7 @@ public class HollowMicroblockClientCharacterizationTest {
                                         super.visitMethodInsn(INVOKESTATIC, target, method, descriptor, false);
                                         return;
                                     }
+                                    if (opcode == INVOKESPECIAL && owner.equals(parent)) owner = base;
                                     super.visitMethodInsn(opcode, owner, method, descriptor, itf);
                                 }
                             };

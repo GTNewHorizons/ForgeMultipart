@@ -50,21 +50,6 @@ class CuboidPartCharacterizationTest {
         assertSame(part.getBounds(), drain(part.getCollisionBoxes()).get(0));
     }
 
-    @Test
-    @SuppressWarnings("unchecked")
-    void deprecatedBridgeMatchesTheInstanceMethods() {
-        TestPart part = new TestPart(box(0.1, 0.2, 0.3, 0.4, 0.5, 0.6));
-
-        List<IndexedCuboid6> bridgeSubParts = drain(TCuboidPart$class.getSubParts(part));
-        List<Cuboid6> bridgeBoxes = drain(TCuboidPart$class.getCollisionBoxes(part));
-
-        assertEquals(1, bridgeSubParts.size());
-        assertEquals(Integer.valueOf(0), bridgeSubParts.get(0).data);
-        assertGeometry(part.getBounds(), bridgeSubParts.get(0));
-        assertEquals(1, bridgeBoxes.size());
-        assertSame(part.getBounds(), bridgeBoxes.get(0));
-    }
-
     /**
      * TMultiPart supplies empty defaults. A cuboid part must not fall back to them: on the JVM a superclass method
      * beats an interface default, so this is the guard against the port silently losing the cuboid behavior.

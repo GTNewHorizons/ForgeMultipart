@@ -3,6 +3,7 @@ package codechicken.microblock;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -51,13 +52,12 @@ class MicroMaterialRegistryCharacterizationTest {
     static void registerAndFreezeIdMap() {
         // Registration is global and re-registering hits the logger-backed error path, which cannot run headless.
         if (MicroMaterialRegistry.getMaterial(MissingMicroMaterial.key()) == null) {
-            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial$.MODULE$, MissingMicroMaterial.key());
+            MicroMaterialRegistry.registerMaterial(MissingMicroMaterial.INSTANCE, MissingMicroMaterial.key());
         }
         MicroMaterialRegistry.registerMaterial(STONE, "test:stone");
         MicroMaterialRegistry.registerMaterial(GLASS, "test:glass");
         MicroMaterialRegistry.remapName("test:oldglass", "test:glass");
-        // setupIDMap is package private in Scala, so it has no static forwarder and must go through the singleton.
-        MicroMaterialRegistry$.MODULE$.setupIDMap();
+        MicroMaterialRegistry.setupIDMap();
     }
 
     @Test
@@ -79,20 +79,25 @@ class MicroMaterialRegistryCharacterizationTest {
     }
 
     @Test
-    void legacyIdMapIsTheSharedArrayAndNullBeforeInitialization() throws Exception {
-        Object original = MicroMaterialRegistry.getIdMap();
-        assertSame(original, MicroMaterialRegistry.getIdMap());
-        assertSame(original, MicroMaterialRegistry$.MODULE$.getIdMap());
+    void legacyIdMapIsOneArrayPerMapAndNullBeforeInitialization() throws Exception {
+        MicroMaterialRegistry.setupIDMap();
+        Object first = MicroMaterialRegistry.getIdMap();
+        assertSame(first, MicroMaterialRegistry.getIdMap());
+        MicroMaterialRegistry.setupIDMap();
+        assertNotSame(first, MicroMaterialRegistry.getIdMap());
+
         Field idMap = MicroMaterialRegistry.class.getDeclaredField("idMap");
+        Field legacyIdMap = MicroMaterialRegistry.class.getDeclaredField("legacyIdMap");
         idMap.setAccessible(true);
+        legacyIdMap.setAccessible(true);
         try {
             idMap.set(null, null);
+            legacyIdMap.set(null, null);
             assertNull(MicroMaterialRegistry.getIdMap());
-            assertNull(MicroMaterialRegistry$.MODULE$.getIdMap());
             assertThrows(NullPointerException.class, () -> MicroMaterialRegistry.materialName(0));
             assertThrows(NullPointerException.class, () -> MicroMaterialRegistry.getMaterial(0));
         } finally {
-            idMap.set(null, original);
+            MicroMaterialRegistry.setupIDMap();
         }
     }
 
@@ -125,7 +130,7 @@ class MicroMaterialRegistryCharacterizationTest {
             assertThrows(ArrayIndexOutOfBoundsException.class, () -> MicroMaterialRegistry.materialName(0));
             assertThrows(ArrayIndexOutOfBoundsException.class, () -> MicroMaterialRegistry.getMaterial(-1));
         } finally {
-            MicroMaterialRegistry$.MODULE$.setupIDMap();
+            MicroMaterialRegistry.setupIDMap();
         }
         assertEquals(java.lang.reflect.Array.getLength(original), MicroMaterialRegistry.getIdMap().length);
     }
@@ -137,7 +142,6 @@ class MicroMaterialRegistryCharacterizationTest {
         assertEquals(names.length, MicroMaterialRegistry.materialCount());
         assertEquals(Arrays.asList(names), MaterialEnumerationExample.materialNames());
         assertTrue(MicroMaterialRegistry.class.getMethod("getIdMap").isAnnotationPresent(Deprecated.class));
-        assertTrue(MicroMaterialRegistry$.class.getMethod("getIdMap").isAnnotationPresent(Deprecated.class));
     }
 
     @Test
@@ -155,7 +159,7 @@ class MicroMaterialRegistryCharacterizationTest {
             assertEquals(0, MicroMaterialRegistry.materialCount());
             assertEquals(Collections.emptyList(), MaterialEnumerationExample.materialNames());
         } finally {
-            MicroMaterialRegistry$.MODULE$.setupIDMap();
+            MicroMaterialRegistry.setupIDMap();
         }
     }
 
@@ -190,7 +194,7 @@ class MicroMaterialRegistryCharacterizationTest {
                 MicroMaterialRegistry.materialID(MissingMicroMaterial.key()),
                 MicroMaterialRegistry.getMissingId());
         assertSame(
-                MissingMicroMaterial$.MODULE$,
+                MissingMicroMaterial.INSTANCE,
                 MicroMaterialRegistry.getMaterial(MicroMaterialRegistry.getMissingId()));
     }
 
@@ -223,7 +227,7 @@ class MicroMaterialRegistryCharacterizationTest {
      */
     @Test
     void materialInterfaceSuppliesRenderPassAndSolidity() {
-        IMicroMaterial missing = MissingMicroMaterial$.MODULE$;
+        IMicroMaterial missing = MissingMicroMaterial.INSTANCE;
 
         assertTrue(missing.canRenderInPass(0));
         assertFalse(missing.canRenderInPass(1));
@@ -277,7 +281,6 @@ class MicroMaterialRegistryCharacterizationTest {
         }
     }
 
-    /** Mirrors the forwarders Scala emits, so this file compiles against the trait and against the Java interface. */
     private static final class TestMaterial implements IMicroMaterial {
 
         private final boolean transparent;

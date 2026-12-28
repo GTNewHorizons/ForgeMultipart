@@ -4,10 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
@@ -35,35 +33,19 @@ class MultipartEventHandlerCharacterizationTest {
                     "tileEntityLoad(Lnet/minecraftforge/event/world/ChunkDataEvent$Load;)V",
                     "worldUnLoad(Lnet/minecraftforge/event/world/WorldEvent$Unload;)V"));
 
+    /** Forge's event bus only finds public instance methods on a public class. */
     @Test
-    void keepsBothSingletonTypesAndEventDescriptors() throws Exception {
-        assertHandlerType(MultipartEventHandler.class, true);
-        assertHandlerType(MultipartEventHandler$.class, false);
-
-        assertEquals(0, MultipartEventHandler.class.getFields().length);
-        Field module = MultipartEventHandler$.class.getField("MODULE$");
-        assertSame(MultipartEventHandler$.class, module.getType());
-        assertTrue(Modifier.isStatic(module.getModifiers()));
-        assertTrue(Modifier.isFinal(module.getModifiers()));
-        assertSame(MultipartEventHandler$.MODULE$, module.get(null));
+    void exposesInstanceEventMethods() {
+        assertTrue(Modifier.isPublic(MultipartEventHandler.class.getModifiers()));
+        assertEquals(EVENT_METHODS, publicMethodSignatures(MultipartEventHandler.class));
+        for (Method method : MultipartEventHandler.class.getDeclaredMethods()) {
+            assertFalse(Modifier.isStatic(method.getModifiers()), method.toString());
+        }
     }
 
     @Test
     void keepsEventPrioritiesAndClientOnlyHighlight() {
         assertEventAnnotations(MultipartEventHandler.class);
-        assertEventAnnotations(MultipartEventHandler$.class);
-    }
-
-    private static void assertHandlerType(Class<?> type, boolean staticMethods) {
-        assertTrue(Modifier.isPublic(type.getModifiers()));
-        assertTrue(Modifier.isFinal(type.getModifiers()));
-        assertEquals(EVENT_METHODS, publicMethodSignatures(type));
-
-        for (Method method : type.getDeclaredMethods()) {
-            if (Modifier.isPublic(method.getModifiers())) {
-                assertEquals(staticMethods, Modifier.isStatic(method.getModifiers()));
-            }
-        }
     }
 
     private static void assertEventAnnotations(Class<?> type) {

@@ -3,7 +3,7 @@
 [API index](../API.md)
 
 `TileMultipart.testOcclusion(Collection<? extends TMultiPart>, TMultiPart)` tests a supplied collection of parts
-through the tile's existing occlusion hook, including generated partial-occlusion checks. For raw geometry,
+through the tile's occlusion hook, including generated partial-occlusion checks. For raw geometry,
 `NormalOcclusionTest.testBoxes(Iterable<? extends Cuboid6>, Iterable<? extends Cuboid6>)` tests two groups of bounding
 boxes without constructing parts. See [box-versus-box queries](#box-versus-box-queries).
 
@@ -42,12 +42,12 @@ and replacement, continue using `canPlacePart`, `canAddPart` and `canReplacePart
 
 ## Ownership, callbacks and failures
 
-The Java entry copies the input into an immutable sequence before calling the legacy hook. Order, duplicates, null
+The entry copies the input before calling the `occlusionTest` hook. Order, duplicates, null
 entries and part identities are preserved. Callback edits to the caller's collection do not change the current
-query's sequence. Part objects are shared, so mutations of their state can affect later callbacks. A nested query
+query. Part objects are shared, so mutations of their state can affect later callbacks. A nested query
 takes its own copy.
 
-Copying failures, including a null collection, propagate before the legacy hook is called. There is no eager
+Copying failures, including a null collection, propagate before the hook is called. There is no eager
 candidate/null-entry validation: with the base implementation, an empty collection accepts even a null candidate,
 and an early rejection can avoid a later null dereference. Callback exceptions propagate unchanged and stop the query;
 callback side effects already performed are not undone. Overrides may add checks or customize these boundaries.
@@ -55,17 +55,11 @@ callback side effects already performed are not undone. Overrides may add checks
 Use the game thread when querying live parts. A geometric query may invoke arbitrary part callbacks, including ones
 that read or modify world/part state; it is not a thread-safety guarantee.
 
-## Overrides and migration
+## Overrides
 
-Dispatch is `testOcclusion(Collection, candidate)` → virtual `occlusionTest(scala.collection.Seq, candidate)`.
-The old method keeps its descriptor and body, and is deprecated for callers. Existing subclasses and generated traits
-continue to override it. `canAddPart` and `canReplacePart` still call that hook directly; overriding only the new
-Java method does not intercept their checks. The distinct Java name avoids introducing another Scala/Java overload
-pair, following the [loader compilation finding](PART_LOADING.md#overrides-and-reflection).
-
-Consumers such as ProjectRed and ForgeRelocationFMP already use the Java-typed `canReplacePart` API and need no rename
-for that contract. Part-level `occlusionTest(TMultiPart)` remains supported as-is. The Scala `NormalOcclusionTest.apply`
-box-versus-box entry is a separate, still-used contract with the Java replacement below.
+Dispatch is `testOcclusion(Collection, candidate)` → virtual `occlusionTest(List, candidate)`. Generated traits override
+`occlusionTest`, and `canAddPart` and `canReplacePart` call it directly, so overriding only `testOcclusion` does not
+intercept their checks. Part-level `occlusionTest(TMultiPart)` is a separate callback.
 
 ## Box-versus-box queries
 
@@ -99,15 +93,9 @@ This does not run part callbacks, generated aggregate partial-occlusion checks, 
 Use `tile.testOcclusion` for the tile's occlusion protocol, and the placement/replacement APIs for their wider checks.
 The existing `NormalOcclusionTest.apply(JNormalOcclusion, TMultiPart)` part helper remains unchanged.
 
-Both Scala box-list `apply(Traversable, Traversable)` entries, static and companion, are deprecated with their original
-descriptors and bodies retained. OpenComputers' cable/network checks can pass `getOcclusionBoxes()` directly as the
-second argument; their Scala `ownBounds` collection needs a Java adapter:
+A Scala collection needs a Java adapter:
 
 ```scala
 import scala.collection.JavaConverters._
 NormalOcclusionTest.testBoxes(ownBounds.asJava, otherBounds)
 ```
-
-ForgeRelocationFMP can similarly adapt its assembled Scala `boxes` sequence and pass its existing Java
-`getOcclusionBoxes` iterable directly. Keep its combined normal, partial and collision boxes and caller order intact.
-Scala consumers can adopt this FMP API while keeping their own Scala code.

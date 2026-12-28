@@ -16,7 +16,6 @@ import codechicken.lib.data.MCDataInput;
 import codechicken.lib.data.MCDataOutputWrapper;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.microblock.EdgeMicroClass;
-import codechicken.microblock.EdgeMicroClass$;
 import codechicken.microblock.EdgeMicroblock;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.Microblock;
@@ -26,10 +25,10 @@ class EdgeMicroblockTraitsFunctionalTest {
 
     @Test
     void generatedEdgeKeepsClassIdentityAndAllEightyFourBounds() {
-        Microblock part = MicroblockGenerator.create(EdgeMicroClass$.MODULE$, 0, false);
+        Microblock part = MicroblockGenerator.create(EdgeMicroClass.INSTANCE, 0, false);
         EdgeMicroblock edgePart = (EdgeMicroblock) part;
-        assertSame(EdgeMicroClass$.MODULE$, edgePart.microClass());
-        assertSame(EdgeMicroClass$.MODULE$, part.microClass());
+        assertSame(EdgeMicroClass.INSTANCE, edgePart.microClass());
+        assertSame(EdgeMicroClass.INSTANCE, part.microClass());
         assertEquals("mcr_edge", part.getType());
         int[][] axisBits = { { 2, 0, 1 }, { 1, 2, 0 }, { 0, 1, 2 } };
         for (int size = 1; size <= 7; size++) {
@@ -55,8 +54,8 @@ class EdgeMicroblockTraitsFunctionalTest {
     }
 
     @Test
-    void boundsUseSignedShapeIndexAndTheLiveReplaceableArray() {
-        Microblock part = MicroblockGenerator.create(EdgeMicroClass$.MODULE$, 0, false);
+    void boundsIndexTheSharedArrayWithTheSignedShape() {
+        Microblock part = MicroblockGenerator.create(EdgeMicroClass.INSTANCE, 0, false);
         EdgeMicroblock edge = (EdgeMicroblock) part;
         for (int shape : new int[] { 0, 12, 28, 127 }) {
             part.shape_$eq((byte) shape);
@@ -66,30 +65,14 @@ class EdgeMicroblockTraitsFunctionalTest {
             part.shape_$eq((byte) shape);
             assertThrows(ArrayIndexOutOfBoundsException.class, edge::getBounds);
         }
-        Cuboid6[] original = EdgeMicroClass.aBounds();
-        Cuboid6[] replacement = new Cuboid6[256];
-        Cuboid6 sentinel = new Cuboid6(0.1, 0.2, 0.3, 0.4, 0.5, 0.6);
-        replacement[35] = sentinel;
         part.setShape(2, 18);
-        try {
-            EdgeMicroClass.aBounds_$eq(replacement);
-            assertSame(sentinel, edge.getBounds());
-            replacement[35] = null;
-            assertNull(edge.getBounds());
-            EdgeMicroClass.aBounds_$eq(new Cuboid6[1]);
-            assertThrows(ArrayIndexOutOfBoundsException.class, edge::getBounds);
-            EdgeMicroClass.aBounds_$eq(null);
-            assertThrows(NullPointerException.class, edge::getBounds);
-        } finally {
-            EdgeMicroClass.aBounds_$eq(original);
-        }
-        assertSame(original[35], edge.getBounds());
+        assertSame(EdgeMicroClass.aBounds()[35], edge.getBounds());
     }
 
     @Test
     void generatedEdgesKeepThePackedShapeInNbtAndDescriptions() {
-        Microblock part = MicroblockGenerator.create(EdgeMicroClass$.MODULE$, 0, false);
-        Microblock loaded = MicroblockGenerator.create(EdgeMicroClass$.MODULE$, 0, false);
+        Microblock part = MicroblockGenerator.create(EdgeMicroClass.INSTANCE, 0, false);
+        Microblock loaded = MicroblockGenerator.create(EdgeMicroClass.INSTANCE, 0, false);
         ByteArrayOutputStream prefixBytes = new ByteArrayOutputStream();
         MicroMaterialRegistry.writeMaterialID(new MCDataOutputWrapper(new DataOutputStream(prefixBytes)), 0);
         byte[] prefix = prefixBytes.toByteArray();

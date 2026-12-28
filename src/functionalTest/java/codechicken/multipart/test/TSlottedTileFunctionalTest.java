@@ -18,7 +18,6 @@ import codechicken.multipart.TileMultipart;
 import codechicken.multipart.asm.MultipartMixinFactory;
 import codechicken.multipart.examples.TileTraitAccessExample;
 import codechicken.multipart.scalatraits.TSlottedTile;
-import scala.collection.immutable.Nil$;
 
 /** Consumer-visible state and behavior of the generated slotted-tile trait. */
 class TSlottedTileFunctionalTest {
@@ -213,7 +212,7 @@ class TSlottedTileFunctionalTest {
         int traitId = MultipartMixinFactory.getId(TSlottedTile.class.getName().replace('.', '/'));
         BitSet traits = new BitSet();
         traits.set(traitId);
-        return (TileMultipart) MultipartMixinFactory.construct(traits, Nil$.MODULE$);
+        return (TileMultipart) MultipartMixinFactory.construct(traits);
     }
 
     private static TMultiPart[] partMap(TileMultipart tile) throws Exception {

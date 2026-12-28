@@ -10,6 +10,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.function.Function;
 
@@ -24,13 +25,11 @@ import codechicken.lib.data.MCDataInput;
 import codechicken.lib.vec.BlockCoord;
 import codechicken.multipart.MultiPartRegistry.IPartConverter;
 import codechicken.multipart.MultiPartRegistry.IPartFactory2;
-import cpw.mods.fml.relauncher.ReflectionHelper;
-import scala.Option;
 
 /**
  * Part registration needs FML's active mod container, so it cannot run headless; that half of the registry is
- * characterized in the Forge server suite instead. Converter dispatch and the Schematica reflection contract touch
- * neither FML nor the logger, so they are covered here.
+ * characterized in the Forge server suite instead. Factory lookup and converter dispatch touch neither FML nor the
+ * logger, so they are covered here.
  */
 class MultiPartRegistryCharacterizationTest {
 
@@ -39,21 +38,15 @@ class MultiPartRegistryCharacterizationTest {
         checkFactoryLookup(MultiPartRegistry::getPartFactory);
     }
 
-    @Test
-    void reflectedFactoryLookupTracksRegistryWithoutConstructingParts() throws IllegalAccessException {
-        checkFactoryLookup(reflectedFactoryLookup());
-    }
-
     @SuppressWarnings("unchecked")
-    private static Function<String, IPartFactory2> reflectedFactoryLookup() throws IllegalAccessException {
-        Field field = ReflectionHelper
-                .findField(MultiPartRegistry$.class, "codechicken$multipart$MultiPartRegistry$$typeMap");
-        scala.collection.mutable.Map<String, IPartFactory2> map = (scala.collection.mutable.Map<String, IPartFactory2>) field
-                .get(MultiPartRegistry$.MODULE$);
-        return name -> {
-            Option<IPartFactory2> factory = map.get(name);
-            return factory.isEmpty() ? null : factory.get();
-        };
+    private static Map<String, IPartFactory2> typeMap() {
+        try {
+            Field field = MultiPartRegistry.class.getDeclaredField("typeMap");
+            field.setAccessible(true);
+            return (Map<String, IPartFactory2>) field.get(null);
+        } catch (ReflectiveOperationException exception) {
+            throw new AssertionError(exception);
+        }
     }
 
     private static void checkFactoryLookup(Function<String, IPartFactory2> lookup) {
@@ -63,17 +56,17 @@ class MultiPartRegistryCharacterizationTest {
         assertNull(lookup.apply(name));
         assertNull(lookup.apply(""));
         try {
-            MultiPartRegistry.typeMapBacking().put(name, first);
+            typeMap().put(name, first);
             assertSame(first, lookup.apply(new String(name)));
             assertNull(lookup.apply("TEST:factory_lookup"));
-            MultiPartRegistry.typeMapBacking().put(name, second);
+            typeMap().put(name, second);
             assertSame(second, lookup.apply(name));
-            MultiPartRegistry.typeMapBacking().remove(name);
+            typeMap().remove(name);
             assertNull(lookup.apply(name));
             assertEquals(0, first.calls);
             assertEquals(0, second.calls);
         } finally {
-            MultiPartRegistry.typeMapBacking().remove(name);
+            typeMap().remove(name);
         }
     }
 
@@ -93,30 +86,6 @@ class MultiPartRegistryCharacterizationTest {
     @Test
     void unknownModContainerThrowsRatherThanReturningNull() {
         assertThrows(NoSuchElementException.class, () -> MultiPartRegistry.getModContainer("test:nosuchpart"));
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void schematicaCanReadTheLiveScalaTypeMap() throws IllegalAccessException {
-        Field moduleField = ReflectionHelper.findField(MultiPartRegistry$.class, "MODULE$");
-        Field typeMapField = ReflectionHelper
-                .findField(MultiPartRegistry$.class, "codechicken$multipart$MultiPartRegistry$$typeMap");
-        Object module = moduleField.get(MultiPartRegistry$.class);
-        scala.collection.mutable.Map<String, Object> reflectedTypeMap = (scala.collection.mutable.Map<String, Object>) typeMapField
-                .get(module);
-
-        String type = "test:schematica_reflection";
-        TestPart part = new TestPart();
-        TestFactory factory = new TestFactory(part);
-        reflectedTypeMap.put(type, factory);
-        try {
-            Option<Object> reflectedFactory = reflectedTypeMap.get(type);
-            assertFalse(reflectedFactory.isEmpty());
-            assertSame(factory, reflectedFactory.get());
-            assertSame(part, MultiPartRegistry.loadPart(type, new NBTTagCompound()));
-        } finally {
-            reflectedTypeMap.remove(type);
-        }
     }
 
     @Test

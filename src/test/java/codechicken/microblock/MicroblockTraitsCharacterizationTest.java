@@ -2,16 +2,11 @@ package codechicken.microblock;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.List;
-import java.util.Objects;
-import java.util.Scanner;
 
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MovingObjectPosition;
@@ -25,25 +20,26 @@ import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.multipart.TileMultipart;
 
-/** Exercises frozen Scala forwarders compiled before the implementation extraction. */
+/** Characterizes CommonMicroblockTrait and the client trait chain up to CommonMicroblockClientTrait. */
 class MicroblockTraitsCharacterizationTest {
 
     @Test
-    void frozenConstructorAndSlotDispatchKeepStateAndJvmShiftSemantics() throws Exception {
+    void constructorAndSlotDispatchKeepStateAndJvmShiftSemantics() throws Exception {
         Fixture fixture = new Fixture();
         assertEquals(23, fixture.part.material());
-        assertEquals(0, fixture.part.shape());
+        assertEquals(23, fixture.common.material());
+        assertEquals(0, fixture.common.shape());
         assertNull(fixture.client.renderBounds());
         assertEquals(0, fixture.client.renderMask());
         for (int shape = -128; shape < 128; shape++) {
-            fixture.part.shape_$eq((byte) shape);
-            assertEquals(shape & 15, fixture.client.getSlot());
-            assertEquals(1 << (shape & 15), fixture.client.getSlotMask());
+            fixture.common.shape_$eq((byte) shape);
+            assertEquals(shape & 15, fixture.common.getSlot());
+            assertEquals(1 << (shape & 15), fixture.common.getSlotMask());
         }
         fixture.set("overrideSlot", boolean.class, true);
         for (int slot : new int[] { -1, 0, 31, 32, 35 }) {
             fixture.set("selectedSlot", int.class, slot);
-            assertEquals(1 << slot, fixture.client.getSlotMask());
+            assertEquals(1 << slot, fixture.common.getSlotMask());
         }
     }
 
@@ -51,8 +47,8 @@ class MicroblockTraitsCharacterizationTest {
     void partialBoxesAreFreshImmutableListsContainingTheOriginalBounds() throws Exception {
         Fixture fixture = new Fixture();
         Cuboid6 bounds = fixture.bounds();
-        List<Cuboid6> first = fixture.client.getPartialOcclusionBoxes();
-        List<Cuboid6> second = fixture.client.getPartialOcclusionBoxes();
+        List<Cuboid6> first = fixture.common.getPartialOcclusionBoxes();
+        List<Cuboid6> second = fixture.common.getPartialOcclusionBoxes();
         assertNotSame(first, second);
         assertEquals(1, first.size());
         assertSame(bounds, first.get(0));
@@ -63,7 +59,7 @@ class MicroblockTraitsCharacterizationTest {
         assertThrows(UnsupportedOperationException.class, () -> first.add(Cuboid6.full));
         assertThrows(UnsupportedOperationException.class, () -> first.remove(0));
         fixture.set("bounds", Cuboid6.class, null);
-        assertNull(fixture.client.getPartialOcclusionBoxes().get(0));
+        assertNull(fixture.common.getPartialOcclusionBoxes().get(0));
         assertNull(fixture.client.getRenderBounds());
         assertSame(bounds, first.get(0));
     }
@@ -71,11 +67,11 @@ class MicroblockTraitsCharacterizationTest {
     @Test
     void itemClassIdUsesTheCurrentVirtualClass() throws Exception {
         Fixture fixture = new Fixture();
-        assertThrows(NullPointerException.class, fixture.part::itemClassID);
+        assertThrows(NullPointerException.class, fixture.common::itemClassID);
         fixture.set("selectedClass", CommonMicroClass.class, TestClass.create(19));
-        assertEquals(19, fixture.part.itemClassID());
+        assertEquals(19, fixture.common.itemClassID());
         fixture.set("selectedClass", CommonMicroClass.class, TestClass.create(-3));
-        assertEquals(-3, fixture.part.itemClassID());
+        assertEquals(-3, fixture.common.itemClassID());
     }
 
     @Test
@@ -197,36 +193,137 @@ class MicroblockTraitsCharacterizationTest {
         Object apply(String method, Object[] arguments);
     }
 
-    private static final class Fixture extends ClassLoader {
+    /** Drives CommonMicroblockTrait as a plain class. */
+    public static final class Common extends CommonMicroblockTrait {
 
-        final Microblock part;
-        final CommonMicroblockClient client;
-        final List<String> events;
+        public List<String> events = new ArrayList<>();
+        public IMicroMaterial selectedMaterial;
+        public CommonMicroClass selectedClass;
+        public Cuboid6 bounds;
+        public boolean overrideSlot;
+        public int selectedSlot;
 
-        @SuppressWarnings("unchecked")
-        Fixture() throws Exception {
-            super(Microblock.class.getClassLoader());
-            InputStream input = Objects
-                    .requireNonNull(getClass().getResourceAsStream("/compat/ReferenceScalaMicroblockTraits.class.b64"));
-            byte[] bytes;
-            try (Scanner scanner = new Scanner(input, StandardCharsets.US_ASCII.name()).useDelimiter("\\A")) {
-                bytes = Base64.getMimeDecoder().decode(scanner.next());
-            }
-            part = (Microblock) defineClass(null, bytes, 0, bytes.length).getConstructor().newInstance();
-            client = (CommonMicroblockClient) part;
-            events = (List<String>) get("events");
+        public Common() {
+            material_$eq(23);
+        }
+
+        @Override
+        public IMicroMaterial getIMaterial() {
+            events.add("material");
+            return selectedMaterial;
+        }
+
+        @Override
+        public CommonMicroClass microClass() {
+            return selectedClass;
+        }
+
+        @Override
+        public Cuboid6 getBounds() {
+            events.add("bounds");
+            return bounds;
+        }
+
+        @Override
+        public int getSlot() {
+            return overrideSlot ? selectedSlot : super.getSlot();
+        }
+    }
+
+    /** Drives CommonMicroblockClientTrait as a plain class; CommonMicroblock members forward as the base trait does. */
+    public static final class Client extends CommonMicroblockClientTrait {
+
+        public List<String> events = new ArrayList<>();
+        public IMicroMaterial selectedMaterial;
+        public CommonMicroClass selectedClass;
+        public Cuboid6 bounds;
+        public boolean overrideSlot;
+        public int selectedSlot;
+        public boolean commonRender;
+        public Vector3 renderedPosition;
+
+        public Client() {
+            material_$eq(23);
+        }
+
+        @Override
+        public IMicroMaterial getIMaterial() {
+            events.add("material");
+            return selectedMaterial;
+        }
+
+        @Override
+        public CommonMicroClass microClass() {
+            return selectedClass;
+        }
+
+        @Override
+        public Cuboid6 getBounds() {
+            events.add("bounds");
+            return bounds;
+        }
+
+        @Override
+        public int getSlot() {
+            return overrideSlot ? selectedSlot : MicroblockTraitLogic.getSlot(this);
+        }
+
+        @Override
+        public int getSlotMask() {
+            return MicroblockTraitLogic.getSlotMask(this);
+        }
+
+        @Override
+        public List<Cuboid6> getPartialOcclusionBoxes() {
+            return MicroblockTraitLogic.getPartialOcclusionBoxes(this);
+        }
+
+        @Override
+        public int itemClassID() {
+            return MicroblockTraitLogic.itemClassID(this);
+        }
+
+        @Override
+        public boolean edgeCornerOcclusionTest(TMicroOcclusion edge, TMicroOcclusion corner) {
+            return TMicroOcclusionLogic.edgeCornerOcclusionTest(edge, corner);
+        }
+
+        @Override
+        public void render(Vector3 pos, int pass) {
+            events.add("render:" + pass);
+            renderedPosition = pos;
+            if (commonRender) super.render(pos, pass);
+        }
+    }
+
+    private static final class Fixture {
+
+        final Client part = new Client();
+        final CommonMicroblockClient client = part;
+        final Common common = new Common();
+        final List<String> events = part.events;
+
+        Fixture() {
+            common.events = events;
+            Cuboid6 bounds = new Cuboid6(0, 0, 0, 1, 0.5, 1);
+            part.bounds = bounds;
+            common.bounds = bounds;
         }
 
         Object get(String name) throws Exception {
-            return part.getClass().getMethod(name).invoke(part);
+            return Client.class.getField(name).get(part);
         }
 
-        Cuboid6 bounds() throws Exception {
-            return (Cuboid6) get("bounds");
+        Cuboid6 bounds() {
+            return part.bounds;
         }
 
+        /** Sets the field on both fixtures that declare it. */
         void set(String name, Class<?> type, Object value) throws Exception {
-            part.getClass().getMethod(name + "_$eq", type).invoke(part, value);
+            Client.class.getField(name).set(part, value);
+            for (java.lang.reflect.Field field : Common.class.getFields()) {
+                if (field.getName().equals(name)) field.set(common, value);
+            }
         }
 
         void material(MaterialCall call) throws Exception {
@@ -234,7 +331,7 @@ class MicroblockTraitsCharacterizationTest {
                     "selectedMaterial",
                     IMicroMaterial.class,
                     Proxy.newProxyInstance(
-                            getParent(),
+                            getClass().getClassLoader(),
                             new Class<?>[] { IMicroMaterial.class },
                             (proxy, method, args) -> call.apply(method.getName(), args)));
         }
@@ -276,13 +373,13 @@ class MicroblockTraitsCharacterizationTest {
         }
 
         @Override
-        public Class<? extends Microblock> baseTrait() {
-            return Microblock.class;
+        public String baseTrait() {
+            return "codechicken.microblock.Microblock";
         }
 
         @Override
-        public Class<? extends MicroblockClient> clientTrait() {
-            return MicroblockClient.class;
+        public String clientTrait() {
+            return "codechicken.microblock.MicroblockClientTrait";
         }
 
         @Override

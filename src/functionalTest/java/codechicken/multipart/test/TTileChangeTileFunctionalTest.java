@@ -16,7 +16,6 @@ import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
 import codechicken.multipart.asm.MultipartMixinFactory;
 import codechicken.multipart.scalatraits.TTileChangeTile;
-import scala.collection.immutable.Nil$;
 
 /** Consumer-visible state and behavior of the generated neighbor-tile-change trait. */
 class TTileChangeTileFunctionalTest {
@@ -83,11 +82,11 @@ class TTileChangeTileFunctionalTest {
         assertTrue(tile.getWeakChanges());
 
         // partRemoved recomputes from the list, so the part must already be gone from it.
-        tile.partList_$eq(seq(quiet));
+        tile.setPartList(Arrays.asList(quiet));
         tile.partRemoved(weak, 0);
         assertFalse(tile.getWeakChanges());
 
-        tile.partList_$eq(seq(quiet, weak));
+        tile.setPartList(Arrays.asList(quiet, weak));
         tile.partRemoved(quiet, 0);
         assertTrue(tile.getWeakChanges(), "A remaining weak part keeps the flag set");
     }
@@ -126,16 +125,12 @@ class TTileChangeTileFunctionalTest {
         int traitId = MultipartMixinFactory.getId(TTileChangeTile.class.getName().replace('.', '/'));
         BitSet traits = new BitSet();
         traits.set(traitId);
-        return (TileMultipart) MultipartMixinFactory.construct(traits, Nil$.MODULE$);
+        return (TileMultipart) MultipartMixinFactory.construct(traits);
     }
 
     /** The accessor is generated onto the runtime interface, so it is not visible to this source set. */
     private static boolean weakTileChanges(TileMultipart tile) throws Exception {
         return (Boolean) tile.getClass().getMethod("weakTileChanges").invoke(tile);
-    }
-
-    private static scala.collection.Seq<TMultiPart> seq(TMultiPart... parts) {
-        return scala.collection.JavaConversions.asScalaBuffer(new ArrayList<>(Arrays.asList(parts))).toList();
     }
 
     private static class PlainPart extends TMultiPart {

@@ -20,8 +20,6 @@ import codechicken.multipart.IRedstoneTile;
 import codechicken.multipart.MultipartHelper;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
-import scala.runtime.AbstractFunction1;
-import scala.runtime.BoxedUnit;
 
 /** Fixed workload used only by the opt-in JFR baseline run. */
 final class ForgeMultipartProfileWorkload {
@@ -124,7 +122,7 @@ final class ForgeMultipartProfileWorkload {
 
     private static void profileOperate(TileMultipart tile, CountingFunction operation, int iterations) {
         for (int i = 0; i < iterations; i++) {
-            tile.operate(operation);
+            tile.forEachPart(operation);
         }
     }
 
@@ -251,14 +249,13 @@ final class ForgeMultipartProfileWorkload {
         }
     }
 
-    private static final class CountingFunction extends AbstractFunction1<TMultiPart, BoxedUnit> {
+    private static final class CountingFunction implements java.util.function.Consumer<TMultiPart> {
 
         private long applications;
 
         @Override
-        public BoxedUnit apply(TMultiPart part) {
+        public void accept(TMultiPart part) {
             applications++;
-            return BoxedUnit.UNIT;
         }
     }
 

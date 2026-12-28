@@ -13,14 +13,6 @@ class EdgePartCharacterizationTest {
         assertFalse(new ForwardingPart().conductsRedstone());
     }
 
-    /** The bridge holds the trait default rather than dispatching, so an override does not change what it returns. */
-    @Test
-    void deprecatedBridgeReturnsTheTraitDefaultEvenWhenOverridden() {
-        assertFalse(TEdgePart$class.conductsRedstone(new ForwardingPart()));
-        assertTrue(new ConductingPart().conductsRedstone());
-        assertFalse(TEdgePart$class.conductsRedstone(new ConductingPart()));
-    }
-
     @Test
     void edgePartIsASlottedPart() {
         ForwardingPart part = new ForwardingPart();
@@ -29,7 +21,7 @@ class EdgePartCharacterizationTest {
         assertEquals(1 << 15, part.getSlotMask());
     }
 
-    /** Mirrors the forwarder Scala emits for a class mixing in the trait without overriding it. */
+    /** Forwards to the interface default explicitly. */
     private static class ForwardingPart extends TMultiPart implements TEdgePart {
 
         @Override
@@ -44,7 +36,7 @@ class EdgePartCharacterizationTest {
 
         @Override
         public boolean conductsRedstone() {
-            return TEdgePart$class.conductsRedstone(this);
+            return TEdgePart.super.conductsRedstone();
         }
     }
 

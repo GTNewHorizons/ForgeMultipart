@@ -9,7 +9,7 @@ public class IDWriter {
     private int width;
 
     public void setMax(int value) {
-        // The reference Scala implementation widens negative values as signed values.
+        // Negative values stay negative and get the narrowest width.
         long maximum = value;
         if (maximum > 0xffffL) {
             width = 4;

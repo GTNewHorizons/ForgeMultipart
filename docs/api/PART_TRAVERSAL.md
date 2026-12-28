@@ -34,62 +34,45 @@ returned name lists are independent copies.
 
 ## Collection ownership and ordering
 
-`jPartList()` wraps the sequence returned by the virtual `partList()` getter at that call. It preserves every entry,
-its index and its object identity, including detached parts. Use it for indexing, searches, serialization and ordinary
-iteration. It does not require parts to have joined a world.
+`jPartList()` returns the tile's stored list. It preserves every entry, its index and its object identity, including
+detached parts. Use it for indexing, searches, serialization and ordinary iteration. It does not require parts to have
+joined a world.
 
-Normal FMP additions/removals replace an immutable sequence. A previously returned Java list keeps the old sequence;
-call `jPartList()` again for the tile's new contents. A legacy setter or getter override can instead supply a mutable
-sequence, in which case mutations of that sequence remain visible through its Java view. Therefore the method does
-not promise either an independent snapshot or an unmodifiable list for every implementation.
+The list is unmodifiable, and additions and removals publish a new one. A previously returned list keeps the old
+contents; call `jPartList()` again for the tile's new ones.
 
-Treat the view as read-only. Editing it, even when the backing sequence permits it, does not perform part binding,
-slot updates, notifications or synchronization. Use `TileMultipart.addPart(world, pos, part)` and `tile.remPart(part)`
-for normal world changes, retaining their returned tile because adding/removing capabilities can replace the tile
-instance. To capture independent list storage, use `new ArrayList<>(tile.jPartList())`; the part objects remain shared.
+For world changes use `TileMultipart.addPart(world, pos, part)` and `tile.remPart(part)`, retaining their returned tile
+because adding/removing capabilities can replace the tile instance. To capture independent list storage, use `new
+ArrayList<>(tile.jPartList())`; the part objects remain shared.
 
 ## Callback behavior
 
-Use the game thread. The default `forEachPart` traversal has the same behavior as the legacy `operate` hook:
+Use the game thread. The default `forEachPart` traversal:
 
-- Capture the current sequence once and visit it in order. Normal additions during a callback publish a new sequence,
-  so the current traversal does not visit the added parts.
-- Check `part.tile() == this` immediately before each callback. Parts detached or rebound to another tile are skipped,
+- Captures the current list once and visits it in order. Additions during a callback publish a new list, so the
+  current traversal does not visit the added parts.
+- Checks `part.tile() == this` immediately before each callback. Parts detached or rebound to another tile are skipped,
   including when an earlier callback replaces the tile and transfers its parts.
-- A nested traversal captures the sequence anew and can observe the updated list. Each call has its own traversal state.
-- Propagate the original callback exception immediately and stop that traversal. Side effects already performed remain.
-- Preserve the iterator behavior of legacy mutable sequences. Do not structurally mutate such a sequence during traversal.
-- Pass a non-null callback. For compatibility, there is no eager null check: with the default hook, null throws
-  `NullPointerException` only when a part still bound to this tile reaches the callback. Empty sequences or sequences
-  containing only detached/transferred parts invoke nothing.
+- Lets a nested traversal capture the list anew and observe the update.
+- Propagates the original callback exception immediately and stops. Side effects already performed remain.
+- Has no eager null check: a null callback throws `NullPointerException` only when a part still bound to this tile
+  reaches it. Empty lists, or lists of only detached/transferred parts, invoke nothing.
 
 `tile.jPartList().forEach(action)` visits every entry, including detached parts. It is not equivalent to
-`tile.forEachPart(action)`. Preserve the consumer's original filtering and callback behavior when migrating.
+`tile.forEachPart(action)`. Keep the original filtering when migrating.
 
-## Overrides and legacy entry points
+## Overrides
 
-The dispatch paths are `jPartList()` → virtual `partList()`, and `forEachPart(consumer)` → virtual `operate(adapter)`.
-The existing Java adapter and traversal implementation are shared; the legacy methods keep their descriptors and
-bodies. Both legacy methods are deprecated for callers, with replacements named in their Javadocs.
+`forEachPart` is also FMP's own dispatch for ticks, chunk callbacks, part changes and other lifecycle events. Overriding
+it in a tile trait affects both those and calls from other mods.
 
-Existing getter and `operate` overrides remain supported and can customize these behaviors. Lifecycle callbacks still
-call `operate` directly. Overriding `forEachPart` intercepts calls to that convenience method only; it does not intercept
-ticks, chunk callbacks or other lifecycle dispatch. Keep a legacy `operate` override in place if it supplies that hook.
-No replacement lifecycle override contract is introduced by this addition.
+## Migrating from the Scala API
 
-## Consumer migration
+2.1.0 removed `operate`. `partList()` remains only for Extra Utilities and is deprecated.
 
 | Existing use | Java replacement |
 | --- | --- |
 | `partList().size()` / `isEmpty()` / `indexOf(part)` | The corresponding `jPartList()` list method |
 | Scala sequence indexing (`partList().apply(index)` or `tile.partList(index)`) | `tile.jPartList().get(index)` |
 | Scala iterator for reading/searching every part | Enhanced `for` loop over `tile.jPartList()` |
-| `operate(scalaFunction)` callback | `forEachPart(javaConsumer)`; preserve any existing hook overrides |
-
-AE2's placement helper and Extra Utilities' renderer loops can use `jPartList()` without adding detached-part filtering.
-ProjectRed's illumination calculations and packet/render indices, and OpenComputers' cable/print/network searches,
-must retain their original order, filters and aggregation. Those mods can remain Scala internally while calling Java
-collection methods. Existing Java consumers already using `jPartList()` need no rename.
-
-GuideNH already uses `jPartList()` for material export and statistics. Its preview reconstruction and AE2 bridge
-still use Scala `partList`; those move to the [client preview helper](CLIENT_PREVIEW.md).
+| `operate(scalaFunction)` callback or override | `forEachPart(javaConsumer)` |

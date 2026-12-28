@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.lang.reflect.Proxy;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -19,7 +18,7 @@ import codechicken.lib.data.MCDataOutputWrapper;
 import codechicken.lib.raytracer.IndexedCuboid6;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.microblock.FaceMicroClass;
-import codechicken.microblock.HollowMicroClass$;
+import codechicken.microblock.HollowMicroClass;
 import codechicken.microblock.HollowMicroblock;
 import codechicken.microblock.ISidedHollowConnect;
 import codechicken.microblock.MicroMaterialRegistry;
@@ -27,9 +26,6 @@ import codechicken.microblock.Microblock;
 import codechicken.microblock.MicroblockGenerator;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
-import scala.MatchError;
-import scala.collection.JavaConversions;
-import scala.collection.Seq;
 
 class HollowMicroblockTraitsFunctionalTest {
 
@@ -46,7 +42,7 @@ class HollowMicroblockTraitsFunctionalTest {
                 return connector;
             }
         });
-        assertSame(HollowMicroClass$.MODULE$, part.microClass());
+        assertSame(HollowMicroClass.INSTANCE, part.microClass());
         assertEquals("mcr_hllw", part.getType());
         for (int thickness = 1; thickness <= 7; thickness++) {
             for (int side = 0; side < 6; side++) {
@@ -86,86 +82,45 @@ class HollowMicroblockTraitsFunctionalTest {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    void partialBoxesRemainLiveJavaViewsAndBoundsKeepSignedIndexFailures() {
+    void sharedBoundsAndPartialBoxesAreIndexedByTheSignedShape() {
         Microblock part = create();
         HollowMicroblock hollow = (HollowMicroblock) part;
-        HollowMicroClass$ factory = HollowMicroClass$.MODULE$;
-        Cuboid6[] bounds = FaceMicroClass.aBounds();
-        Seq<Cuboid6>[] partial = factory.pBoxes();
-        Cuboid6 sentinel = new Cuboid6(0.1, 0.2, 0.3, 0.4, 0.5, 0.6);
         part.setShape(3, 0);
-        try {
-            Cuboid6[] replacementBounds = new Cuboid6[256];
-            replacementBounds[48] = sentinel;
-            FaceMicroClass.aBounds_$eq(replacementBounds);
-            assertSame(sentinel, part.getBounds());
-            Seq<Cuboid6>[] replacement = (Seq<Cuboid6>[]) new Seq<?>[256];
-            List<Cuboid6> backing = new ArrayList<>(Arrays.asList(sentinel));
-            replacement[48] = JavaConversions.asScalaBuffer(backing);
-            factory.pBoxes_$eq(replacement);
-            List<Cuboid6> view = hollow.getPartialOcclusionBoxes();
-            assertSame(sentinel, view.get(0));
-            backing.add(Cuboid6.full);
-            assertEquals(2, view.size());
-            view.remove(0);
-            assertSame(Cuboid6.full, backing.get(0));
-            replacement[48] = null;
-            List<Cuboid6> nullView = hollow.getPartialOcclusionBoxes();
-            assertNotNull(nullView);
-            assertThrows(NullPointerException.class, nullView::size);
-            part.shape_$eq((byte) 0);
-            assertNull(part.getBounds());
-            for (int shape = -128; shape < 0; shape++) {
-                part.shape_$eq((byte) shape);
-                assertThrows(ArrayIndexOutOfBoundsException.class, part::getBounds);
-                assertThrows(ArrayIndexOutOfBoundsException.class, hollow::getPartialOcclusionBoxes);
-            }
-            part.setShape(3, 0);
-            factory.pBoxes_$eq((Seq<Cuboid6>[]) new Seq<?>[1]);
+        assertSame(HollowMicroClass.pBoxes()[48], hollow.getPartialOcclusionBoxes());
+        assertThrows(UnsupportedOperationException.class, () -> hollow.getPartialOcclusionBoxes().remove(0));
+        part.shape_$eq((byte) 0);
+        assertNull(part.getBounds());
+        assertNull(hollow.getPartialOcclusionBoxes());
+        for (int shape = -128; shape < 0; shape++) {
+            part.shape_$eq((byte) shape);
+            assertThrows(ArrayIndexOutOfBoundsException.class, part::getBounds);
             assertThrows(ArrayIndexOutOfBoundsException.class, hollow::getPartialOcclusionBoxes);
-            factory.pBoxes_$eq(null);
-            FaceMicroClass.aBounds_$eq(null);
-            assertThrows(NullPointerException.class, hollow::getPartialOcclusionBoxes);
-            assertThrows(NullPointerException.class, part::getBounds);
-        } finally {
-            factory.pBoxes_$eq(partial);
-            FaceMicroClass.aBounds_$eq(bounds);
+            assertThrows(ArrayIndexOutOfBoundsException.class, hollow::getOcclusionBoxes);
         }
     }
 
     @Test
-    void normalBoxesUseLiveBoundsAndKeepNullIndexAndInvalidSlotFailureOrder() {
+    void normalBoxesAreFreshAndRejectInvalidSlots() {
         Microblock part = create();
         HollowMicroblock hollow = (HollowMicroblock) part;
-        HollowMicroClass$ factory = HollowMicroClass$.MODULE$;
-        Cuboid6[] original = factory.occBounds();
-        Cuboid6[] replacement = new Cuboid6[256];
-        replacement[48] = new Cuboid6(0.1, 0.2, 0.3, 0.9, 0.8, 0.7);
-        try {
-            factory.occBounds_$eq(replacement);
-            part.setShape(3, 0);
-            List<Cuboid6> boxes = (List<Cuboid6>) hollow.getOcclusionBoxes();
-            assertEquals(4, boxes.size());
-            assertBox(new Cuboid6(0.75, 0.2, 0.25, 0.9, 0.8, 0.75), boxes.get(0));
-            assertThrows(UnsupportedOperationException.class, () -> boxes.set(0, Cuboid6.full));
-            replacement[48].max.x = 0.8;
-            assertEquals(0.8, hollow.getOcclusionBoxes().iterator().next().max.x);
-            assertEquals(0.9, boxes.get(0).max.x);
-            for (int slot = 6; slot < 16; slot++) {
-                part.setShape(3, slot);
-                assertThrows(NullPointerException.class, hollow::getOcclusionBoxes);
-                replacement[48 + slot] = Cuboid6.full;
-                assertEquals(
-                        Integer.toString(slot) + " (of class java.lang.Integer)",
-                        assertThrows(MatchError.class, hollow::getOcclusionBoxes).getMessage());
-            }
-            part.shape_$eq((byte) -1);
-            assertThrows(ArrayIndexOutOfBoundsException.class, hollow::getOcclusionBoxes);
-            factory.occBounds_$eq(null);
+        part.setShape(3, 0);
+        List<Cuboid6> boxes = (List<Cuboid6>) hollow.getOcclusionBoxes();
+        assertEquals(4, boxes.size());
+        assertBox(new Cuboid6(0.75, 0, 0.25, 0.875, 0.375, 0.75), boxes.get(0));
+        assertThrows(UnsupportedOperationException.class, () -> boxes.set(0, Cuboid6.full));
+        boxes.get(0).max.x = 0.5;
+        assertEquals(0.875, hollow.getOcclusionBoxes().iterator().next().max.x);
+
+        Cuboid6[] bounds = HollowMicroClass.occBounds();
+        for (int slot = 6; slot < 16; slot++) {
+            part.setShape(3, slot);
             assertThrows(NullPointerException.class, hollow::getOcclusionBoxes);
-        } finally {
-            factory.occBounds_$eq(original);
+            bounds[48 + slot] = Cuboid6.full;
+            try {
+                assertThrows(IllegalArgumentException.class, hollow::getOcclusionBoxes);
+            } finally {
+                bounds[48 + slot] = null;
+            }
         }
     }
 
@@ -212,7 +167,7 @@ class HollowMicroblockTraitsFunctionalTest {
     }
 
     private static Microblock create() {
-        return MicroblockGenerator.create(HollowMicroClass$.MODULE$, 0, false);
+        return MicroblockGenerator.create(HollowMicroClass.INSTANCE, 0, false);
     }
 
     private static double volume(Iterable<Cuboid6> boxes) {

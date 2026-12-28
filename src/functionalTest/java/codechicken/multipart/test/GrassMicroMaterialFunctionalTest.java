@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import codechicken.microblock.GrassMicroMaterial;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.TopMicroMaterial;
-import codechicken.microblock.TopMicroMaterial$;
 
 class GrassMicroMaterialFunctionalTest {
 
@@ -38,16 +37,11 @@ class GrassMicroMaterialFunctionalTest {
                 new TreeSet<>(Arrays.asList("loadIcons", "renderMicroFace", "sideIconT", "sideIconT_$eq")),
                 publicDeclaredMethodNames(GrassMicroMaterial.class));
         assertEquals(
-                new TreeSet<>(Arrays.asList("$lessinit$greater$default$2", "renderMicroFace")),
+                new TreeSet<>(Arrays.asList("renderMicroFace")),
                 publicDeclaredMethodNames(TopMicroMaterial.class));
-        assertEquals(
-                new TreeSet<>(Arrays.asList("$lessinit$greater$default$2")),
-                publicDeclaredMethodNames(TopMicroMaterial$.class));
 
         Field overlay = GrassMicroMaterial.class.getDeclaredField("sideIconT");
         assertFalse(Modifier.isStatic(overlay.getModifiers()));
-        assertSame(TopMicroMaterial$.MODULE$, TopMicroMaterial$.class.getField("MODULE$").get(null));
-        assertEquals(0, TopMicroMaterial.$lessinit$greater$default$2());
         assertTrue(TopMicroMaterial.class.isInstance(mycelium));
     }
 

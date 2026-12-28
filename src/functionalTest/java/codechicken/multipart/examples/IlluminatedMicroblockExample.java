@@ -24,7 +24,7 @@ public final class IlluminatedMicroblockExample {
     public static BooleanSupplier dimLampParts = () -> false;
 
     /**
-     * Install on the physical client before rendering, e.g. a lambda forwarding to ProjectRed's RenderHalo.addLight.
+     * Install on the physical client before rendering, e.g. a lambda forwarding to your halo renderer.
      */
     public static HaloRenderer haloRenderer;
 

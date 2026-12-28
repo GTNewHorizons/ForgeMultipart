@@ -26,26 +26,6 @@ class SawCharacterizationTest {
         assertEquals(1, queried.stackSize);
     }
 
-    @Test
-    void deprecatedBridgeBuildsTheSameStack() {
-        SpySaw saw = new SpySaw(3);
-
-        assertEquals(3, Saw$class.getMaxCuttingStrength(saw));
-        assertEquals(1, saw.queried.size());
-        assertSame(saw, saw.queried.get(0).getItem());
-    }
-
-    /**
-     * Unlike the constant-returning bridges, this one dispatches getCuttingStrength through the interface, so a
-     * subclass override is honoured even when the bridge is called directly.
-     */
-    @Test
-    void deprecatedBridgeHonoursACuttingStrengthOverride() {
-        SpySaw saw = new StrongerSaw();
-
-        assertEquals(9, Saw$class.getMaxCuttingStrength(saw));
-    }
-
     private static class SpySaw extends Item implements Saw {
 
         private final List<ItemStack> queried = new ArrayList<>();
@@ -63,7 +43,7 @@ class SawCharacterizationTest {
 
         @Override
         public int getMaxCuttingStrength() {
-            return Saw$class.getMaxCuttingStrength(this);
+            return Saw.super.getMaxCuttingStrength();
         }
     }
 

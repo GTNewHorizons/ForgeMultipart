@@ -16,7 +16,6 @@ import codechicken.lib.data.MCDataInput;
 import codechicken.lib.data.MCDataOutputWrapper;
 import codechicken.lib.vec.Cuboid6;
 import codechicken.microblock.CornerMicroClass;
-import codechicken.microblock.CornerMicroClass$;
 import codechicken.microblock.CornerMicroblock;
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.Microblock;
@@ -26,10 +25,10 @@ class CornerMicroblockTraitsFunctionalTest {
 
     @Test
     void generatedCornerKeepsClassIdentityAndAllFiftySixBounds() {
-        Microblock part = MicroblockGenerator.create(CornerMicroClass$.MODULE$, 0, false);
+        Microblock part = MicroblockGenerator.create(CornerMicroClass.INSTANCE, 0, false);
         CornerMicroblock cornerPart = (CornerMicroblock) part;
-        assertSame(CornerMicroClass$.MODULE$, cornerPart.microClass());
-        assertSame(CornerMicroClass$.MODULE$, part.microClass());
+        assertSame(CornerMicroClass.INSTANCE, cornerPart.microClass());
+        assertSame(CornerMicroClass.INSTANCE, part.microClass());
         assertEquals("mcr_cnr", part.getType());
         int[] axisBits = { 4, 1, 2 };
         for (int size = 1; size <= 7; size++) {
@@ -53,8 +52,8 @@ class CornerMicroblockTraitsFunctionalTest {
     }
 
     @Test
-    void boundsUseSignedShapeIndexAndTheLiveReplaceableArray() {
-        Microblock part = MicroblockGenerator.create(CornerMicroClass$.MODULE$, 0, false);
+    void boundsIndexTheSharedArrayWithTheSignedShape() {
+        Microblock part = MicroblockGenerator.create(CornerMicroClass.INSTANCE, 0, false);
         CornerMicroblock corner = (CornerMicroblock) part;
         for (int shape : new int[] { 0, 8, 127 }) {
             part.shape_$eq((byte) shape);
@@ -64,28 +63,14 @@ class CornerMicroblockTraitsFunctionalTest {
             part.shape_$eq((byte) shape);
             assertThrows(ArrayIndexOutOfBoundsException.class, corner::getBounds);
         }
-        Cuboid6[] original = CornerMicroClass.aBounds();
-        Cuboid6[] replacement = new Cuboid6[256];
-        Cuboid6 sentinel = new Cuboid6(0.1, 0.2, 0.3, 0.4, 0.5, 0.6);
-        replacement[35] = sentinel;
         part.setShape(2, 10);
-        try {
-            CornerMicroClass.aBounds_$eq(replacement);
-            assertSame(sentinel, corner.getBounds());
-            replacement[35] = null;
-            assertNull(corner.getBounds());
-            CornerMicroClass.aBounds_$eq(new Cuboid6[1]);
-            assertThrows(ArrayIndexOutOfBoundsException.class, corner::getBounds);
-        } finally {
-            CornerMicroClass.aBounds_$eq(original);
-        }
-        assertSame(original[35], corner.getBounds());
+        assertSame(CornerMicroClass.aBounds()[35], corner.getBounds());
     }
 
     @Test
     void generatedCornersKeepThePackedShapeInNbtAndDescriptions() {
-        Microblock part = MicroblockGenerator.create(CornerMicroClass$.MODULE$, 0, false);
-        Microblock loaded = MicroblockGenerator.create(CornerMicroClass$.MODULE$, 0, false);
+        Microblock part = MicroblockGenerator.create(CornerMicroClass.INSTANCE, 0, false);
+        Microblock loaded = MicroblockGenerator.create(CornerMicroClass.INSTANCE, 0, false);
         ByteArrayOutputStream prefixBytes = new ByteArrayOutputStream();
         MicroMaterialRegistry.writeMaterialID(new MCDataOutputWrapper(new DataOutputStream(prefixBytes)), 0);
         byte[] prefix = prefixBytes.toByteArray();

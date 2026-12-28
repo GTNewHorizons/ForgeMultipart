@@ -2,28 +2,25 @@ package codechicken.microblock;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.io.InputStream;
 import java.lang.reflect.Proxy;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
-import java.util.Scanner;
 
 import org.junit.jupiter.api.Test;
 
 import codechicken.lib.data.MCDataInput;
 import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Vector3;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
 
 class TMicroOcclusionClientCharacterizationTest {
 
     @Test
-    void frozenLifecycleCallsSuperThenVirtualRecalcWithOriginalArguments() throws Exception {
+    void lifecycleCallsSuperThenVirtualRecalcWithOriginalArguments() throws Exception {
+        // onAdded and read reach TMultiPart's onWorldJoin and readDesc; onPartChanged's predecessor is empty.
         Fixture f = new Fixture();
         f.set("runRecalc", boolean.class, false);
         assertNull(f.client.renderBounds());
@@ -32,8 +29,7 @@ class TMicroOcclusionClientCharacterizationTest {
         assertEquals(Arrays.asList("superAdded", "recalc"), f.events);
         f.events.clear();
         f.part.onPartChanged(f.part);
-        assertSame(f.part, f.get("seenPart"));
-        assertEquals(Arrays.asList("superChanged", "recalc"), f.events);
+        assertEquals(Collections.singletonList("recalc"), f.events);
         f.events.clear();
         MCDataInput packet = (MCDataInput) Proxy.newProxyInstance(
                 getClass().getClassLoader(),
@@ -46,8 +42,7 @@ class TMicroOcclusionClientCharacterizationTest {
         f.part.read(null);
         assertNull(f.get("seenPacket"));
         f.part.onPartChanged(null);
-        assertNull(f.get("seenPart"));
-        assertEquals(Arrays.asList("superRead", "recalc", "superChanged", "recalc"), f.events);
+        assertEquals(Arrays.asList("superRead", "recalc", "recalc"), f.events);
     }
 
     @Test
@@ -56,8 +51,8 @@ class TMicroOcclusionClientCharacterizationTest {
         RuntimeException failure = new IllegalStateException("sentinel");
         f.client.renderBounds_$eq(Cuboid6.full);
         f.client.renderMask_$eq(91);
-        Runnable[] calls = { f.part::onAdded, () -> f.part.onPartChanged(null), () -> f.part.read(null) };
-        String[] names = { "superAdded", "superChanged", "superRead" };
+        Runnable[] calls = { f.part::onAdded, () -> f.part.read(null) };
+        String[] names = { "superAdded", "superRead" };
         for (int i = 0; i < calls.length; i++) {
             f.set("failure", RuntimeException.class, failure);
             f.events.clear();
@@ -70,7 +65,14 @@ class TMicroOcclusionClientCharacterizationTest {
             assertEquals(Arrays.asList(names[i], "recalc"), f.events);
             assertSame(Cuboid6.full, f.client.renderBounds());
             assertEquals(91, f.client.renderMask());
+            f.set("recalcFailure", RuntimeException.class, null);
         }
+        f.set("recalcFailure", RuntimeException.class, failure);
+        f.events.clear();
+        assertSame(failure, assertThrows(IllegalStateException.class, () -> f.part.onPartChanged(null)));
+        assertEquals(Collections.singletonList("recalc"), f.events);
+        assertSame(Cuboid6.full, f.client.renderBounds());
+        assertEquals(91, f.client.renderMask());
     }
 
     @Test
@@ -84,8 +86,7 @@ class TMicroOcclusionClientCharacterizationTest {
                 throw new AssertionError(e);
             }
         });
-        for (Runnable call : new Runnable[] { f.part::onAdded, () -> f.part.onPartChanged(null),
-                () -> f.part.read(null) }) {
+        for (Runnable call : new Runnable[] { f.part::onAdded, () -> f.part.read(null) }) {
             f.set("bounds", Cuboid6.class, null);
             f.client.renderMask_$eq(63);
             call.run();
@@ -198,40 +199,122 @@ class TMicroOcclusionClientCharacterizationTest {
             if (onVisit != null) onVisit.run();
             return parts[slot];
         }
+
+        @Override
+        public void markRender() {}
+
+        @Override
+        public void notifyPartChange(TMultiPart part) {}
     }
 
-    private static final class Fixture extends ClassLoader {
+    /** Drives TMicroOcclusionClientTrait as a plain class with observable lifecycle predecessors. */
+    public static final class Reference extends TMicroOcclusionClientTrait {
 
-        final TMultiPart part;
-        final TMicroOcclusionClient client;
-        final List<String> events = new ArrayList<>();
+        public List<String> events = new ArrayList<>();
+        public RuntimeException failure;
+        public MCDataInput seenPacket;
+        public Runnable afterSuper;
+        public Cuboid6 bounds = new Cuboid6(0, 0, 0, 0.25, 1, 1);
+        public int slot = 4;
+        public int size = 2;
+        public boolean transparent;
+        public boolean runRecalc = true;
+        public RuntimeException recalcFailure;
+
+        private void predecessor(String name) {
+            events.add(name);
+            if (failure != null) throw failure;
+            if (afterSuper != null) afterSuper.run();
+        }
+
+        @Override
+        public void onWorldJoin() {
+            predecessor("superAdded");
+        }
+
+        @Override
+        public void readDesc(MCDataInput packet) {
+            seenPacket = packet;
+            predecessor("superRead");
+        }
+
+        @Override
+        public String getType() {
+            return "test:micro_occlusion_client";
+        }
+
+        @Override
+        public MicroblockClass microClass() {
+            throw new AssertionError("class must not be read");
+        }
+
+        @Override
+        public int itemClassID() {
+            throw new AssertionError("item class must not be read");
+        }
+
+        @Override
+        public Cuboid6 getBounds() {
+            events.add("bounds");
+            return bounds;
+        }
+
+        @Override
+        public int getSlot() {
+            return slot;
+        }
+
+        @Override
+        public int getSize() {
+            return size;
+        }
+
+        @Override
+        public int getMaterial() {
+            return 0;
+        }
+
+        @Override
+        public boolean isTransparent() {
+            return transparent;
+        }
+
+        @Override
+        public boolean edgeCornerOcclusionTest(TMicroOcclusion edge, TMicroOcclusion corner) {
+            return TMicroOcclusionLogic.edgeCornerOcclusionTest(edge, corner);
+        }
+
+        @Override
+        public void render(Vector3 pos, int pass) {
+            throw new AssertionError("render");
+        }
+
+        @Override
+        public void recalcBounds() {
+            events.add("recalc");
+            if (recalcFailure != null) throw recalcFailure;
+            if (runRecalc) super.recalcBounds();
+        }
+    }
+
+    private static final class Fixture {
+
+        final Reference reference = new Reference();
+        final TMultiPart part = reference;
+        final TMicroOcclusionClient client = reference;
+        final List<String> events = reference.events;
         final SlotTile tile = new SlotTile();
 
-        Fixture() throws Exception {
-            super(TMultiPart.class.getClassLoader());
-            for (String name : new String[] { "ReferenceMicroOcclusionClientBase",
-                    "ReferenceScalaTMicroOcclusionClient" }) {
-                InputStream input = Objects
-                        .requireNonNull(getClass().getResourceAsStream("/compat/" + name + ".class.b64"));
-                byte[] bytes;
-                try (Scanner scanner = new Scanner(input, StandardCharsets.US_ASCII.name()).useDelimiter("\\A")) {
-                    bytes = Base64.getMimeDecoder().decode(scanner.next());
-                }
-                defineClass(null, bytes, 0, bytes.length);
-            }
-            part = (TMultiPart) loadClass("codechicken.multipart.compat.ReferenceScalaTMicroOcclusionClient")
-                    .getConstructor().newInstance();
-            client = (TMicroOcclusionClient) part;
-            set("events", List.class, events);
+        Fixture() {
             part.bind(tile);
         }
 
         void set(String name, Class<?> type, Object value) throws Exception {
-            part.getClass().getMethod(name + "_$eq", type).invoke(part, value);
+            Reference.class.getField(name).set(reference, value);
         }
 
         Object get(String name) throws Exception {
-            return part.getClass().getMethod(name).invoke(part);
+            return Reference.class.getField(name).get(reference);
         }
     }
 }
