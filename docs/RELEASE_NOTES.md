@@ -2,8 +2,16 @@
 
 For mod authors who depend on ForgeMultipart (FMP).
 
+- [2.1.1](#211---nei-recipe-page): a recipe page in NEI, open to other mods.
 - [2.1.0](#210---scala-removed): the Scala-shaped API is gone.
 - [2.0.0](#200---the-java-port): the Java port, and what breaks when you rebuild an older integration.
+
+# 2.1.1 - NEI recipe page
+
+- **NEI:** a Microblock Crafting page shows how to cut and glue microblocks. While Extra Utilities is installed, its own
+  page shows them instead.
+- **`IMicroMaterialRecipe`:** [recipes that take any microblock material](api/MATERIAL_RECIPES.md). FMP's NEI page shows
+  those of every mod.
 
 # 2.1.0 - Scala removed
 
@@ -88,13 +96,6 @@ The static forwarders to instance methods are gone too. Call these on `INSTANCE`
   sequence any more.
 - **Errors:** invalid internal shape and slot values, and unknown packet types, throw `IllegalArgumentException`
   instead of `scala.MatchError`.
-
-## Added
-
-- **NEI:** a Microblock Crafting page shows how to cut and glue microblocks. While Extra Utilities is installed, its own
-  page shows them instead.
-- **`IMicroMaterialRecipe`:** [recipes that take any microblock material](api/MATERIAL_RECIPES.md). FMP's NEI page shows
-  those of every mod.
 
 ## Kept for Extra Utilities
 
