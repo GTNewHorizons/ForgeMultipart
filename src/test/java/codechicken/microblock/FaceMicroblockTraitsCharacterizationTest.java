@@ -146,10 +146,12 @@ class FaceMicroblockTraitsCharacterizationTest {
         try {
             f.client.render(f.position, 1);
             assertDraw(f, 0, 5, slab, 1, 1 << 5);
+            assertEquals(5, f.faces.size());
             next.part.material_$eq(38);
             f.clear();
             f.client.render(f.position, 1);
             assertDraw(f, 0, 6, slab, 1, 0);
+            assertEquals(6, f.faces.size());
         } finally {
             lights.access = null;
         }
