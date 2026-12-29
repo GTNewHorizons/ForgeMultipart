@@ -54,7 +54,7 @@ trait FaceMicroblockClient extends CommonMicroblockClient {
         getIMaterial,
         pass,
         renderBounds,
-        renderMask
+        renderMask | neighbourMask(renderBounds)
       )
     else {
       val mat = getIMaterial
@@ -63,7 +63,7 @@ trait FaceMicroblockClient extends CommonMicroblockClient {
         mat,
         pass,
         renderBounds,
-        renderMask | 1 << getSlot
+        renderMask | 1 << getSlot | neighbourMask(renderBounds)
       )
       MicroblockRender.renderCuboid(
         pos,

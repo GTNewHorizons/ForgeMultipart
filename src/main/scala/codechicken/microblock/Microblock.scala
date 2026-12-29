@@ -157,7 +157,7 @@ trait CommonMicroblockClient
         getIMaterial,
         pass,
         renderBounds,
-        renderMask
+        renderMask | neighbourMask(renderBounds)
       )
   }
 }
