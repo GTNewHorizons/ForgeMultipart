@@ -47,13 +47,19 @@ final class HollowMicroblockClientLogic {
         if (pass == -1) {
             part.renderHollow(pos, pass, part.getBounds(), 0, false, new RenderCuboid());
         } else if (((Microblock) part).isTransparent()) {
-            part.renderHollow(pos, pass, part.renderBounds(), part.renderMask(), false, new RenderCuboid());
+            part.renderHollow(
+                    pos,
+                    pass,
+                    part.renderBounds(),
+                    part.renderMask() | MicroOcclusion.neighbourMask(part),
+                    false,
+                    new RenderCuboid());
         } else {
             part.renderHollow(
                     pos,
                     pass,
                     part.renderBounds(),
-                    part.renderMask() | 1 << part.getSlot(),
+                    part.renderMask() | 1 << part.getSlot() | MicroOcclusion.neighbourMask(part),
                     false,
                     new RenderCuboid());
             part.renderHollow(pos, pass, Cuboid6.full, ~(1 << part.getSlot()), true, new RenderCuboid());
