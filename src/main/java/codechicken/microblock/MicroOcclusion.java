@@ -200,11 +200,20 @@ public final class MicroOcclusion {
      * @return a mask of the block faces that need no rendering
      */
     public static int neighbourMask(TMicroOcclusionClient part) {
+        return neighbourMask(part.getMaterial(), part.renderBounds());
+    }
+
+    /**
+     * The faces of bounds on the block boundary that a microblock of the given material in the next block covers. Only
+     * while a world block renders, 0 otherwise.
+     *
+     * @return a mask of the block faces that need no rendering
+     */
+    public static int neighbourMask(int material, Cuboid6 bounds) {
         LightMatrix lm = CCRenderState.instance().lightMatrix;
         if (lm.access == null) {
             return 0;
         }
-        Cuboid6 bounds = part.renderBounds();
         int mask = 0;
         for (int side = 0; side < 6; side++) {
             if (bounds.getSide(side) != (side & 1)) {
@@ -221,11 +230,7 @@ public final class MicroOcclusion {
             }
             // TileMultipartClient is an interface at runtime, keep the cast
             for (TMultiPart next : TileMultipart.class.cast(tile).jPartList()) {
-                if (!(next instanceof TMicroOcclusionClient)) {
-                    continue;
-                }
-                TMicroOcclusionClient other = (TMicroOcclusionClient) next;
-                if (other.getMaterial() == part.getMaterial() && coversFace(other, side ^ 1, bounds)) {
+                if (coversFace(next, material, side ^ 1, bounds)) {
                     mask |= 1 << side;
                     break;
                 }
@@ -234,13 +239,26 @@ public final class MicroOcclusion {
         return mask;
     }
 
-    /** Whether the face of part on side lies on the block boundary and covers that face of bounds. */
-    private static boolean coversFace(TMicroOcclusionClient part, int side, Cuboid6 bounds) {
-        // The face on a hollow cover's slot side has a hole in it
-        if (part instanceof HollowMicroblock && side == part.getSlot()) {
-            return false;
+    /** Whether part is a microblock of the given material whose face on side covers that face of bounds. */
+    private static boolean coversFace(TMultiPart part, int material, int side, Cuboid6 bounds) {
+        if (part instanceof TMicroOcclusionClient) {
+            TMicroOcclusionClient cover = (TMicroOcclusionClient) part;
+            // The face on a hollow cover's slot side has a hole in it
+            if (cover.getMaterial() != material || part instanceof HollowMicroblock && side == cover.getSlot()) {
+                return false;
+            }
+            return coversFace(cover.renderBounds(), side, bounds);
         }
-        Cuboid6 other = part.renderBounds();
+        if (part instanceof PostMicroblockClient && ((Microblock) part).getMaterial() == material) {
+            PostMicroblockClient post = (PostMicroblockClient) part;
+            Cuboid6 second = post.renderBounds2();
+            return coversFace(post.renderBounds1(), side, bounds) || second != null && coversFace(second, side, bounds);
+        }
+        return false;
+    }
+
+    /** Whether the face of other on side lies on the block boundary and covers that face of bounds. */
+    private static boolean coversFace(Cuboid6 other, int side, Cuboid6 bounds) {
         if (other.getSide(side) != (side & 1)) {
             return false;
         }
