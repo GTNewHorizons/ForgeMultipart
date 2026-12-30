@@ -25,6 +25,10 @@ public class NEI_MicroblockConfig implements IConfigureNEI {
             addSubset(mcrClass, c << 8 | 2);
             addSubset(mcrClass, c << 8 | 4);
         }
+
+        MicroblockRecipeHandler handler = new MicroblockRecipeHandler();
+        API.registerRecipeHandler(handler);
+        API.registerUsageHandler(handler);
     }
 
     private void addSubset(MicroblockClass mcrClass, int i) {

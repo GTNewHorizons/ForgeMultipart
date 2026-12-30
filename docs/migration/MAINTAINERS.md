@@ -11,7 +11,8 @@ differences from the Scala version are in [DIVERGENCES.md](DIVERGENCES.md), and 
 2. **Remove the Extra Utilities bridges** once Extra Utilities 1.2.12 leaves the pack: delete
    `TileMultipart.partList()` and `MicroMaterialRegistry.getIdMap()`, empty the expected set in `ScalaReferenceTest`, and
    list their rows in the `REMOVED` allowlist of `AbiResolutionTest`. `MaterialRenderHelper$` can be folded into
-   `MaterialRenderHelper`, and the deprecated `registerParts(IPartFactory, ...)` removed, at the same time.
+   `MaterialRenderHelper`, and the deprecated `registerParts(IPartFactory, ...)` removed, at the same time. Drop the
+   Extra Utilities check in `MicroblockRecipeHandler` too: it hides FMP's own recipes while their page exists.
 3. **Measure performance** with the [protocol below](#performance-validation).
 
 ## Build and runtime boundaries
