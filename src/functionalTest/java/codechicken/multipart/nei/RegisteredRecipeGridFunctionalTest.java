@@ -60,18 +60,15 @@ class RegisteredRecipeGridFunctionalTest {
 
     @Test
     void onlyTheWoolIsFixed() {
-        assertOnlyCenterIsFixed(new RegisteredRecipeGrid(example));
+        assertOnlyWoolIsFixed(new RegisteredRecipeGrid(example));
 
         // White wool is a material too, so its own covers must not make the centre look like one.
         int wool = MicroRecipe.findMaterial(new ItemStack(Blocks.wool));
         assertTrue(wool >= 0);
-        assertOnlyCenterIsFixed(new RegisteredRecipeGrid(new Limited(material -> material >= wool)));
+        assertOnlyWoolIsFixed(new RegisteredRecipeGrid(new Limited(material -> material >= wool)));
     }
 
-    private static void assertOnlyCenterIsFixed(RegisteredRecipeGrid grid) {
-        for (int slot = 0; slot < 9; slot++) {
-            assertEquals(slot == CENTER, grid.isFixed(slot), "slot " + slot);
-        }
+    private static void assertOnlyWoolIsFixed(RegisteredRecipeGrid grid) {
         assertTrue(grid.isFixedIngredient(new ItemStack(Blocks.wool, 1, 14)));
         assertFalse(grid.isFixedIngredient(new ItemStack(Blocks.stone)));
         assertFalse(grid.isFixedIngredient(ItemMicroPart.create(1, 0)));
@@ -85,7 +82,8 @@ class RegisteredRecipeGridFunctionalTest {
         assertNull(grid.fill(null, stone + 1));
         assertFalse(grid.isFixedIngredient(new ItemStack(Blocks.wool)));
 
-        assertFalse(new RegisteredRecipeGrid(new Limited(material -> false)).isFixed(CENTER));
+        RegisteredRecipeGrid none = new RegisteredRecipeGrid(new Limited(material -> false));
+        assertFalse(none.isFixedIngredient(new ItemStack(Blocks.wool)));
     }
 
     @Test
@@ -103,8 +101,18 @@ class RegisteredRecipeGridFunctionalTest {
                 return stacks;
             }
         });
-        assertFalse(grid.isFixed(CENTER));
         assertFalse(grid.isFixedIngredient(new ItemStack(Blocks.wool)));
+    }
+
+    @Test
+    void asksForOneMaterialToRuleOutAnUnrelatedItem() {
+        int[] asked = new int[1];
+        RegisteredRecipeGrid grid = new RegisteredRecipeGrid(new Limited(material -> {
+            asked[0]++;
+            return true;
+        }));
+        assertFalse(grid.isFixedIngredient(new ItemStack(Blocks.stone)));
+        assertEquals(1, asked[0]);
     }
 
     /** The example recipe for some materials only. */

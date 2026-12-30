@@ -25,12 +25,7 @@ interface MaterialGrid {
         return false;
     }
 
-    /** Whether the slot holds the same ingredient for every material. */
-    default boolean isFixed(int slot) {
-        return false;
-    }
-
-    /** Whether the stack goes in a fixed slot. */
+    /** Whether the stack goes in a slot that holds the same ingredient for every material. */
     default boolean isFixedIngredient(ItemStack stack) {
         return false;
     }

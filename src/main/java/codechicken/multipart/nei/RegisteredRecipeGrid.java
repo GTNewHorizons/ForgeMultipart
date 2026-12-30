@@ -14,12 +14,9 @@ import codechicken.microblock.MicroMaterialRegistry;
 final class RegisteredRecipeGrid implements MaterialGrid {
 
     private final IMicroMaterialRecipe recipe;
-    /** The ingredients that do not depend on the material, null in every other slot. */
-    private final ItemStack[] fixed;
 
     RegisteredRecipeGrid(IMicroMaterialRecipe recipe) {
         this.recipe = recipe;
-        fixed = findFixed();
     }
 
     static List<RegisteredRecipeGrid> all() {
@@ -31,29 +28,6 @@ final class RegisteredRecipeGrid implements MaterialGrid {
             }
         }
         return grids;
-    }
-
-    /** Compares the grids of all materials. A single one does not tell which ingredients depend on it. */
-    private ItemStack[] findFixed() {
-        ItemStack[] same = null;
-        boolean compared = false;
-        for (int material = 0; material < MicroMaterialRegistry.materialCount(); material++) {
-            ItemStack[] grid = material == MicroMaterialRegistry.getMissingId() ? null : fill(null, material);
-            if (grid == null) {
-                continue;
-            }
-            if (same == null) {
-                same = grid;
-                continue;
-            }
-            compared = true;
-            for (int slot = 0; slot < same.length; slot++) {
-                if (!ItemStack.areItemStacksEqual(same[slot], grid[slot])) {
-                    same[slot] = null;
-                }
-            }
-        }
-        return compared ? same : new ItemStack[9];
     }
 
     @Override
@@ -81,18 +55,35 @@ final class RegisteredRecipeGrid implements MaterialGrid {
         return recipe.getCraftingResult(MaterialGrid.craftingTable(real));
     }
 
-    @Override
-    public boolean isFixed(int slot) {
-        return fixed[slot] != null;
-    }
-
+    /** Stops at the first material that rules the stack out, because NEI asks this for every item looked up. */
     @Override
     public boolean isFixedIngredient(ItemStack stack) {
-        for (ItemStack ingredient : fixed) {
-            if (ingredient != null && OreDictionary.itemMatches(ingredient, stack, false)) {
-                return true;
+        ItemStack[] same = null;
+        boolean compared = false;
+        for (int material = 0; material < MicroMaterialRegistry.materialCount(); material++) {
+            ItemStack[] grid = material == MicroMaterialRegistry.getMissingId() ? null : fill(null, material);
+            if (grid == null) {
+                continue;
             }
+            boolean any = false;
+            for (int slot = 0; slot < grid.length; slot++) {
+                if (same == null ? !matches(grid[slot], stack)
+                        : !ItemStack.areItemStacksEqual(same[slot], grid[slot])) {
+                    grid[slot] = null;
+                }
+                any |= grid[slot] != null;
+            }
+            if (!any) {
+                return false;
+            }
+            compared |= same != null;
+            same = grid;
         }
-        return false;
+        // A single material does not tell which ingredients depend on it.
+        return compared;
+    }
+
+    private static boolean matches(ItemStack ingredient, ItemStack stack) {
+        return ingredient != null && OreDictionary.itemMatches(ingredient, stack, false);
     }
 }

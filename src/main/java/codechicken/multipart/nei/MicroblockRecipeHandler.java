@@ -9,6 +9,7 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.StatCollector;
+import net.minecraftforge.oredict.OreDictionary;
 
 import codechicken.microblock.MicroMaterialRegistry;
 import codechicken.microblock.MicroRecipe;
@@ -138,7 +139,7 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
         for (int slot = 0; slot < stacks.length; slot++) {
             if (stacks[slot] != null) {
                 Object items = grid.isSaw(slot) ? saws.toArray(new ItemStack[0]) : stacks[slot];
-                recipe.ingredients.add(new PositionedStack(items, slotX(slot), slotY(slot), grid.isFixed(slot)));
+                recipe.ingredients.add(new PositionedStack(items, slotX(slot), slotY(slot), isWildcard(stacks[slot])));
             }
         }
         return recipe;
@@ -223,6 +224,11 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
         return able;
     }
 
+    /** Only an ingredient that is the same for every material may be one. */
+    private static boolean isWildcard(ItemStack stack) {
+        return stack.getItemDamage() == OreDictionary.WILDCARD_VALUE;
+    }
+
     private static int slotX(int slot) {
         return 25 + slot % 3 * 18;
     }
@@ -262,7 +268,7 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
         private final MaterialGrid grid;
         private final List<Integer> materials;
         private final List<ItemStack> saws;
-        /** Per slot, null if it is empty or does not depend on the material. */
+        /** Per slot, null if it is empty or NEI cycles it by itself. */
         private final PositionedStack[] cycling;
         private int shownStep = -1;
 
@@ -277,7 +283,7 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
                 if (stacks[slot] == null) {
                     continue;
                 }
-                if (grid.isFixed(slot)) {
+                if (isWildcard(stacks[slot])) {
                     ingredients.add(new PositionedStack(stacks[slot], slotX(slot), slotY(slot)));
                 } else {
                     cycling[slot] = new CyclingStack(stacks[slot], slotX(slot), slotY(slot), this);
