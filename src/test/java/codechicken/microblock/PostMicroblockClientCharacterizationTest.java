@@ -8,14 +8,23 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import net.minecraft.block.Block;
+import net.minecraft.world.IBlockAccess;
+
 import org.junit.jupiter.api.Test;
 
 import codechicken.lib.data.MCDataInput;
+import codechicken.lib.lighting.LightMatrix;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.vec.BlockCoord;
 import codechicken.lib.vec.Cuboid6;
+import codechicken.lib.vec.Rotation;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
+import codechicken.multipart.BlockMultipart;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
+import codechicken.multipart.TileMultipartClient;
 
 class PostMicroblockClientCharacterizationTest {
 
@@ -67,6 +76,52 @@ class PostMicroblockClientCharacterizationTest {
         f.clear();
         assertThrows(NullPointerException.class, () -> f.client.render(f.position, -1));
         assertEquals(Arrays.asList("material", "bounds:self"), f.events);
+    }
+
+    @Test
+    void worldPassSkipsPostEndsCoveredByTheSameMaterialNextDoor() throws Exception {
+        for (int side = 0; side < 6; side++) {
+            int axis = side >> 1;
+            Fixture f = new Fixture();
+            Microblock next = f.newPart("next");
+            PostMicroblockClient nextPost = (PostMicroblockClient) next;
+            Cuboid6 post = postBox(axis, 4);
+            f.client.renderBounds1_$eq(post);
+
+            nextPost.renderBounds1_$eq(postBox(axis, 4));
+            assertEquals(1 << side, f.skippedSides(side, next));
+            nextPost.renderBounds1_$eq(postBox(axis, 6));
+            assertEquals(1 << side, f.skippedSides(side, next));
+            nextPost.renderBounds1_$eq(postBox(axis, 2));
+            assertEquals(0, f.skippedSides(side, next));
+            nextPost.renderBounds1_$eq(postBox((axis + 1) % 3, 4));
+            assertEquals(0, f.skippedSides(side, next));
+
+            // Only the half of a split post that reaches the boundary counts
+            Cuboid6 low = post.copy();
+            Cuboid6 high = post.copy();
+            MicroOcclusion.shrink(low, new Cuboid6(0.25, 0.25, 0.25, 0.75, 0.75, 0.75), axis << 1 | 1);
+            MicroOcclusion.shrink(high, new Cuboid6(0.25, 0.25, 0.25, 0.75, 0.75, 0.75), axis << 1);
+            nextPost.renderBounds1_$eq(low);
+            assertEquals((side & 1) == 1 ? 1 << side : 0, f.skippedSides(side, next));
+            nextPost.renderBounds2_$eq(high);
+            assertEquals(1 << side, f.skippedSides(side, next));
+            f.client.renderBounds1_$eq(low);
+            f.client.renderBounds2_$eq(high);
+            assertEquals(1 << side + 6 * (side & 1), f.skippedSides(side, next));
+            f.client.renderBounds1_$eq(post);
+            f.client.renderBounds2_$eq(null);
+
+            next.material_$eq(42);
+            assertEquals(0, f.skippedSides(side, next));
+
+            FaceMicroblockTraitsCharacterizationTest.Reference cover = new FaceMicroblockTraitsCharacterizationTest.Reference();
+            cover.renderBounds_$eq(
+                    new Cuboid6(0, 0, 0, 1, 0.125, 1).apply(Rotation.sideRotations[side ^ 1].at(Vector3.center)));
+            assertEquals(0, f.skippedSides(side, cover));
+            cover.material_$eq(41);
+            assertEquals(1 << side, f.skippedSides(side, cover));
+        }
     }
 
     @Test
@@ -254,6 +309,13 @@ class PostMicroblockClientCharacterizationTest {
         f.set(f.part, "bounds", Cuboid6.class, null);
         assertThrows(NullPointerException.class, f.client::recalcBounds);
         assertSame(render, f.client.renderBounds2());
+    }
+
+    /** The bounds PostMicroClass gives a post; that class does not load outside Forge. */
+    private static Cuboid6 postBox(int axis, int size) {
+        double min = 0.5 - size / 16D;
+        double max = 0.5 + size / 16D;
+        return new Cuboid6(min, 0, min, max, 1, max).apply(Rotation.sideRotations[axis << 1].at(Vector3.center));
     }
 
     private static void assertBounds(Cuboid6 expected, Cuboid6 actual) {
@@ -507,6 +569,43 @@ class PostMicroblockClientCharacterizationTest {
         void clear() {
             events.clear();
             faces.clear();
+        }
+
+        /** Renders with next in the block on side; one bit per undrawn face, from bit 6 for the second segment. */
+        int skippedSides(int side, TMultiPart next) {
+            BlockCoord pos = new BlockCoord(0, 64, 0).offset(side);
+            TileMultipartClient tile = new TileMultipartClient();
+            tile.setPartList(Collections.singletonList(next));
+            Block block = new BlockMultipart();
+            IBlockAccess world = (IBlockAccess) Proxy.newProxyInstance(
+                    getClass().getClassLoader(),
+                    new Class<?>[] { IBlockAccess.class },
+                    (proxy, method, args) -> {
+                        boolean found = pos.equals(new BlockCoord((int) args[0], (int) args[1], (int) args[2]));
+                        switch (method.getName()) {
+                            case "getBlock":
+                                return found ? block : null;
+                            case "getTileEntity":
+                                return found ? tile : null;
+                            default:
+                                throw new AssertionError("Unexpected world read: " + method.getName());
+                        }
+                    });
+            LightMatrix lights = CCRenderState.instance().lightMatrix;
+            lights.locate(world, 0, 64, 0);
+            clear();
+            try {
+                client.render(position, 1);
+            } finally {
+                lights.access = null;
+            }
+            int skipped = client.renderBounds2() == null ? 0x3f : 0xfff;
+            for (Face face : faces) {
+                int bit = 1 << face.side + (face.bounds == client.renderBounds1() ? 0 : 6);
+                assertTrue((skipped & bit) != 0, "face drawn twice");
+                skipped &= ~bit;
+            }
+            return skipped;
         }
 
         void assertDraw(int offset, Cuboid6 bounds, int pass) {
