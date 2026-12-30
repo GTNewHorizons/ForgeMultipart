@@ -4,7 +4,7 @@
 
 Implement `IMicroMaterialRecipe` for a crafting table recipe that takes any microblock material, such as covers around a
 block. One recipe then covers every material, and FMP shows it on its Microblock Crafting page in NEI. Your mod needs no
-NEI code for it. Since FMP 2.1.1.
+NEI code for it. Since FMP 2.1.2.
 
 It is an `IRecipe` with one more method, the grid for a given material:
 
@@ -46,5 +46,5 @@ whole recipe. Register it like every other recipe, with `GameRegistry.addRecipe`
 
 ## Older FMP versions
 
-The interface does not exist before 2.1.1, and a class that implements it fails to load there. Declare
-`ForgeMultipart@[2.1.1,)`, or only load that class after checking the version.
+The interface does not exist before 2.1.2, and a class that implements it fails to load there. Declare
+`ForgeMultipart@[2.1.2,)`, or only load that class after checking the version.

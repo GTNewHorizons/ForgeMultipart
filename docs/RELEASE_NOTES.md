@@ -2,11 +2,11 @@
 
 For mod authors who depend on ForgeMultipart (FMP).
 
-- [2.1.1](#211---nei-recipe-page): a recipe page in NEI, open to other mods.
+- [2.1.2](#212---nei-recipe-page): a recipe page in NEI, open to other mods.
 - [2.1.0](#210---scala-removed): the Scala-shaped API is gone.
 - [2.0.0](#200---the-java-port): the Java port, and what breaks when you rebuild an older integration.
 
-# 2.1.1 - NEI recipe page
+# 2.1.2 - NEI recipe page
 
 - **NEI:** a Microblock Crafting page shows how to cut and glue microblocks. While Extra Utilities is installed, its own
   page shows them instead.
