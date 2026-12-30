@@ -88,8 +88,27 @@ class RegisteredRecipeGridFunctionalTest {
         assertFalse(new RegisteredRecipeGrid(new Limited(material -> false)).isFixed(CENTER));
     }
 
+    @Test
+    void anIngredientThatDiffersForOneMaterialIsNotFixed() {
+        int last = MicroMaterialRegistry.materialCount() - 1;
+        assertTrue(last > 2 && last != MicroMaterialRegistry.getMissingId());
+        RegisteredRecipeGrid grid = new RegisteredRecipeGrid(new Limited(material -> true) {
+
+            @Override
+            public ItemStack[] getMaterialGrid(int material) {
+                ItemStack[] stacks = super.getMaterialGrid(material);
+                if (material == last) {
+                    stacks[CENTER] = new ItemStack(Blocks.sponge);
+                }
+                return stacks;
+            }
+        });
+        assertFalse(grid.isFixed(CENTER));
+        assertFalse(grid.isFixedIngredient(new ItemStack(Blocks.wool)));
+    }
+
     /** The example recipe for some materials only. */
-    private final class Limited implements IMicroMaterialRecipe {
+    private class Limited implements IMicroMaterialRecipe {
 
         private final IntPredicate takes;
 

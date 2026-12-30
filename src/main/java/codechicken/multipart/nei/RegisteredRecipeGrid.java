@@ -33,26 +33,27 @@ final class RegisteredRecipeGrid implements MaterialGrid {
         return grids;
     }
 
-    /** Compares the grids of two materials. */
+    /** Compares the grids of all materials. A single one does not tell which ingredients depend on it. */
     private ItemStack[] findFixed() {
-        ItemStack[] first = null;
+        ItemStack[] same = null;
+        boolean compared = false;
         for (int material = 0; material < MicroMaterialRegistry.materialCount(); material++) {
             ItemStack[] grid = material == MicroMaterialRegistry.getMissingId() ? null : fill(null, material);
             if (grid == null) {
                 continue;
             }
-            if (first == null) {
-                first = grid;
+            if (same == null) {
+                same = grid;
                 continue;
             }
-            for (int slot = 0; slot < first.length; slot++) {
-                if (!ItemStack.areItemStacksEqual(first[slot], grid[slot])) {
-                    first[slot] = null;
+            compared = true;
+            for (int slot = 0; slot < same.length; slot++) {
+                if (!ItemStack.areItemStacksEqual(same[slot], grid[slot])) {
+                    same[slot] = null;
                 }
             }
-            return first;
         }
-        return new ItemStack[9];
+        return compared ? same : new ItemStack[9];
     }
 
     @Override
