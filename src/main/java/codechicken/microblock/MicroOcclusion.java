@@ -3,9 +3,14 @@ package codechicken.microblock;
 import static codechicken.multipart.PartMap.edgeAxisMask;
 import static codechicken.multipart.PartMap.unpackEdgeBits;
 
+import codechicken.lib.lighting.LightMatrix;
+import codechicken.lib.render.CCRenderState;
+import codechicken.lib.vec.BlockCoord;
 import codechicken.lib.vec.Cuboid6;
+import codechicken.multipart.BlockMultipart;
 import codechicken.multipart.TMultiPart;
 import codechicken.multipart.TileMultipart;
+import codechicken.multipart.TileMultipartClient;
 
 /** Decides how microblocks and other {@link JMicroShrinkRender} parts trim each other's render bounds. */
 public final class MicroOcclusion {
@@ -186,6 +191,87 @@ public final class MicroOcclusion {
             return shrink(part, renderBounds, 15);
         }
         return shrink(part, renderBounds, 27);
+    }
+
+    /**
+     * The faces of part on the block boundary that a microblock of the same material in the next block covers. Only
+     * while a world block renders, 0 otherwise.
+     *
+     * @return a mask of the block faces that need no rendering
+     */
+    public static int neighbourMask(TMicroOcclusionClient part) {
+        return neighbourMask(part.getMaterial(), part.renderBounds());
+    }
+
+    /**
+     * The faces of bounds on the block boundary that a microblock of the given material in the next block covers. Only
+     * while a world block renders, 0 otherwise.
+     *
+     * @return a mask of the block faces that need no rendering
+     */
+    public static int neighbourMask(int material, Cuboid6 bounds) {
+        LightMatrix lm = CCRenderState.instance().lightMatrix;
+        if (lm.access == null) {
+            return 0;
+        }
+        int mask = 0;
+        for (int side = 0; side < 6; side++) {
+            if (bounds.getSide(side) != (side & 1)) {
+                continue;
+            }
+            BlockCoord pos = lm.pos.copy().offset(side);
+            // ChunkCache.getTileEntity does not bounds check y
+            if (!(lm.access.getBlock(pos.x, pos.y, pos.z) instanceof BlockMultipart)) {
+                continue;
+            }
+            TileMultipartClient tile = BlockMultipart.getClientTile(lm.access, pos.x, pos.y, pos.z);
+            if (tile == null) {
+                continue;
+            }
+            // TileMultipartClient is an interface at runtime, keep the cast
+            for (TMultiPart next : TileMultipart.class.cast(tile).jPartList()) {
+                if (coversFace(next, material, side ^ 1, bounds)) {
+                    mask |= 1 << side;
+                    break;
+                }
+            }
+        }
+        return mask;
+    }
+
+    /** Whether part is a microblock of the given material whose face on side covers that face of bounds. */
+    private static boolean coversFace(TMultiPart part, int material, int side, Cuboid6 bounds) {
+        if (part instanceof TMicroOcclusionClient) {
+            TMicroOcclusionClient cover = (TMicroOcclusionClient) part;
+            // The face on a hollow cover's slot side has a hole in it
+            if (cover.getMaterial() != material || part instanceof HollowMicroblock && side == cover.getSlot()) {
+                return false;
+            }
+            return coversFace(cover.renderBounds(), side, bounds);
+        }
+        if (part instanceof PostMicroblockClient && ((Microblock) part).getMaterial() == material) {
+            PostMicroblockClient post = (PostMicroblockClient) part;
+            Cuboid6 second = post.renderBounds2();
+            return coversFace(post.renderBounds1(), side, bounds) || second != null && coversFace(second, side, bounds);
+        }
+        return false;
+    }
+
+    /** Whether the face of other on side lies on the block boundary and covers that face of bounds. */
+    private static boolean coversFace(Cuboid6 other, int side, Cuboid6 bounds) {
+        if (other.getSide(side) != (side & 1)) {
+            return false;
+        }
+        for (int axis = 0; axis < 3; axis++) {
+            if (axis == side >> 1) {
+                continue;
+            }
+            int low = axis << 1, high = low | 1;
+            if (other.getSide(low) > bounds.getSide(low) || other.getSide(high) < bounds.getSide(high)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Shape order for shrinking: 2 for faces, 1 for the centre and corners, 0 for edges. Lower shapes shrink. */

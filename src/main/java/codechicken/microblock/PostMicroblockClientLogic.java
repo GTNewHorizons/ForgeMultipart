@@ -1,5 +1,6 @@
 package codechicken.microblock;
 
+import codechicken.lib.vec.Cuboid6;
 import codechicken.lib.vec.Vector3;
 import codechicken.microblock.MicroMaterialRegistry.IMicroMaterial;
 import codechicken.multipart.TMultiPart;
@@ -14,11 +15,17 @@ final class PostMicroblockClientLogic {
         if (pass == -1) {
             MicroblockRender.renderCuboid(pos, material, pass, part.getBounds(), 0);
         } else {
-            MicroblockRender.renderCuboid(pos, material, pass, part.renderBounds1(), 0);
+            renderSegment(part, pos, material, pass, part.renderBounds1());
             if (part.renderBounds2() != null) {
-                MicroblockRender.renderCuboid(pos, material, pass, part.renderBounds2(), 0);
+                renderSegment(part, pos, material, pass, part.renderBounds2());
             }
         }
+    }
+
+    private static void renderSegment(PostMicroblockClient part, Vector3 pos, IMicroMaterial material, int pass,
+            Cuboid6 bounds) {
+        int mask = MicroOcclusion.neighbourMask(((Microblock) part).getMaterial(), bounds);
+        MicroblockRender.renderCuboid(pos, material, pass, bounds, mask);
     }
 
     static void recalcBounds(PostMicroblockClient part) {

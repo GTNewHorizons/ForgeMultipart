@@ -18,11 +18,15 @@ final class FaceMicroblockTraitLogic {
                     ((Microblock) part).getIMaterial(),
                     pass,
                     part.renderBounds(),
-                    part.renderMask());
+                    part.renderMask() | MicroOcclusion.neighbourMask(part));
         } else {
             IMicroMaterial material = ((Microblock) part).getIMaterial();
-            MicroblockRender
-                    .renderCuboid(pos, material, pass, part.renderBounds(), part.renderMask() | 1 << part.getSlot());
+            MicroblockRender.renderCuboid(
+                    pos,
+                    material,
+                    pass,
+                    part.renderBounds(),
+                    part.renderMask() | 1 << part.getSlot() | MicroOcclusion.neighbourMask(part));
             MicroblockRender.renderCuboid(pos, material, pass, Cuboid6.full, ~(1 << part.getSlot()));
         }
     }
