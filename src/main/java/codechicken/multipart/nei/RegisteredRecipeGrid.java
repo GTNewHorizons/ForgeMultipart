@@ -59,7 +59,6 @@ final class RegisteredRecipeGrid implements MaterialGrid {
     @Override
     public boolean isFixedIngredient(ItemStack stack) {
         ItemStack[] same = null;
-        boolean compared = false;
         for (int material = 0; material < MicroMaterialRegistry.materialCount(); material++) {
             ItemStack[] grid = material == MicroMaterialRegistry.getMissingId() ? null : fill(null, material);
             if (grid == null) {
@@ -76,14 +75,13 @@ final class RegisteredRecipeGrid implements MaterialGrid {
             if (!any) {
                 return false;
             }
-            compared |= same != null;
             same = grid;
         }
-        // A single material does not tell which ingredients depend on it.
-        return compared;
+        return same != null;
     }
 
     private static boolean matches(ItemStack ingredient, ItemStack stack) {
-        return ingredient != null && OreDictionary.itemMatches(ingredient, stack, false);
+        return ingredient != null && OreDictionary.itemMatches(ingredient, stack, false)
+                && MaterialGrid.fitsMaterial(ingredient, stack);
     }
 }

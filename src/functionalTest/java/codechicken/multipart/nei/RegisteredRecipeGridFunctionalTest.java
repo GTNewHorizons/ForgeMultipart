@@ -80,7 +80,8 @@ class RegisteredRecipeGridFunctionalTest {
         RegisteredRecipeGrid grid = new RegisteredRecipeGrid(new Limited(material -> material == stone));
         assertNotNull(grid.fill(null, stone));
         assertNull(grid.fill(null, stone + 1));
-        assertFalse(grid.isFixedIngredient(new ItemStack(Blocks.wool)));
+        assertTrue(grid.isFixedIngredient(new ItemStack(Blocks.wool)));
+        assertFalse(grid.isFixedIngredient(new ItemStack(Blocks.stone)));
 
         RegisteredRecipeGrid none = new RegisteredRecipeGrid(new Limited(material -> false));
         assertFalse(none.isFixedIngredient(new ItemStack(Blocks.wool)));
@@ -102,6 +103,27 @@ class RegisteredRecipeGridFunctionalTest {
             }
         });
         assertFalse(grid.isFixedIngredient(new ItemStack(Blocks.wool)));
+    }
+
+    @Test
+    void aFixedMicroblockIsOfOneMaterial() {
+        ItemStack stoneCover = ItemMicroPart.create(1, MicroRecipe.findMaterial(new ItemStack(Blocks.stone)));
+        ItemStack dirtCover = ItemMicroPart.create(1, MicroRecipe.findMaterial(new ItemStack(Blocks.dirt)));
+        RegisteredRecipeGrid grid = new RegisteredRecipeGrid(new Limited(material -> true) {
+
+            @Override
+            public ItemStack[] getMaterialGrid(int material) {
+                ItemStack[] stacks = super.getMaterialGrid(material);
+                stacks[CENTER] = stoneCover;
+                return stacks;
+            }
+        });
+        assertTrue(grid.isFixedIngredient(stoneCover));
+        assertFalse(grid.isFixedIngredient(dirtCover));
+
+        ItemStack renamed = stoneCover.copy();
+        renamed.setStackDisplayName("Renamed");
+        assertTrue(grid.isFixedIngredient(renamed));
     }
 
     @Test

@@ -64,7 +64,7 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
     /** Skips full blocks, or every block with a material would get this page for gluing it back together. */
     @Override
     public void loadCraftingRecipes(ItemStack result) {
-        int material = namedMaterial(result);
+        int material = MaterialGrid.namedMaterial(result);
         if (material < 0) {
             return;
         }
@@ -95,14 +95,14 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
         List<ItemStack> saws = material < 0 ? Collections.emptyList() : sawsFor(allSaws(), material);
         for (MaterialGrid grid : allGrids()) {
             if (grid.isFixedIngredient(ingredient)) {
-                CachedMicroRecipe recipe = createCyclingRecipe(grid, allMaterials(), saws);
+                CyclingMicroRecipe recipe = createCyclingRecipe(grid, allMaterials(), saws);
                 if (recipe != null) {
-                    recipe.setIngredientPermutation(recipe.ingredients, ingredient);
+                    recipe.pin(ingredient);
                 }
                 addIfAny(recipe);
             } else if (material >= 0) {
                 CachedMicroRecipe recipe = createRecipe(grid, saws, material);
-                if (recipe != null && recipe.contains(recipe.ingredients, ingredient)) {
+                if (recipe != null && recipe.uses(ingredient)) {
                     arecipes.add(recipe);
                 }
             }
@@ -146,7 +146,7 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
     }
 
     /** A recipe that goes through the materials, or null if none works. The saws only matter if the grid uses one. */
-    private CachedMicroRecipe createCyclingRecipe(MaterialGrid grid, List<Integer> materials, List<ItemStack> saws) {
+    private CyclingMicroRecipe createCyclingRecipe(MaterialGrid grid, List<Integer> materials, List<ItemStack> saws) {
         for (int material : materials) {
             ItemStack[] stacks = grid.fill(grid.usesSaw() ? sawsFor(saws, material).get(0) : null, material);
             ItemStack result = stacks == null ? null : grid.craft(stacks);
@@ -178,29 +178,19 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
         return materials;
     }
 
-    /** The material that a microblock, or another item made from one, names in its tag. -1 if it has none. */
-    private static int namedMaterial(ItemStack stack) {
-        String name = stack.hasTagCompound() ? stack.getTagCompound().getString("mat") : "";
-        if (name.isEmpty() || MicroMaterialRegistry.getMaterial(name) == null) {
-            return -1;
-        }
-        return withoutMissing(MicroMaterialRegistry.materialID(name));
-    }
-
     /** The material an item names, or the one cut from a block. -1 if it has none. */
     private static int findMaterial(ItemStack stack) {
-        int material = namedMaterial(stack);
-        return material >= 0 || stack.getItem() == MicroblockProxy.itemMicro() ? material
-                : withoutMissing(MicroRecipe.findMaterial(stack));
-    }
-
-    private static int withoutMissing(int material) {
+        int material = MaterialGrid.namedMaterial(stack);
+        if (material >= 0 || stack.getItem() == MicroblockProxy.itemMicro()) {
+            return material;
+        }
+        material = MicroRecipe.findMaterial(stack);
         return material == MicroMaterialRegistry.getMissingId() ? -1 : material;
     }
 
     private static boolean isSameWithMaterial(ItemStack first, ItemStack second) {
         return first.getItem() == second.getItem() && first.getItemDamage() == second.getItemDamage()
-                && namedMaterial(first) == namedMaterial(second);
+                && MaterialGrid.namedMaterial(first) == MaterialGrid.namedMaterial(second);
     }
 
     private static List<ItemStack> allSaws() {
@@ -255,6 +245,16 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
         @Override
         public PositionedStack getResult() {
             return result;
+        }
+
+        /** Unlike NEI's contains, tells microblocks of different materials apart. */
+        boolean uses(ItemStack ingredient) {
+            for (PositionedStack stack : ingredients) {
+                if (stack.contains(ingredient) && MaterialGrid.fitsMaterial(stack.item, ingredient)) {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 
@@ -317,6 +317,13 @@ public class MicroblockRecipeHandler extends ShapedRecipeHandler {
                 }
             }
             show(result, crafted);
+        }
+
+        /** Leaves out the inputs that this recipe cycles, because NEI would give every microblock the same material. */
+        void pin(ItemStack ingredient) {
+            List<PositionedStack> cycledByNei = new ArrayList<>(ingredients);
+            cycledByNei.removeIf(stack -> stack instanceof CyclingStack);
+            setIngredientPermutation(cycledByNei, ingredient);
         }
 
         private void show(PositionedStack stack, ItemStack item) {
